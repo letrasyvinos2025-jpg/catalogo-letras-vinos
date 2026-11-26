@@ -45,7 +45,7 @@ button{cursor:pointer}
 header.barra{background:var(--blanco);border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:5}
 .barra .fila{max-width:1180px;margin:0 auto;padding:8px 18px;display:flex;align-items:center;gap:14px}
 .barra img{height:54px;width:auto}
-@media (max-width:560px){.barra img{height:40px}.barra .rotulo small{display:none}.barra .fila{gap:10px;padding:8px 12px}}
+@media (max-width:560px){.barra img{height:40px}.barra .rotulo small{display:none!important}.barra .fila{gap:10px;padding:8px 12px}}
 .barra .rotulo{font-family:var(--titulo);color:var(--vino);font-size:17px;border-left:1px solid var(--linea);padding-left:14px;line-height:1.2}
 .barra .rotulo small{display:block;font-family:var(--texto);font-size:12px;color:var(--suave);font-weight:400}
 .barra .acciones{margin-left:auto;display:flex;gap:8px}
@@ -191,7 +191,8 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
       </div>
     </div>
     <nav class="pestanas" role="tablist" id="pestanas">
-      <button role="tab" data-vista="resumen" aria-selected="true">Resumen</button>
+      <button role="tab" data-vista="hoy" aria-selected="true">Hoy</button>
+      <button role="tab" data-vista="resumen" aria-selected="false">Resumen</button>
       <button role="tab" data-vista="segmentos" aria-selected="false">Segmentos</button>
       <button role="tab" data-vista="clientas" aria-selected="false">Clientas</button>
       <button role="tab" data-vista="seguimiento" aria-selected="false">Seguimiento</button>
@@ -214,7 +215,7 @@ var URL_CATALOGO = "https://letrasyvinos2025-jpg.github.io/catalogo-letras-vinos
 var DEMO = typeof window.DATOS_DEMO !== "undefined";
 
 var D = null, porCel = {};
-var estado = { vista: "resumen", seg: "premio", buscar: "", fSeg: "", fGen: "", fVen: "", orden: "reciente", limite: 60 };
+var estado = { vista: "hoy", seg: "premio", buscar: "", fSeg: "", fGen: "", fVen: "", orden: "reciente", limite: 60 };
 var clave = "";
 
 // ---------- Memoria del dispositivo (solo comodidades) ----------
@@ -233,8 +234,8 @@ var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct
 
 // ---------- Segmentos ----------
 var GRUPOS = [
-  ["Para Escribir Hoy", ["premio", "anterior", "casi", "llego", "cumple", "cobro"]],
-  ["Para Reactivar", ["nuevas", "una", "dormidas", "inactivas"]],
+  ["Para Escribir Hoy", ["eventoSaldo", "premio", "anterior", "casi", "llego", "cotizada", "cumple", "cobro"]],
+  ["Para Reactivar", ["posEvento", "nuevas", "una", "dormidas", "inactivas"]],
   ["Para Cuidar", ["frecuentes", "activas", "solicitud", "sindatos"]],
   ["Otros Grupos", ["evento", "prospecto", "mayorista", "interna"]]
 ];
@@ -245,9 +246,18 @@ var SEG = {
   anterior: { t: "Tarjeta Anterior por Vencer", q: "Siguen llenando la tarjeta anterior, que vale hasta el 31/12/2026. Después conservan sus sellos, pero con los premios de la tarjeta nueva.",
     m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Llevás {sellos} sellos en tu tarjeta de lectora frecuente y sus beneficios siguen vigentes hasta el 31 de diciembre. ¿Te ayudamos a elegir tu próxima lectura? " + URL_CATALOGO,
     d: function (c) { return "<strong>" + c.t.s + " sellos</strong> en la tarjeta anterior" + (c.t.prox ? " · su próximo libro lleva " + esc(c.t.prox) : ""); } },
-  casi: { t: "A un Sello del Premio", q: "Con su próximo libro alcanzan una meta de la tarjeta. Es el empujón más fácil de dar.",
-    m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Estás a un solo sello de tu próximo premio: {proximo}. ¿Vemos juntas cuál será ese libro? " + URL_CATALOGO,
-    d: function (c) { return "Lleva <strong>" + c.t.s + " sellos</strong> · con el siguiente: " + esc(c.t.prox); } },
+  casi: { t: "A 1 o 2 Sellos del Premio", q: "Les faltan uno o dos libros para la siguiente meta de la tarjeta. Es el empujón más fácil de dar.",
+    m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Estás a {faltan} de tu próximo premio: {proximo}. ¿Vemos juntas cuál será tu próxima lectura? " + URL_CATALOGO,
+    d: function (c) { return "Lleva <strong>" + c.t.s + " sellos</strong> · " + (c.t.fal === 1 ? "con el siguiente libro" : "con 2 libros más") + ": " + esc(c.t.prox); } },
+  eventoSaldo: { t: "Deben de un Evento", q: "Tienen saldo pendiente de una entrada a evento (Clientes Evento). Si reservaron sin TOTAL, se muestra lo mínimo que falta.",
+    m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Te recordamos con cariño que tenés pendiente {saldoEvento} de tu entrada a «{evento}». ¿Te compartimos los datos para completar el pago?",
+    d: function (c) { return detalleEventos(c); } },
+  cotizada: { t: "Cotizada sin Comprar", q: "Se les cotizó un libro desde el bot, la cotización sigue vigente y todavía no lo han comprado.",
+    m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Tu cotización de «{libroCot}» sigue vigente hasta el {venceCot}. ¿Te lo apartamos?",
+    d: function (c) { var k = cotizacionVigente(c); return k ? "Cotizó: <strong>" + esc(k.n) + "</strong> · vale hasta el " + fecha(k.v) : ""; } },
+  posEvento: { t: "Asistentes que No Han Vuelto", q: "Fueron a un evento hace más de 30 días y no han vuelto a comprar desde entonces. Ninguna asistente de los eventos pasados volvió en los primeros 30 días: es la oportunidad más clara.",
+    m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Gracias otra vez por acompañarnos en «{evento}». Llegaron lecturas nuevas de {genero} que creemos que te van a gustar. ¿Te las compartimos? " + URL_CATALOGO,
+    d: function (c) { return c.pe ? "Fue a <strong>" + esc(c.pe.t) + "</strong> · hace " + c.pe.d + " días, sin compras después" : ""; } },
   llego: { t: "Llegó lo que Pidió", q: "Pidieron un libro que hoy tiene existencias en el inventario y todavía no lo han comprado.",
     m: "¡Hola {nombre}! Te escribimos de Letras & Vinos 🍷📚 Ya tenemos disponible «{libro}», el que nos habías pedido. ¿Te lo apartamos?",
     d: function (c) { return "Disponible: <strong>" + esc(c.sol.filter(function (s) { return s.ll; }).map(function (s) { return s.t; }).join(" · ")) + "</strong>"; } },
@@ -299,7 +309,12 @@ function mensaje(seg, c) {
   var libro = "";
   if (c.sol.length) { var s = c.sol.filter(function (o) { return seg === "llego" ? o.ll : o.ab; })[0] || c.sol[0]; libro = s.t; }
   var datos = { nombre: primerNombre(c.n), premio: c.t.pen[0] || "", proximo: c.t.prox || "", sellos: c.t.s,
-    genero: c.x && c.x.gen ? c.x.gen : c.m.gen[0] ? c.m.gen[0][0] : "tus géneros favoritos", libro: libro, monto: L(c.m.cob) };
+    genero: c.x && c.x.gen ? c.x.gen : c.m.gen[0] ? c.m.gen[0][0] : "tus géneros favoritos", libro: libro, monto: L(c.m.cob),
+    faltan: c.t.fal === 2 ? "dos libros" : "un libro" };
+  var ev = eventoConSaldo(c) || (c.pe ? { t: c.pe.t } : null), cot = cotizacionVigente(c);
+  datos.evento = ev ? ev.t : "nuestro evento";
+  datos.saldoEvento = ev && ev.sal > 0 ? L(ev.sal) : ev && ev.sinTotal ? "el saldo" : "";
+  datos.libroCot = cot ? cot.n : ""; datos.venceCot = cot ? fecha(cot.v) : "";
   return plantilla.replace(/\{(\w+)\}/g, function (m, k) { return datos[k] !== undefined ? datos[k] : m; });
 }
 function numeroWa(c) { return c.length === 8 ? "504" + c : c.length >= 16 ? "504" + c.substring(0, 8) : c; }   // 10 a 15 dígitos: ya trae código de país
@@ -350,7 +365,7 @@ function pintar() {
     b.setAttribute("aria-selected", b.dataset.vista === estado.vista ? "true" : "false");
   });
   var c = document.getElementById("contenido");
-  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia })[estado.vista]();
+  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy })[estado.vista]();
 }
 
 function vistaResumen() {
@@ -361,14 +376,16 @@ function vistaResumen() {
     cifra(r.activas, "Activas", pct(r.activas) + " compró en los últimos " + D.cortes.activa + " días") +
     cifra(r.recompra + "%", "Recompra", "han comprado dos veces o más") +
     cifra(L(r.ticket), "Ticket Promedio", "por compra, sin envío") +
-    cifra(L(r.gastoPorClienta), "Valor por Clienta", r.comprasPorClienta + " compras en promedio") +
-    cifra(r.dormidas, "Dormidas", "entre " + D.cortes.activa + " y " + D.cortes.inactiva + " días sin comprar") + '</div>';
+    cifra(L(r.gastoPorClienta), "Valor por Clienta", r.comprasPorClienta + " compras en promedio; incluye eventos y Experiencia Literaria") +
+    cifra(r.dormidas, "Dormidas", "entre " + D.cortes.activa + " y " + D.cortes.inactiva + " días sin comprar") +
+    (r.conSaldoEventos ? cifra(L(r.saldoEventos), "Saldos de Eventos", r.conSaldoEventos + " clientas deben de una entrada") : "") + '</div>';
 
   h += '<div class="dos"><div class="tarjeta"><h3>Clientas que Compraron Cada Mes</h3>' +
     '<div class="leyenda"><span><i style="background:var(--borgona)"></i>Ya habían comprado</span><span><i style="background:var(--rosa)"></i>Primera compra</span></div>' +
     graficoMeses(r.meses) + '</div>';
   h += '<div class="tarjeta"><h3>Para Atender Hoy</h3><ul class="pendientes">';
-  ["premio", "anterior", "casi", "llego", "cobro", "dormidas"].forEach(function (k) {
+  ["eventoSaldo", "premio", "anterior", "casi", "llego", "cotizada", "cobro", "posEvento", "dormidas"].forEach(function (k) {
+    if (!D.segmentos[k]) return;
     h += '<li><button type="button" data-ir="' + k + '"><span class="n num">' + (D.segmentos[k] || 0) + '</span><span><b>' + SEG[k].t +
       '</b><small>' + esc(conCortes(SEG[k].q).split(".")[0]) + '.</small></span></button></li>';
   });
@@ -493,6 +510,19 @@ function vistaCalidad() {
     q.dudosos.forEach(function (d) { h += '<tr><td>' + esc(d.n) + '</td><td class="num"><button class="btn claro chico" type="button" data-ficha="' + d.c + '">' + cel(d.c) + '</button></td><td>' + (d.por === "doble" ? "Dos números juntos" : "Cantidad de dígitos") + '</td></tr>'; });
     h += '</table>';
   }
+  var rsT = q.reservasSinTotal || [];
+  h += '</div><div class="tarjeta" style="margin-bottom:16px"><h3>Eventos y Cotizaciones</h3><p class="nota" style="margin:0 0 8px">Se corrigen en Clientes Evento o desde el bot (🎟️ Eventos).</p><ul style="margin:0 0 8px;padding-left:18px">' +
+    '<li>' + (q.eventosSinCelular || 0) + ' entradas sin celular válido (no se pueden unir a una clienta).</li>' +
+    '<li>' + rsT.length + ' reservas sin TOTAL: el saldo se estima con el precio del kit.</li>' +
+    '<li>' + (q.kitsPendientes || 0) + ' kits pendientes de registrar en insumos.</li>' +
+    ((q.eventosSinCupo || []).length ? '<li>Próximos eventos sin CUPO en la pestaña Eventos: ' + q.eventosSinCupo.map(function (e) { return esc(e.t) + ' (' + fechaCorta(e.f) + ')'; }).join(", ") + '.</li>' : '') +
+    ((q.eventosSobreCupo || []).length ? '<li><b>Pasados del cupo:</b> ' + q.eventosSobreCupo.map(function (e) { return esc(e.t) + ' (' + e.ent + ' entradas, cupo ' + e.cupo + ')'; }).join(", ") + '.</li>' : '') +
+    (q.cotizacionesSinCelular ? '<li>' + q.cotizacionesSinCelular + ' cotizaciones registradas solo con nombre (no se pueden unir a una ficha).</li>' : '') + '</ul>';
+  if (rsT.length) {
+    h += '<table class="simple"><tr><th>Entrada</th><th>Evento</th><th>Clienta</th></tr>';
+    rsT.forEach(function (r) { h += '<tr><td class="num">' + esc(r.id) + '</td><td>' + esc(r.t) + '</td><td>' + (r.c && porCel[r.c] ? '<button class="enlace" type="button" data-ficha="' + r.c + '">' + esc(porCel[r.c].n) + '</button>' : "sin celular") + '</td></tr>'; });
+    h += '</table>';
+  }
   h += '</div><div class="tarjeta" style="margin-bottom:16px"><h3>Mismo Nombre con Varios Celulares</h3><p class="nota" style="margin:0 0 8px">Puede ser la misma clienta con dos números: su tarjeta de sellos estaría partida.</p>';
   if (!q.posiblesDuplicadas.length) h += '<p class="nota">No se encontró ninguna.</p>';
   else {
@@ -521,20 +551,21 @@ function abrirFicha(numero) {
     '<div class="sub num">' + cel(c.c) + (c.m.ciu ? " · " + esc(c.m.ciu) : "") + '</div><div>' +
     c.seg.map(function (k) { return '<span class="chip' + (GRUPOS[0][1].indexOf(k) !== -1 ? " fuerte" : "") + '">' + SEG[k].t + '</span>'; }).join("") + '</div>' +
     '<p style="margin:12px 0 0"><a class="btn chico" target="_blank" rel="noopener" href="' + enlaceWa(c, "") + '">Abrir WhatsApp</a></p>';
+  h += seccionProximaAccion(c);
 
   h += '<section><h3>Su Historia en Números</h3><div class="rejilla">' +
     par("Compras", c.m.com) + par("Libros", c.m.lib) + par("Valor Total", L(c.m.gas)) +
     par("Ticket Promedio", L(c.m.tic)) + par("Primera Compra", c.m.pri ? fecha(c.m.pri) : "—") + par("Última Compra", c.m.ult ? fecha(c.m.ult) : "—") +
     par("Canal Preferido", c.m.can || "—") + par("La Atiende", c.m.ven || "—") + par("Tienda Habitual", c.m.ubi || "—") + '</div>' +
     (c.m.cob > 0 ? '<div class="premio">Por cobrar: <b>' + L(c.m.cob) + '</b></div>' : '') +
-    '<p class="nota">El valor no incluye envíos' + (c.m.env ? " (ha pagado " + L(c.m.env) + " en envíos)" : "") + ' ni lo marcado como Regalía o Perdida. ' + c.m.des + ' de sus líneas llevaron algún descuento.</p></section>';
+    '<p class="nota">El valor incluye libros, Experiencia Literaria y kits de eventos; no incluye envíos' + (c.m.env ? " (ha pagado " + L(c.m.env) + " en envíos)" : "") + ' ni lo marcado como Regalía o Perdida. ' + c.m.des + ' de sus líneas llevaron algún descuento.</p></section>';
 
   h += '<section><h3>Tarjeta de Lectora Frecuente</h3><div class="sellos" aria-label="' + c.t.s + ' de 10 sellos">';
   for (var i = 1; i <= 10; i++) h += '<i class="' + (i <= c.t.s ? "puesto" : "") + '"></i>';
   h += '</div><div><b>' + c.t.s + ' de 10 sellos</b> · ' + (c.t.plan === "anterior" ? "tarjeta anterior, válida hasta el " + fecha(D.cortes.finAnterior) : "tarjeta nueva") +
     (c.t.comp ? " · " + c.t.comp + (c.t.comp === 1 ? " tarjeta completada" : " tarjetas completadas") : "") + '</div>';
   c.t.pen.forEach(function (p) { h += '<div class="premio">Premio para su próxima compra: <b>' + esc(p) + '</b></div>'; });
-  if (c.t.prox) h += '<div class="premio">Con su próximo libro alcanza: <b>' + esc(c.t.prox) + '</b></div>';
+  if (c.t.prox) h += '<div class="premio">' + (c.t.fal === 2 ? "Con 2 libros más alcanza: " : "Con su próximo libro alcanza: ") + '<b>' + esc(c.t.prox) + '</b></div>';
   h += '</section>';
 
   if (c.m.gen.length || c.m.aut.length) {
@@ -546,31 +577,31 @@ function abrirFicha(numero) {
 
   if (avisoFicha) { h += '<div class="que-hacer">' + esc(avisoFicha) + '</div>'; avisoFicha = ""; }
   h += seccionRecomendaciones(c) + seccionDatos(c) + seccionSeguimientos(c);
-  var grupos = {};
-  c.l.forEach(function (l) { (grupos[l.f] || (grupos[l.f] = [])).push({ t: l.t, p: l.p, x: [l.d && l.d !== "No Aplica" ? l.d : "", l.cj ? "con caja" : "", l.cc ? "cita a ciegas" : "", l.ec && l.ec !== "Pagado" ? l.ec : ""].filter(Boolean).join(" · "), cn: l.cn, vd: l.vd }); });
-  c.i.forEach(function (l) { (grupos[l.f] || (grupos[l.f] = [])).push({ t: (l.q > 1 ? l.q + " × " : "") + l.t, p: l.p, x: "Experiencia Literaria", cn: l.cn, vd: l.vd }); });
+  h += seccionEventos(c) + seccionCotizaciones(c);
+  // Historial: una compra por fecha; lo de una misma entrada a evento (REFERENCIA EVENTO) va junto como "compra de evento".
+  var grupos = {}, titulosEv = {};
+  (c.ev || []).forEach(function (e) { if (e.id) titulosEv[e.id] = e.t; });
+  function claveGrupo(l) { return l.re ? (l.f || "") + "|ev|" + l.re : (l.f || ""); }
+  c.l.forEach(function (l) { (grupos[claveGrupo(l)] || (grupos[claveGrupo(l)] = [])).push({ t: l.t, p: l.p, re: l.re, x: [l.d && l.d !== "No Aplica" ? l.d : "", l.cj ? "con caja" : "", l.cc ? "cita a ciegas" : "", l.ec && l.ec !== "Pagado" ? l.ec : ""].filter(Boolean).join(" · "), cn: l.cn, vd: l.vd }); });
+  c.i.forEach(function (l) { (grupos[claveGrupo(l)] || (grupos[claveGrupo(l)] = [])).push({ t: (l.q > 1 ? l.q + " × " : "") + l.t, p: l.p, re: l.re, x: l.kev ? "kit de evento" : l.re ? "kit de evento" : "Experiencia Literaria", cn: l.cn, vd: l.vd }); });
   var fechas = Object.keys(grupos).sort().reverse();
   h += '<section><h3>Historial de Compras</h3>';
   if (!fechas.length) h += '<p class="nota">No tiene compras registradas con este celular.</p>';
-  fechas.forEach(function (f) {
-    var total = grupos[f].reduce(function (s, l) { return s + l.p; }, 0), uno = grupos[f][0];
-    h += '<div class="compra"><header><span>' + fecha(f) + '</span><span class="num">' + L(total) + '</span></header><ul>';
-    grupos[f].forEach(function (l) { h += '<li><span>' + esc(l.t) + (l.x ? ' <small>· ' + esc(l.x) + '</small>' : '') + '</span><span class="num">' + L(l.p) + '</span></li>'; });
+  fechas.forEach(function (clave) {
+    var f = clave.split("|")[0], ref = grupos[clave][0].re;
+    var total = grupos[clave].reduce(function (s, l) { return s + l.p; }, 0), uno = grupos[clave][0];
+    h += '<div class="compra"><header><span>' + fecha(f) + (ref ? ' · 🎟️ ' + esc(titulosEv[ref] || "Entrada a evento") : '') + '</span><span class="num">' + L(total) + '</span></header><ul>';
+    grupos[clave].forEach(function (l) { h += '<li><span>' + esc(l.t) + (l.x ? ' <small>· ' + esc(l.x) + '</small>' : '') + '</span><span class="num">' + L(l.p) + '</span></li>'; });
     h += '</ul><p class="nota" style="margin-top:3px">' + esc([uno.cn, uno.vd].filter(Boolean).join(" · ")) + '</p></div>';
   });
   h += '</section>';
 
   if (c.sol.length) {
-    h += '<section><h3>Libros que Ha Pedido</h3><table class="simple"><tr><th>Libro</th><th>Fecha</th><th>Estado</th></tr>';
-    c.sol.forEach(function (s) {
-      h += '<tr><td>' + esc(s.t) + (s.a ? '<br><small style="color:var(--suave)">' + esc(s.a) + '</small>' : '') + '</td><td class="num">' + fecha(s.f) + '</td><td>' +
+    h += '<section><h3>Libros que Ha Pedido</h3><table class="simple"><tr><th>Libro</th><th>Fecha</th><th>La Gestiona</th><th>Estado</th></tr>';
+    c.sol.slice().sort(function (a, b) { return (b.ll - a.ll) || (b.ab - a.ab) || (b.f || "").localeCompare(a.f || ""); }).forEach(function (s) {
+      h += '<tr><td>' + esc(s.t) + (s.a ? '<br><small style="color:var(--suave)">' + esc(s.a) + '</small>' : '') + '</td><td class="num">' + fecha(s.f) + '</td><td>' + esc(s.vd || "—") + '</td><td>' +
         (s.ll ? '<span class="chip fuerte">Ya hay existencias</span>' : s.ab ? esc(s.es + (s.co ? " · " + s.co : "")) : '<span style="color:var(--suave)">' + esc(s.es === "Ya no le interesa" ? s.es : "Ya lo compró") + '</span>') + '</td></tr>';
     });
-    h += '</table></section>';
-  }
-  if (c.ev.length) {
-    h += '<section><h3>Eventos</h3><table class="simple"><tr><th>Evento</th><th>Estado</th><th>Pagó</th></tr>';
-    c.ev.forEach(function (e) { h += '<tr><td>' + esc(e.t) + '</td><td>' + esc(e.es || "—") + '</td><td class="num">' + (e.p ? L(e.p) : "—") + '</td></tr>'; });
     h += '</table></section>';
   }
   if (c.al.length) h += '<p class="nota">También aparece en el Sheet como: ' + esc(c.al.join(" · ")) + '</p>';
@@ -630,7 +661,7 @@ document.addEventListener("input", function (e) {
 
 // ====================== Segunda parte: escribir en el CRM ======================
 var CANALES = ["WhatsApp", "Instagram", "Facebook", "Llamada", "Presencial", "Evento", "Otro"];
-var SOLO_AVISO = ["cobro", "llego", "solicitud", "mayorista"];   // no son promoción: se pueden escribir aunque no quiera mensajes
+var SOLO_AVISO = ["cobro", "llego", "solicitud", "mayorista", "eventoSaldo", "cotizada"];   // no son promoción: se pueden escribir aunque no quiera mensajes
 var ERRORES = { no_autorizado: "La clave ya no es válida. Volvé a entrar.", no_permitido: "Tu acceso no permite hacer eso.",
   numero_invalido: "El celular no es válido.", cumple_invalido: "Ese cumpleaños no existe.", correo_invalido: "El correo no parece válido.",
   falta_celular: "Falta el celular de la clienta.", fecha_invalida: "La fecha no es válida.", clave_debil: "La clave debe tener al menos 12 caracteres, sin espacios.",
@@ -874,13 +905,24 @@ function barritas(valores) {
   return '<svg viewBox="0 0 ' + valores.length * 6 + ' 20" style="width:84px;height:20px" aria-hidden="true">' + valores.map(function (v, i) { var a = Math.max(v ? 1.5 : 0, v / max * 20); return '<rect x="' + i * 6 + '" y="' + (20 - a) + '" width="4.4" height="' + a + '" fill="#C4687A"/>'; }).join("") + '</svg>';
 }
 function vistaTiendas() {
-  var N = D.negocio, h = '<h2>Tiendas</h2><p class="intro">Cómo rinde cada punto de venta, en qué etapa está cada tienda aliada o candidata y dónde están las clientas. Las ventas salen de UBICACIÓN DE VENTA y el inventario de la columna UBICACIÓN.</p>';
+  var N = D.negocio, h = '<h2>Tiendas</h2><p class="intro">Cómo rinde cada punto de venta, en qué etapa está cada tienda aliada o candidata y dónde están las clientas. Una venta es de una tienda si la registró la tienda o si fue presencial con libros de su ubicación (la misma regla del Impulso del día del bot). La venta presencial de una socia en una tienda cuenta para la tienda y para la venta directa. Las metas y los costos fijos vienen del bot (👥 Accesos → 🎯 Metas de tiendas).</p>';
   if (avisoVista) { h += '<div class="que-hacer">' + esc(avisoVista) + '</div>'; avisoVista = ""; }
   if (estado.tienda) return h + fichaTienda(estado.tienda);
-  h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Rendimiento por Punto de Venta</h3><p class="nota" style="margin:0 0 8px">Rotación = libros vendidos entre libros asignados a esa ubicación. Las barras son las ventas de los últimos 13 meses.</p><div style="overflow-x:auto"><table class="simple"><tr><th>Punto de Venta</th><th>Etapa</th><th class="num">Ventas</th><th class="num">Libros</th><th class="num">Rotación</th><th class="num">En Existencia</th><th>Última Venta</th><th class="num">Comisión</th><th>Tendencia</th></tr>';
+  var colorRitmo = { verde: "#2E7D4F", amarillo: "#B7791F", rojo: "#B3261E" };
+  h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Este Mes contra la Meta</h3><p class="nota" style="margin:0 0 8px">Ritmo = lo vendido contra lo que tocaba vender a esta altura del mes (si la tienda abrió este mes, desde su apertura). Margen bruto de libros usado: ' + N.margenInventario + '%.</p><div style="overflow-x:auto"><table class="simple"><tr><th>Punto de Venta</th><th class="num">Vendido</th><th class="num">Meta</th><th>Ritmo</th><th>Resultado Estimado</th></tr>';
+  N.tiendas.forEach(function (t) {
+    var m = t.mes || {}, res = "—";
+    if (m.fijo) res = (m.cubre >= 0 ? '✅ Ya paga su espacio (L. ' + Math.round(m.fijo).toLocaleString("en-US") + ')' : '⚠️ El espacio (L. ' + Math.round(m.fijo).toLocaleString("en-US") + ') se paga desde ' + L(m.cubreDesde)) + '<br><small style="color:var(--suave)">con libros de ahí, incluidas ventas de socias: ' + L(m.base) + '</small>';
+    else if (m.ganancia !== undefined) res = 'Deja ~' + L(m.ganancia) + '<br><small style="color:var(--suave)">después de comisión ' + t.comision + '%' + (t.comisionPos ? ' y POS ' + t.comisionPos + '%' : '') + '</small>';
+    h += '<tr><td>' + (t.directa ? '<b>' + esc(t.n) + '</b>' : '<button class="enlace" type="button" data-tienda="' + esc(t.n) + '">' + esc(t.n) + '</button>') + (m.apertura ? '<br><small style="color:var(--suave)">abrió el ' + fecha(m.apertura) + '</small>' : '') + '</td>' +
+      '<td class="num">' + L(m.v) + (m.experiencia ? '<br><small style="color:var(--suave)">EL ' + L(m.experiencia) + '</small>' : '') + '</td><td class="num">' + (m.meta ? L(m.meta) : "—") + '</td>' +
+      '<td>' + (m.ritmo ? '<span class="chip" style="border-color:' + colorRitmo[m.ritmo] + ';color:' + colorRitmo[m.ritmo] + '">' + m.avance + '% · ' + esc(m.ritmoTxt) + '</span>' : "—") + '</td><td>' + res + '</td></tr>';
+  });
+  h += '</table></div></div>';
+  h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Rendimiento por Punto de Venta</h3><p class="nota" style="margin:0 0 8px">Ventas acumuladas con la regla de arriba. Rotación = libros vendidos entre libros asignados a esa ubicación. Las barras son las ventas de los últimos 13 meses.</p><div style="overflow-x:auto"><table class="simple"><tr><th>Punto de Venta</th><th>Etapa</th><th class="num">Ventas</th><th class="num">Libros</th><th class="num">Rotación</th><th class="num">En Existencia</th><th>Última Venta</th><th class="num">Comisión</th><th>Tendencia</th></tr>';
   N.tiendas.forEach(function (t) {
     var f = t.id ? unRegistro("tiendas", t.id) : null;
-    h += '<tr><td><button class="enlace" type="button" data-tienda="' + esc(t.n) + '">' + esc(t.n) + '</button></td><td>' + (f ? esc(f.eta) : t.n === "Letras y Vinos" ? "Propia" : '<span style="color:var(--suave)">Sin ficha</span>') + '</td><td class="num">' + L(t.ventas) + '</td><td class="num">' + t.libros + '</td><td class="num">' + (t.rotacion === null ? "—" : t.rotacion + "%") +
+    h += '<tr><td>' + (t.directa ? '<b>' + esc(t.n) + '</b>' : '<button class="enlace" type="button" data-tienda="' + esc(t.n) + '">' + esc(t.n) + '</button>') + '</td><td>' + (f ? esc(f.eta) : t.directa ? "Propia" : '<span style="color:var(--suave)">Sin ficha</span>') + '</td><td class="num">' + L(t.ventas) + '</td><td class="num">' + t.libros + '</td><td class="num">' + (t.rotacion === null ? "—" : t.rotacion + "%") +
       '</td><td class="num">' + t.disponibles + ' · ' + L(t.valor) + '</td><td>' + (t.ultima ? hace(t.dias) : "sin ventas") + '</td><td class="num">' + (t.comision ? t.comision + "% · " + L(t.comisionL) : "—") + '</td><td>' + barritas(t.meses) + '</td></tr>';
   });
   h += '</table></div></div>';
@@ -909,7 +951,8 @@ function fichaTienda(nombre) {
   if (t) {
     h += '<div class="rejilla" style="margin-top:12px">' + par("Ventas", L(t.ventas)) + par("Libros Vendidos", t.libros) + par("Precio Promedio", L(t.ticket)) +
       par("Títulos Asignados", t.titulos) + par("Rotación", t.rotacion === null ? "—" : t.rotacion + "%") + par("En Existencia", t.disponibles + " libros") +
-      par("Valor en Existencia", L(t.valor)) + par("Última Venta", t.ultima ? fecha(t.ultima) : "—") + par("Comisión", t.comision ? t.comision + "% · " + L(t.comisionL) : "—") + '</div>' +
+      par("Valor en Existencia", L(t.valor)) + par("Última Venta", t.ultima ? fecha(t.ultima) : "—") + par("Comisión", t.comision ? t.comision + "% · " + L(t.comisionL) : "—") +
+      par("Vendido Este Mes", L(t.mes.v)) + par("Meta del Mes (bot)", t.mes.meta ? L(t.mes.meta) : "—") + par("Ritmo", t.mes.ritmo ? t.mes.avance + "% · " + t.mes.ritmoTxt : "—") + '</div>' +
       '<p class="nota">' + t.conClienta + ' ventas con datos de la clienta y ' + t.sinClienta + ' sin datos.' + (t.generos.length ? ' Lo que más vende: ' + esc(t.generos.map(function (g) { return g[0] + " (" + g[1] + ")"; }).join(", ")) + '.' : '') + '</p>';
   } else h += '<p class="nota">Aún no tiene ventas ni inventario asignado con este nombre.</p>';
   h += '</div><div class="tarjeta" style="margin-bottom:16px"><h3>Datos de la Tienda</h3>' + formRegistro("tiendas", f || { nom: nombre, eta: t ? "Activa" : "Prospecto" }) + '</div>';
@@ -967,14 +1010,19 @@ function realDe(m, amb, nom, ind) {
   return null;
 }
 function metaDe(mes, amb, nom, ind) {
+  if (amb === "Tienda") {     // las metas de tiendas y de venta directa vienen del bot (👥 Accesos → 🎯 Metas; ⚙️ Parámetros → meta del mes)
+    if (ind !== "Ventas (L.)") return null;
+    var t = (D.negocio.tiendas || []).filter(function (x) { return plano(x.n) === plano(nom); })[0];
+    return t && t.mes && t.mes.meta ? { meta: t.mes.meta } : null;
+  }
   return registros("metas").filter(function (r) { return r.mes === mes && r.amb === amb && r.ind === ind && (amb === "General" || plano(r.nom) === plano(nom)); })[0] || null;
 }
 function avance(real, meta) { return meta && meta.meta ? ' <span class="chip' + (real >= meta.meta ? " fuerte" : "") + '">' + Math.round(real / meta.meta * 100) + '% de la meta</span>' : ''; }
 function vistaEstrategia() {
-  var subs = [["tablero", "Tablero y Metas"], ["campanas", "Campañas"], ["calendario", "Calendario"], ["recomendar", "Recomendaciones"]];
+  var subs = [["tablero", "Tablero y Metas"], ["eventos", "Eventos"], ["campanas", "Campañas"], ["calendario", "Calendario"], ["recomendar", "Recomendaciones"]];
   var h = '<h2>Estrategia Comercial</h2><div class="subnav">' + subs.map(function (s) { return '<button type="button" data-sub="' + s[0] + '" aria-pressed="' + (estado.sub === s[0]) + '">' + s[1] + '</button>'; }).join("") + '</div>';
   if (avisoVista) { h += '<div class="que-hacer">' + esc(avisoVista) + '</div>'; avisoVista = ""; }
-  return h + ({ tablero: subTablero, campanas: subCampanas, calendario: subCalendario, recomendar: subRecomendar })[estado.sub]();
+  return h + ({ tablero: subTablero, eventos: subEventos, campanas: subCampanas, calendario: subCalendario, recomendar: subRecomendar })[estado.sub]();
 }
 function subTablero() {
   var N = D.negocio, mes = estado.mes || D.hoy.substring(0, 7), m = N.meses.filter(function (x) { return x.mes === mes; })[0] || N.meses[N.meses.length - 1];
@@ -983,7 +1031,8 @@ function subTablero() {
     '<div class="filtros" style="grid-template-columns:minmax(180px,260px)"><select id="mesTablero" aria-label="Mes">' + N.meses.slice().reverse().map(function (x) { return '<option value="' + x.mes + '"' + (x.mes === m.mes ? " selected" : "") + '>' + mesLargo(x.mes) + (x.mes === D.hoy.substring(0, 7) ? " (en curso)" : "") + '</option>'; }).join("") + '</select></div><div class="cifras">' +
     cifra(L(m.ventas), "Ventas", "meta: " + ((metaDe(m.mes, "General", "", "Ventas (L.)") || {}).meta ? L(metaDe(m.mes, "General", "", "Ventas (L.)").meta) + avance(m.ventas, metaDe(m.mes, "General", "", "Ventas (L.)")) : "sin definir")) +
     cifra(m.libros, "Libros Vendidos", (metaDe(m.mes, "General", "", "Libros") ? "meta: " + metaDe(m.mes, "General", "", "Libros").meta + avance(m.libros, metaDe(m.mes, "General", "", "Libros")) : m.compras + " compras")) +
-    cifra(L(m.ticket), "Ticket por Compra", "sin envío") +
+    cifra(L(m.ticket), "Ticket por Compra", "libros, sin envío" + (m.experiencia ? " · Experiencia Literaria " + L(m.experiencia) : "")) +
+    (m.mes === D.hoy.substring(0, 7) ? cifra(L(m.directa), "Venta Directa de Socias", "meta del bot: " + L(N.metaDirecta) + avance(m.directa, { meta: N.metaDirecta })) : "") +
     cifra(m.margen === null ? "—" : m.margen + "%", "Margen Bruto de Libros", "meta del Manual: 30% · costo conocido en " + m.cobertura + "% de lo vendido") +
     cifra(m.nuevas, "Clientas Nuevas", metaDe(m.mes, "General", "", "Clientas nuevas") ? "meta: " + metaDe(m.mes, "General", "", "Clientas nuevas").meta + avance(m.nuevas, metaDe(m.mes, "General", "", "Clientas nuevas")) : "primera compra en el mes") +
     cifra(contactos, "Contactos Anotados", metaDe(m.mes, "General", "", "Contactos") ? "meta: " + metaDe(m.mes, "General", "", "Contactos").meta + avance(contactos, metaDe(m.mes, "General", "", "Contactos")) : "consultas, seguimientos y campañas") + '</div>';
@@ -996,7 +1045,7 @@ function subTablero() {
     registros("metas").forEach(function (r) { if (r.mes === m.mes && r.amb === g[0] && !nombres.some(function (n) { return plano(n) === plano(r.nom); })) nombres.push(r.nom); });
     h += '<div class="tarjeta" style="margin-bottom:16px"><h3>' + g[1] + '</h3>';
     if (!nombres.length) { h += '<p class="nota">Sin ventas en este mes.</p></div>'; return; }
-    h += '<div style="overflow-x:auto"><table class="simple"><tr><th>' + g[0] + '</th><th class="num">Ventas</th><th class="num">Libros</th>' + (g[0] === "Socia" ? '<th class="num">Contactos</th>' : '') + '<th>Meta de Ventas</th></tr>';
+    h += '<div style="overflow-x:auto"><table class="simple"><tr><th>' + g[0] + '</th><th class="num">Ventas</th><th class="num">Libros</th>' + (g[0] === "Socia" ? '<th class="num">Contactos</th>' : '') + '<th>Meta de Ventas' + (g[0] === "Tienda" ? ' (del bot)' : '') + '</th></tr>';
     nombres.forEach(function (n) {
       var real = realDe(m, g[0], n, "Ventas (L.)"), meta = metaDe(m.mes, g[0], n, "Ventas (L.)");
       h += '<tr><td>' + esc(n) + '</td><td class="num">' + L(real) + '</td><td class="num">' + realDe(m, g[0], n, "Libros") + '</td>' + (g[0] === "Socia" ? '<td class="num">' + realDe(m, "Socia", n, "Contactos") + '</td>' : '') + '<td>' + (meta ? L(meta.meta) + avance(real, meta) : '<span style="color:var(--suave)">sin meta</span>') + '</td></tr>';
@@ -1031,7 +1080,14 @@ function subCalendario() {
   var items = [];
   registros("calendario").forEach(function (r) { items.push({ ini: r.ini, fin: r.fin, t: r.tit, tipo: r.tip, nota: r.nota, id: r.id }); });
   registros("campanas").forEach(function (c) { items.push({ ini: c.ini, fin: c.fin, t: c.nom, tipo: "Campaña", nota: c.est }); });
-  (D.eventos || []).forEach(function (e) { items.push({ ini: e.ini, fin: "", t: e.tit, tipo: "Evento del Sheet", nota: "" }); });
+  (D.eventos || []).forEach(function (e) {
+    var partes = [];
+    if (e.kit) partes.push("Entrada " + L(e.kit)); else if (e.na) partes.push("Kit lo da el lugar");
+    if (e.ent) partes.push(e.ent + (e.ent === 1 ? " entrada vendida" : " entradas vendidas") + " · cobrado " + L(e.cob) + (e.sal ? " · saldo " + L(e.sal) : ""));
+    if (e.cupo && e.ini >= D.hoy) partes.push(e.quedan > 0 ? "quedan " + e.quedan + " de " + e.cupo + " lugares" : e.quedan === 0 ? "cupo lleno (" + e.cupo + ")" : "pasado del cupo por " + (-e.quedan));
+    if (e.lugar) partes.push(e.lugar);
+    items.push({ ini: e.ini, fin: "", t: e.tit, tipo: "Evento", nota: partes.join(" · ") });
+  });
   var limite = new Date(D.hoy); limite.setDate(limite.getDate() - 30); var desde = limite.toISOString().substring(0, 10);
   items = items.filter(function (i) { return (i.fin || i.ini) >= desde; }).sort(function (a, b) { return a.ini.localeCompare(b.ini); });
   var h = '<p class="intro">Temporadas, lanzamientos, campañas y eventos en una sola lista, desde hace 30 días en adelante. Los eventos vienen de la pestaña Eventos del Sheet; las campañas, de la pestaña anterior.</p>' + zonaEdicion("calendario", "Agregar Fecha");
@@ -1133,6 +1189,164 @@ document.addEventListener("click", function (e) {
 document.addEventListener("change", function (e) {
   if (e.target.id === "mesTablero") { estado.mes = e.target.value; pintar(); }
   if (e.target.id === "buscaLibro") { estado.libro = e.target.value; document.getElementById("resultadoLibro").innerHTML = resultadoLibro(); }
+});
+
+// ====================== Cuarta parte: eventos, cotizaciones y "Hoy" ======================
+var PRIORIDAD_HOY = ["eventoSaldo", "cobro", "premio", "llego", "cotizada", "cumple", "casi", "anterior", "posEvento"];
+var ACCION_HOY = { eventoSaldo: "Cobrar saldo de evento", cobro: "Cobrar compra pendiente", premio: "Recordar premio de la tarjeta",
+  llego: "Avisar que llegó su libro", cotizada: "Dar seguimiento a la cotización", cumple: "Saludo de cumpleaños",
+  casi: "Empujón a la tarjeta", anterior: "Tarjeta anterior vence el 31/12", posEvento: "Invitar a volver después del evento" };
+estado.socHoy = null; estado.accHoy = "";
+
+function eventoConSaldo(c) {
+  return (c.ev || []).filter(function (e) { return (e.sal > 0 || e.sinTotal) && plano(e.es) !== "cancelado"; })
+    .sort(function (a, b) { return (b.fe || "").localeCompare(a.fe || ""); })[0] || null;
+}
+function cotizacionVigente(c) {
+  return (c.cot || []).filter(function (k) { return k.vig && !k.comp; }).sort(function (a, b) { return a.v.localeCompare(b.v); })[0] || null;
+}
+function escritaHace(c, seg, dias) {
+  var limite = new Date(D.hoy); limite.setDate(limite.getDate() - dias);
+  var corte = limite.toISOString().substring(0, 10);
+  return (c.sg || []).filter(function (s) { return s.gr === seg && s.f >= corte; })[0] || null;
+}
+/** La acción más importante con esta clienta hoy (o null). */
+function proximaAccion(c, ignorarEscritas) {
+  if (c.seg.indexOf("interna") !== -1 || c.seg.indexOf("mayorista") !== -1) return null;
+  for (var i = 0; i < PRIORIDAD_HOY.length; i++) {
+    var k = PRIORIDAD_HOY[i];
+    if (c.seg.indexOf(k) === -1) continue;
+    if (noQuiere(c) && SOLO_AVISO.indexOf(k) === -1) continue;
+    if (!ignorarEscritas && escritaHace(c, k, 7)) continue;
+    return k;
+  }
+  return null;
+}
+function detalleEventos(c) {
+  var e = eventoConSaldo(c);
+  if (e) return "Saldo de «" + esc(e.t) + "»: <strong>" + (e.sinTotal ? "al menos " + L(e.salMin) + " (falta el TOTAL)" : L(e.sal)) + "</strong>" + (e.fe ? " · evento " + fechaCorta(e.fe) : "");
+  return "";
+}
+
+// ---------- Pestaña Hoy ----------
+function vistaHoy() {
+  var yo = D.yo ? D.yo.n : "", socias = {};
+  D.clientas.forEach(function (c) { if (c.m.ven) socias[c.m.ven] = 1; });
+  if (estado.socHoy === null) estado.socHoy = socias[yo] ? yo : "";
+  var lista = [], cuenta = {};
+  D.clientas.forEach(function (c) {
+    // A quien ya se le escribió hoy no se le manda un segundo mensaje el mismo día.
+    if ((c.sg || []).some(function (x) { return x.f === D.hoy && x.tp === "Campaña"; })) return;
+    var k = proximaAccion(c, false);
+    if (!k) return;
+    if (estado.socHoy && c.m.ven !== estado.socHoy && !(estado.socHoy === "_sin" && !c.m.ven)) return;
+    cuenta[k] = (cuenta[k] || 0) + 1;
+    if (!estado.accHoy || estado.accHoy === k) lista.push({ c: c, k: k });
+  });
+  lista.sort(function (a, b) { return PRIORIDAD_HOY.indexOf(a.k) - PRIORIDAD_HOY.indexOf(b.k) || (a.c.m.dias || 0) - (b.c.m.dias || 0); });
+  var total = Object.keys(cuenta).reduce(function (s, k) { return s + cuenta[k]; }, 0);
+  var h = '<h2>Hoy</h2><p class="intro">Una sola lista con lo más importante de cada clienta, en orden de prioridad: primero cobrar, después premios y avisos, al final reactivar. Cada clienta aparece una vez, con su acción más urgente. Al tocar "Marcar Escrita" sale de la lista por 7 días y queda anotado en el CRM.</p>' +
+    '<div class="filtros" style="grid-template-columns:minmax(200px,280px)"><select id="socHoy" aria-label="Socia"><option value="">Todas las socias</option>' +
+    Object.keys(socias).sort().map(function (n) { return '<option value="' + esc(n) + '"' + (n === estado.socHoy ? " selected" : "") + '>' + esc(n) + (n === yo ? " (yo)" : "") + '</option>'; }).join("") +
+    '<option value="_sin"' + (estado.socHoy === "_sin" ? " selected" : "") + '>Sin socia asignada</option></select></div>' +
+    '<div class="subnav"><button type="button" data-acchoy="" aria-pressed="' + !estado.accHoy + '">Todo (' + total + ')</button>' +
+    PRIORIDAD_HOY.filter(function (k) { return cuenta[k]; }).map(function (k) { return '<button type="button" data-acchoy="' + k + '" aria-pressed="' + (estado.accHoy === k) + '">' + ACCION_HOY[k] + ' (' + cuenta[k] + ')</button>'; }).join("") + '</div><div class="filas">';
+  if (!lista.length) h += '<div class="vacio">No hay pendientes para hoy con este filtro.</div>';
+  lista.slice(0, estado.limite).forEach(function (x) {
+    var c = x.c, k = x.k;
+    h += '<div class="clienta"><div class="quien"><b>' + esc(c.n) + '</b><span class="num">' + cel(c.c) + (c.m.ven ? " · atiende " + esc(c.m.ven.split(" ")[0]) : "") + '</span></div>' +
+      '<div class="dato"><span class="chip fuerte">' + ACCION_HOY[k] + '</span><br>' + SEG[k].d(c) + '</div><div class="botones">' +
+      '<button class="btn claro chico" type="button" data-escrita="' + k + "|" + c.c + '">Marcar Escrita</button>' +
+      '<a class="btn chico" target="_blank" rel="noopener" href="' + esc(enlaceWa(c, mensaje(k, c))) + '">WhatsApp</a>' +
+      '<button class="btn claro chico" type="button" data-ficha="' + c.c + '">Ver Ficha</button></div></div>';
+  });
+  return h + '</div>' + (lista.length > estado.limite ? '<button class="btn claro mas" type="button" id="verMas">Ver Más (' + (lista.length - estado.limite) + ')</button>' : '');
+}
+
+// ---------- Ficha: próxima acción, eventos y cotizaciones ----------
+function seccionProximaAccion(c) {
+  var k = proximaAccion(c, true);
+  if (!k) return "";
+  var ya = escritaHace(c, k, 7);
+  return '<section style="border-color:var(--oro)"><h3>Próxima Acción</h3><div><span class="chip fuerte">' + ACCION_HOY[k] + '</span></div><p style="margin:6px 0">' + SEG[k].d(c) + '</p>' +
+    (ya ? '<p class="nota">Ya se le escribió el ' + fechaCorta(ya.f) + ' (' + esc(ya.so.split(" ")[0]) + ').</p>' : '') +
+    '<p style="margin:8px 0 0"><a class="btn chico" target="_blank" rel="noopener" href="' + esc(enlaceWa(c, mensaje(k, c))) + '">Escribirle por WhatsApp</a>' +
+    (ya ? '' : ' <button class="btn claro chico" type="button" data-escrita="' + k + "|" + c.c + '">Marcar Escrita</button>') + '</p></section>';
+}
+function seccionEventos(c) {
+  if (!(c.ev || []).length) return "";
+  var h = '<section><h3>Eventos</h3><div style="overflow-x:auto"><table class="simple"><tr><th>Evento</th><th>Llevó</th><th class="num">Total</th><th class="num">Pagó</th><th class="num">Saldo</th><th>Asistió</th><th>Kit</th></tr>';
+  c.ev.slice().sort(function (a, b) { return (b.fe || "").localeCompare(a.fe || ""); }).forEach(function (e) {
+    var cancel = plano(e.es) === "cancelado";
+    h += '<tr' + (cancel ? ' style="opacity:.55"' : '') + '><td>' + esc(e.t) + (e.fe ? '<br><small style="color:var(--suave)">' + fecha(e.fe) + (e.es ? " · " + esc(e.es) : "") + '</small>' : '') + '</td><td>' + esc(e.lle || "—") + (e.lib ? '<br><small style="color:var(--suave)">' + esc(e.lib) + '</small>' : '') + '</td>' +
+      '<td class="num">' + (e.tot !== null && e.tot !== undefined ? L(e.tot) : "—") + '</td><td class="num">' + (e.p ? L(e.p) : "—") + '</td><td class="num">' +
+      (e.sal > 0 ? '<b style="color:var(--borgona)">' + L(e.sal) + '</b>' : e.sinTotal ? '<b style="color:var(--borgona)">≥ ' + L(e.salMin) + '</b>' : e.sal === 0 ? "—" : "—") + '</td>' +
+      '<td>' + esc(e.asi || "—") + '</td><td>' + esc(e.kit || "—") + '</td></tr>';
+  });
+  h += '</table></div>';
+  if (c.ev.some(function (e) { return e.sinTotal; })) h += '<p class="nota">≥ = reservó y falta completar el TOTAL en Clientes Evento; el saldo mostrado es lo mínimo que falta (precio del kit menos lo pagado).</p>';
+  return h + '</section>';
+}
+function seccionCotizaciones(c) {
+  if (!(c.cot || []).length) return "";
+  var h = '<section><h3>Cotizaciones</h3><table class="simple"><tr><th>Libro</th><th class="num">Precio</th><th>Vale Hasta</th><th>Estado</th></tr>';
+  c.cot.forEach(function (k) {
+    var precio = k.tp === "mayorista" ? k.m : k.d;
+    h += '<tr><td>' + esc(k.n) + (k.num ? '<br><small style="color:var(--suave)">' + esc(k.num) + (k.tp ? " · " + esc(k.tp) : "") + '</small>' : '') + '</td><td class="num">' + (precio ? L(precio) : "—") + '</td><td class="num">' + (k.v ? fecha(k.v) : "—") + '</td><td>' +
+      (k.comp ? '<span style="color:var(--suave)">Ya lo compró</span>' : k.vig ? '<span class="chip fuerte">Vigente</span>' : '<span style="color:var(--suave)">Vencida</span>') + '</td></tr>';
+  });
+  return h + '</table><p class="nota">Las cotizaciones las registra el bot; si la clienta vuelve a pedir el libro dentro de la vigencia, se le respeta ese precio.</p></section>';
+}
+
+// ---------- Estrategia: eventos ----------
+// Cupo de un evento: "6 de 20 libres", "Lleno" o "2 de más". Sin CUPO en la pestaña Eventos: "—".
+function textoCupo(e, futuro) {
+  if (!e.cupo) return futuro && e.kit ? '<small style="color:var(--suave)">sin cupo</small>' : "—";
+  if (e.quedan < 0) return '<b style="color:var(--borgona)">' + (-e.quedan) + ' de más</b><br><small>cupo ' + e.cupo + '</small>';
+  if (!futuro) return e.cupo + '<br><small>' + Math.round(e.ent / e.cupo * 100) + '% lleno</small>';
+  if (e.quedan === 0) return '<b style="color:var(--borgona)">Lleno</b><br><small>cupo ' + e.cupo + '</small>';
+  return '<b>' + e.quedan + '</b> libres<br><small>de ' + e.cupo + '</small>';
+}
+function tarjetasProximos() {
+  var prox = (D.eventos || []).filter(function (e) { return e.ini >= D.hoy && (e.kit || e.ent); });
+  if (!prox.length) return "";
+  var h = '<div class="cifras">';
+  prox.slice(0, 4).forEach(function (e) {
+    var sub = fecha(e.ini) + (e.cupo ? " · " + e.ent + " de " + e.cupo + " vendidas" : " · " + e.ent + " vendidas, sin cupo definido");
+    h += cifra(e.cupo ? (e.quedan <= 0 ? (e.quedan < 0 ? (-e.quedan) + " de más" : "Lleno") : e.quedan + " libres") : e.ent + " vendidas", esc(e.tit), sub);
+  });
+  return h + '</div>';
+}
+function subEventos() {
+  var lista = (D.eventos || []).filter(function (e) { return e.ent || e.kit; }).slice().reverse();
+  var h = '<p class="intro">Cada evento de punta a punta: cuántas entradas se vendieron, cuánto se cobró, cuánto falta, quiénes asistieron y cuántas asistentes volvieron a comprar en los 30 días siguientes (sin contar lo comprado en la entrada).</p>';
+  var pasados = lista.filter(function (e) { return e.ini < D.hoy && e.conCel; });
+  var asist = pasados.reduce(function (s, e) { return s + e.conCel; }, 0), volv = pasados.reduce(function (s, e) { return s + e.vol; }, 0);
+  var nuevas = lista.reduce(function (s, e) { return s + e.nuevas; }, 0);
+  var saldo = lista.reduce(function (s, e) { return s + e.sal; }, 0), cobrado = lista.reduce(function (s, e) { return s + e.cob; }, 0);
+  h += '<div class="cifras">' + cifra(L(cobrado), "Cobrado en Entradas", "todos los eventos registrados") + cifra(L(saldo), "Saldo por Cobrar", "incluye reservas sin TOTAL (mínimo)") +
+    cifra(asist ? Math.round(volv / asist * 100) + "%" : "—", "Volvieron a Comprar", volv + " de " + asist + " asistentes, en 30 días") +
+    cifra(nuevas, "Clientas Nuevas por Eventos", "su primera compra fue la entrada") + '</div>';
+  var prox = tarjetasProximos();
+  if (prox) h += '<h3 style="margin:4px 0 8px">Próximos Eventos: Lugares Disponibles</h3>' + prox;
+  h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Embudo por Evento</h3><div style="overflow-x:auto"><table class="simple"><tr><th>Evento</th><th class="num">Entrada</th><th class="num">Vendidas</th><th class="num">Cupo</th><th class="num">Pagaron</th><th class="num">Asistieron</th><th class="num">Volvieron a Comprar</th><th class="num">Cobrado</th><th class="num">Saldo</th></tr>';
+  lista.forEach(function (e) {
+    var futuro = e.ini >= D.hoy;
+    h += '<tr><td>' + esc(e.tit) + '<br><small style="color:var(--suave)">' + fecha(e.ini) + (e.lugar ? " · " + esc(e.lugar) : "") + '</small></td><td class="num">' + (e.kit ? L(e.kit) : e.na ? "kit del lugar" : "—") + '</td><td class="num">' + e.ent + (e.can ? ' <small>(+' + e.can + ' canc.)</small>' : '') + '</td><td class="num">' + textoCupo(e, futuro) + '</td>' +
+      '<td class="num">' + e.pag + '</td><td class="num">' + (futuro ? "—" : e.asiReg ? e.asi : '<small style="color:var(--suave)">sin registrar</small>') + '</td>' +
+      '<td class="num">' + (futuro ? "—" : e.vol + (e.conCel ? ' de ' + e.conCel : '') + (e.ventanaAbierta ? ' <small>(en curso)</small>' : '')) + '</td><td class="num">' + L(e.cob) + '</td><td class="num">' + (e.sal ? '<b style="color:var(--borgona)">' + L(e.sal) + '</b>' : "—") + '</td></tr>';
+  });
+  h += '</table></div><p class="nota">El cupo es la columna CUPO de la pestaña Eventos (cuántas personas caben). Las entradas canceladas no ocupan lugar. Asistencia y kit entregado se marcan desde el bot (🎟️ Eventos → 📋 Asistentes) o en la columna ASISTIÓ de Clientes Evento.</p></div>';
+  if (D.segmentos.posEvento) h += '<p><button class="btn chico" type="button" data-ir="posEvento">Ver Asistentes que No Han Vuelto (' + D.segmentos.posEvento + ')</button> ' + (D.segmentos.eventoSaldo ? '<button class="btn claro chico" type="button" data-ir="eventoSaldo">Ver Saldos de Eventos (' + D.segmentos.eventoSaldo + ')</button>' : '') + '</p>';
+  return h;
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (t.dataset && t.dataset.acchoy !== undefined && t.hasAttribute("data-acchoy")) { estado.accHoy = t.dataset.acchoy; estado.limite = 60; pintar(); }
+});
+document.addEventListener("change", function (e) {
+  if (e.target.id === "socHoy") { estado.socHoy = e.target.value; estado.accHoy = ""; estado.limite = 60; pintar(); }
 });
 
 // ---------- Arranque ----------
