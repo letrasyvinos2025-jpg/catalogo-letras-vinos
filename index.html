@@ -537,6 +537,11 @@
     background:#fff; color:var(--borgona); border:1.5px solid var(--borgona); margin-top:0.6rem;
   }
   .btn.pagar:hover{ background:var(--rosa-niebla); }
+  .datos-pedido input{ margin-bottom:0.7rem !important; }
+  .te-atiende{ font-size:0.8rem; color:var(--borgona); text-align:center; margin:0 0 0.6rem; }
+  .te-atiende:empty, .mensaje-pedido:empty{ display:none; }
+  .mensaje-pedido{ font-size:0.8rem; color:var(--coral-osc); text-align:center; margin:0 0 0.6rem; }
+  .codigo-pedido{ display:block; font-family:'Inter',sans-serif; font-weight:700; font-size:1.05rem; letter-spacing:0.08em; color:var(--borgona); margin:0.3rem 0; }
   .ayuda-pago{ font-size:0.72rem; color:var(--texto-suave); text-align:center; margin:0.6rem 0 0; line-height:1.4; }
   footer .pago-footer{
     display:none;
@@ -825,6 +830,16 @@
     <h3 style="font-family:'Fraunces',serif;font-weight:500;font-size:1.15rem;margin:0 0 0.8rem;color:var(--texto);">Tu pedido</h3>
     <div class="lista-carrito" id="listaCarrito"></div>
     <div class="total-carrito" id="totalCarrito"></div>
+    <div class="datos-pedido" id="datosPedido">
+      <label for="pedNombre">Tu nombre</label>
+      <input type="text" id="pedNombre" autocomplete="name" maxlength="80">
+      <label for="pedCelular">Tu número de celular</label>
+      <input type="tel" id="pedCelular" autocomplete="tel" maxlength="20" placeholder="9999-9999">
+      <label for="pedDireccion">Ciudad y dirección de entrega (opcional)</label>
+      <input type="text" id="pedDireccion" maxlength="250" placeholder="Si lo dejas vacío, lo coordinamos por WhatsApp">
+    </div>
+    <p class="te-atiende" id="teAtiende"></p>
+    <p class="mensaje-pedido" id="mensajePedido"></p>
     <a class="btn activo" id="btnWhatsappCarrito" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     <a class="btn pagar" id="btnPagarCarrito" href="#" target="_blank" rel="noopener">Pagar en línea con TodoPago</a>
     <p class="ayuda-pago" id="ayudaPago"></p>
@@ -922,6 +937,89 @@ const URL_CSV_EVENTOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjjfjT
 // Pestaña "Quiénes Somos" del Sheet, publicada igual que Eventos.
 const URL_CSV_QUIENES = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjjfjTYsQEQ7rEAPX8I7VRqsS0lksYUPAJl_Zdv7JG9Geeq5si-yqmKXAx-2P_t7qglB2TBkJj0RpM/pub?gid=1684678603&single=true&output=csv";
 const NUMERO_WHATSAPP = "50492461991";
+
+// ---------------------------------------------------------------------
+// ENLACE DE CADA SOCIA: …/index.html?v=laura
+// Si el cliente entra por el enlace de una socia, se recuerda 60 días en su
+// navegador: el WhatsApp le escribe directo a ella y el pedido le cuenta a
+// ella. El Apps Script devuelve solo su primer nombre y su WhatsApp.
+// ---------------------------------------------------------------------
+const CLAVE_SOCIA = "lvSociaEnlace";
+const DIAS_SOCIA = 60;
+function sociaActiva(){
+  try{
+    const s = JSON.parse(localStorage.getItem(CLAVE_SOCIA) || "null");
+    if(s && s.v && Date.now() - s.t < DIAS_SOCIA * 86400000) return s;
+  } catch(e){}
+  return null;
+}
+// Cliente sin enlace que ya le compró a una socia: al escribir su celular en
+// el carrito se le pregunta al Apps Script quién lo atendió, y desde ahí el
+// WhatsApp le escribe a ella. Solo los clientes sin socia van al número de L&V.
+const CLAVE_SOCIA_CLIENTE = "lvSociaDelCliente";
+function sociaDelCliente(){
+  try{
+    const s = JSON.parse(localStorage.getItem(CLAVE_SOCIA_CLIENTE) || "null");
+    if(s && s.wa && Date.now() - s.t < DIAS_SOCIA * 86400000) return s;
+  } catch(e){}
+  return null;
+}
+function sociaQueAtiende(){
+  const enlace = sociaActiva();
+  if(enlace && enlace.wa) return enlace;     // el enlace manda: es por donde entró hoy
+  const delCliente = sociaDelCliente();
+  const campo = document.getElementById("pedCelular");
+  const escrito = celularLimpio(campo ? campo.value : "");
+  // Si en este navegador ahora escriben OTRO celular, la socia guardada no aplica.
+  if(delCliente && escrito.length === 8 && delCliente.cel !== escrito) return null;
+  return delCliente;
+}
+function numeroWhatsapp(){
+  const s = sociaQueAtiende();
+  return s && s.wa ? s.wa : NUMERO_WHATSAPP;
+}
+let celularConsultado = "";
+function buscarSociaDelCliente(celular){
+  if(celular.length !== 8 || celular === celularConsultado || (sociaActiva() || {}).wa) return;
+  celularConsultado = celular;
+  fetch(URL_APPS_SCRIPT + "?socia_de=" + encodeURIComponent(celular))
+    .then(r => r.json())
+    .then(d => {
+      if(d && d.ok && d.encontrada){
+        localStorage.setItem(CLAVE_SOCIA_CLIENTE, JSON.stringify({ v: d.codigo, n: d.nombre, wa: d.whatsapp, cel: celular, t: Date.now() }));
+      } else if(d && d.ok){
+        localStorage.removeItem(CLAVE_SOCIA_CLIENTE);
+      }
+      if(typeof renderCarrito === "function" && overlayCarrito.classList.contains("abierto")) renderCarrito();
+    })
+    .catch(() => {});
+}
+(function recordarSocia(){
+  let v = "";
+  try{ v = (new URLSearchParams(location.search).get("v") || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20); } catch(e){}
+  const previa = sociaActiva();
+  if(v && (!previa || previa.v !== v)){
+    try{ localStorage.setItem(CLAVE_SOCIA, JSON.stringify({ v, t: Date.now() })); } catch(e){}
+  }
+  const actual = sociaActiva();
+  if(!actual) return;
+  // Se confirma con el Apps Script (y se trae su WhatsApp) cada vez que hace falta.
+  if(actual.wa && !v && Date.now() - (actual.revisada || 0) < 86400000) return;
+  setTimeout(() => {
+    fetch(URL_APPS_SCRIPT + "?socia=" + encodeURIComponent(actual.v))
+      .then(r => r.json())
+      .then(d => {
+        if(d && d.ok && d.encontrada){
+          const t = v ? Date.now() : actual.t;
+          localStorage.setItem(CLAVE_SOCIA, JSON.stringify({ v: actual.v, t, n: d.nombre, wa: d.whatsapp, revisada: Date.now() }));
+        } else if(d && d.ok){
+          localStorage.removeItem(CLAVE_SOCIA);
+        }
+        if(typeof renderCarrito === "function" && overlayCarrito.classList.contains("abierto")) renderCarrito();
+      })
+      .catch(() => {});
+  }, 0);
+})();
 const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbz0dFtc_8wt70-JXk_HD7ZFofMNA_H4dLryxf0sxZjeg1CzOd86x295969rqW_cP4yd/exec";
 // Link de Pago de TodoPago. Mientras diga "PENDIENTE" el botón de pago
 // queda oculto en el carrito y en el pie de página. Para activarlo,
@@ -1004,6 +1102,12 @@ const totalCarritoEl = document.getElementById("totalCarrito");
 const btnWhatsappCarrito = document.getElementById("btnWhatsappCarrito");
 const btnPagarCarrito = document.getElementById("btnPagarCarrito");
 const ayudaPago = document.getElementById("ayudaPago");
+const datosPedido = document.getElementById("datosPedido");
+const pedNombre = document.getElementById("pedNombre");
+const pedCelular = document.getElementById("pedCelular");
+const pedDireccion = document.getElementById("pedDireccion");
+const teAtiende = document.getElementById("teAtiende");
+const mensajePedido = document.getElementById("mensajePedido");
 const pagoFooter = document.getElementById("pagoFooter");
 
 let LIBROS = [];
@@ -1255,12 +1359,12 @@ function procesar(filas, mapaVentas){
 
 function mensajeWhatsapp(libro){
   const texto = `Hola! Me interesa el libro "${libro.titulo}" (${formatoLempiras(libro.precio)}). ¿Está disponible?`;
-  return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numeroWhatsapp()}?text=${encodeURIComponent(texto)}`;
 }
 
 function mensajeWhatsappInsumo(item){
   const texto = `Hola! Me interesa "${item.nombre}" (L.${item.precio}). ¿Está disponible?`;
-  return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numeroWhatsapp()}?text=${encodeURIComponent(texto)}`;
 }
 
 // ---------------------------------------------------------------------
@@ -1368,10 +1472,84 @@ function sincronizarCarritoConInventario(tipo, fuente){
   if(cambio){ guardarCarrito(); actualizarBadgeCarrito(); }
 }
 
-function mensajeWhatsappCarrito(){
+function mensajeWhatsappCarrito(codigo, nombre, direccion){
   const lineas = CARRITO.map(c => `• ${c.titulo} x${c.cantidad} — ${formatoLempiras(c.precio * c.cantidad)}`);
-  const texto = `Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n\nTotal: ${formatoLempiras(totalCarrito())}`;
-  return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  let texto = `Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n\nTotal: ${formatoLempiras(totalCarrito())}`;
+  if(codigo) texto += `\nCódigo de pedido: ${codigo}`;
+  if(nombre) texto += `\nA nombre de: ${nombre}`;
+  if(direccion) texto += `\nEntrega: ${direccion}`;
+  return `https://wa.me/${numeroWhatsapp()}?text=${encodeURIComponent(texto)}`;
+}
+
+// ---------------------------------------------------------------------
+// PEDIDO WEB: al tocar «Enviar pedido» se le da al pedido un código
+// (LV + 5 letras/números) y se manda al Apps Script, que lo deja para el
+// bot. El código va en el WhatsApp y el cliente lo escribe en «Comentario»
+// de TodoPago: así el pago se reconoce solo y la venta se registra sola,
+// a nombre de la socia del enlace. Si el carrito no cambia, se reusa el
+// mismo código (no se duplica el pedido si lo vuelve a enviar).
+// ---------------------------------------------------------------------
+const CLAVE_PEDIDO = "lvPedidoWeb";
+const CLAVE_DATOS_CLIENTE = "lvDatosCliente";
+const LETRAS_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function nuevoCodigoPedido(){
+  const n = new Uint32Array(5);
+  (window.crypto || window.msCrypto).getRandomValues(n);
+  return "LV" + Array.from(n, x => LETRAS_CODIGO[x % LETRAS_CODIGO.length]).join("");
+}
+
+function firmaPedido(celular){
+  return JSON.stringify([celular, CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad])]);
+}
+
+function pedidoEnviado(){
+  try{
+    const p = JSON.parse(localStorage.getItem(CLAVE_PEDIDO) || "null");
+    if(p && p.codigo && Date.now() - p.t < 7 * 86400000 &&
+       p.firma === firmaPedido(p.celular)) return p;
+  } catch(e){}
+  return null;
+}
+
+function celularLimpio(texto){
+  let d = String(texto || "").replace(/\D/g, "");
+  if(d.length === 11 && d.indexOf("504") === 0) d = d.slice(3);
+  return d;
+}
+
+function enviarPedidoWeb(ev){
+  ev.preventDefault();
+  const nombre = pedNombre.value.trim();
+  const celular = celularLimpio(pedCelular.value);
+  const direccion = pedDireccion.value.trim();
+  if(nombre.length < 2){ mensajePedido.textContent = "Escribe tu nombre para enviar el pedido."; pedNombre.focus(); return; }
+  if(celular.length !== 8){ mensajePedido.textContent = "Escribe tu celular de 8 dígitos (es con el que sumas sellos)."; pedCelular.focus(); return; }
+  mensajePedido.textContent = "";
+  try{ localStorage.setItem(CLAVE_DATOS_CLIENTE, JSON.stringify({ nombre, celular: pedCelular.value.trim(), direccion })); } catch(e){}
+
+  const firma = firmaPedido(celular);
+  let previo = null;
+  try{ previo = JSON.parse(localStorage.getItem(CLAVE_PEDIDO) || "null"); } catch(e){}
+  const codigo = previo && previo.firma === firma && Date.now() - previo.t < 7 * 86400000 ? previo.codigo : nuevoCodigoPedido();
+  // Solo se manda la socia del ENLACE; si el cliente ya le compró a una, el bot la encuentra solo.
+  const socia = sociaActiva();
+  const cuerpo = {
+    accion: "pedido_web", id: codigo, nombre, celular, direccion,
+    ciudad: "", entrega: direccion ? "envio" : "coordinar", socia: socia ? socia.v : "",
+    articulos: CARRITO.map(c => ({ tipo: c.tipo, titulo: c.titulo, precio: c.precio, cantidad: c.cantidad, descuento: !!c.descuento }))
+  };
+  if(URL_APPS_SCRIPT.indexOf("PENDIENTE") !== 0){
+    try{
+      fetch(URL_APPS_SCRIPT, { method: "POST", mode: "no-cors", keepalive: true,
+        headers: { "Content-Type": "text/plain" }, body: JSON.stringify(cuerpo) }).catch(() => {});
+    } catch(e){}
+  }
+  try{ localStorage.setItem(CLAVE_PEDIDO, JSON.stringify({ codigo, firma, celular, t: Date.now() })); } catch(e){}
+  const url = mensajeWhatsappCarrito(codigo, nombre, direccion);
+  const ventana = window.open(url, "_blank");
+  if(!ventana) location.href = url;
+  renderCarrito();
 }
 
 function renderCarrito(){
@@ -1381,6 +1559,9 @@ function renderCarrito(){
     btnWhatsappCarrito.style.display = "none";
     btnPagarCarrito.style.display = "none";
     ayudaPago.textContent = "";
+    datosPedido.style.display = "none";
+    teAtiende.textContent = "";
+    mensajePedido.textContent = "";
     return;
   }
 
@@ -1409,6 +1590,18 @@ function renderCarrito(){
   totalCarritoEl.innerHTML = `<span>Total</span><span>${formatoLempiras(totalCarrito())}</span>`;
   btnWhatsappCarrito.style.display = "block";
   btnWhatsappCarrito.href = mensajeWhatsappCarrito();
+  datosPedido.style.display = "block";
+  if(!pedNombre.value && !pedCelular.value){
+    try{
+      const d = JSON.parse(localStorage.getItem(CLAVE_DATOS_CLIENTE) || "null");
+      if(d){ pedNombre.value = d.nombre || ""; pedCelular.value = d.celular || ""; pedDireccion.value = d.direccion || ""; }
+      buscarSociaDelCliente(celularLimpio(pedCelular.value));
+    } catch(e){}
+  }
+  const socia = sociaQueAtiende();
+  teAtiende.textContent = socia && socia.n ? `💬 Te atiende ${socia.n}` : "";
+  const enviado = pedidoEnviado();
+  btnWhatsappCarrito.textContent = enviado ? "Volver a escribir por WhatsApp" : "Enviar pedido por WhatsApp";
 
   // Política de Descuentos: los precios con descuento se pagan por
   // transferencia, no con link de pago.
@@ -1416,17 +1609,27 @@ function renderCarrito(){
   if(conDescuento){
     btnPagarCarrito.style.display = "none";
     ayudaPago.textContent = "Tu pedido lleva libros con descuento: el pago es por transferencia (los descuentos no aplican con link de pago). Escríbenos por WhatsApp y te pasamos los datos.";
+    if(enviado) ayudaPago.innerHTML += ` Tu código de pedido es <span class="codigo-pedido">${enviado.codigo}</span>`;
   } else if(URL_PAGO.indexOf("PENDIENTE") === 0){
     btnPagarCarrito.style.display = "none";
     ayudaPago.textContent = "";
+  } else if(!enviado){
+    // El pago en línea se muestra cuando el pedido ya tiene su código.
+    btnPagarCarrito.style.display = "none";
+    ayudaPago.textContent = "Envíanos tu pedido por WhatsApp para confirmar que todo esté disponible. " +
+      "Después puedes pagar en línea con TodoPago o por transferencia.";
   } else {
     btnPagarCarrito.style.display = "block";
     btnPagarCarrito.href = URL_PAGO;
-    ayudaPago.textContent = `1) Envíanos tu pedido por WhatsApp para confirmar que todo esté disponible. ` +
-      `2) Luego paga con TodoPago: escribe el monto exacto (${formatoLempiras(totalCarrito())} más el envío, si aplica) ` +
-      `y en «Comentario» tu nombre.`;
+    ayudaPago.innerHTML = `Tu código de pedido es <span class="codigo-pedido">${enviado.codigo}</span>` +
+      `Cuando te confirmemos por WhatsApp, paga con TodoPago: escribe el monto exacto ` +
+      `(${formatoLempiras(totalCarrito())} más el envío, si aplica), tu número de celular y en «Descripción» escribe <b>${enviado.codigo}</b>. ` +
+      `Así tu pago se registra solo. Si prefieres transferencia, te pasamos los datos por WhatsApp.`;
   }
 }
+
+btnWhatsappCarrito.addEventListener("click", enviarPedidoWeb);
+pedCelular.addEventListener("input", () => buscarSociaDelCliente(celularLimpio(pedCelular.value)));
 
 botonCarrito.addEventListener("click", () => {
   renderCarrito();
@@ -1618,7 +1821,7 @@ function mensajeWhatsappEvento(ev){
   if(ev.horario && normalizarPlano(ev.horario) !== "pendiente") texto += ` a las ${ev.horario}`;
   texto += ".";
   if(ev.precioEntrada && ev.libro) texto += " ¿Me confirman el precio con y sin el libro?";
-  return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numeroWhatsapp()}?text=${encodeURIComponent(texto)}`;
 }
 
 function procesarEventos(filas){
@@ -2417,7 +2620,7 @@ function abrirDetalleInsumo(nombre){
     });
   } else {
     const texto = encodeURIComponent(`Hola, me interesa "${ins ? ins.nombre : nombre}" de la Experiencia Literaria.`);
-    detalleAccion.innerHTML = `<a class="btn solicitar" href="https://wa.me/${NUMERO_WHATSAPP}?text=${texto}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>`;
+    detalleAccion.innerHTML = `<a class="btn solicitar" href="https://wa.me/${numeroWhatsapp()}?text=${texto}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>`;
   }
   overlayDetalle.classList.add("abierto");
 }
