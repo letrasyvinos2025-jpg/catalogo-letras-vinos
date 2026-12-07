@@ -513,6 +513,8 @@
   .banner-exp .btn{ display:inline-block; width:auto; padding:0.55rem 1.1rem; margin-top:0.2rem; }
   @media (max-width:560px){ .banner-exp{ flex-direction:column; text-align:center; } .banner-exp img{ width:100%; height:160px; } }
   .modal-experiencia{ max-width:440px; max-height:90vh; overflow-y:auto; }
+  .foto-exp{ width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin:0.4rem 0 0.8rem; cursor:zoom-in; display:block; }
+  .fila-carrito img, .fila-cajas img{ cursor:zoom-in; }
   .paso-exp{ margin:0.8rem 0; }
   .paso-titulo{ font-weight:600; font-size:0.88rem; margin-bottom:0.4rem; color:var(--texto); }
   .opcion-exp{ display:flex; align-items:center; gap:0.5rem; padding:0.45rem 0.5rem; border:1px solid var(--linea); border-radius:10px;
@@ -857,6 +859,7 @@
 <div class="overlay" id="overlayExperiencia">
   <div class="modal modal-experiencia">
     <button class="cerrar" id="cerrarExperiencia" aria-label="Cerrar">×</button>
+    <img class="foto-exp" id="fotoExp" alt="Caja Experiencia Letras y Vinos" title="Toca para ver en grande" hidden>
     <h3>Caja Experiencia Letras y Vinos</h3>
     <p class="ayuda">Arma tu experiencia literaria completa: elige tu vino y el libro que quieras, y te lo entregamos en nuestra caja de regalo.</p>
     <div class="paso-exp"><div class="paso-titulo">1. Elige tu vino 🍷</div><div id="listaVinosExp"></div></div>
@@ -1564,6 +1567,9 @@ function renderBannerExperiencia(){
 const EXP = { vino: null, libro: null };
 function abrirExperiencia(){
   EXP.vino = null; EXP.libro = null;
+  const f = document.getElementById("fotoExp");
+  if(CAJA_EXP_INFO && CAJA_EXP_INFO.foto){ f.src = CAJA_EXP_INFO.foto; f.hidden = false; f.onerror = () => { f.hidden = true; }; }
+  else f.hidden = true;
   document.getElementById("buscarLibroExp").value = "";
   pintarExperiencia();
   document.getElementById("overlayExperiencia").classList.add("abierto");
@@ -1598,6 +1604,7 @@ function pintarExperiencia(){
   document.getElementById("agregarExp").disabled = !(EXP.vino && EXP.libro);
 }
 document.getElementById("buscarLibroExp").addEventListener("input", pintarExperiencia);
+document.getElementById("fotoExp").addEventListener("click", () => abrirFotoAmpliada([{ src: CAJA_EXP_INFO.foto }], 0, "Caja Experiencia Letras y Vinos"));
 document.getElementById("cerrarExperiencia").addEventListener("click", () => document.getElementById("overlayExperiencia").classList.remove("abierto"));
 document.getElementById("overlayExperiencia").addEventListener("click", e => { if(e.target.id === "overlayExperiencia") e.target.classList.remove("abierto"); });
 document.getElementById("agregarExp").addEventListener("click", () => {
@@ -1797,8 +1804,11 @@ function renderCarrito(){
   listaCarrito.querySelectorAll(".mas").forEach(b => b.addEventListener("click", () => cambiarCantidad(parseInt(b.dataset.idx), 1)));
   listaCarrito.querySelectorAll(".quitar").forEach(b => b.addEventListener("click", () => quitarDelCarrito(parseInt(b.dataset.idx))));
   listaCarrito.querySelectorAll("input.caja").forEach(b => b.addEventListener("change", () => cambiarCaja(parseInt(b.dataset.idx))));
-  const fc = listaCarrito.querySelector(".foto-caja");
-  if(fc) fc.addEventListener("click", () => abrirFotoAmpliada([CAJA_INFO.foto], 0, "Caja Literaria"));
+  // Cualquier foto del carrito (libros, productos y cajas) se puede ver en grande.
+  listaCarrito.querySelectorAll(".fila-carrito img, .fila-cajas img").forEach(img => {
+    img.title = "Toca para ver en grande";
+    img.addEventListener("click", () => abrirFotoAmpliada([{ src: img.getAttribute("src") }], 0, img.alt || ""));
+  });
   const cm = listaCarrito.querySelector(".cajas-menos"), cp = listaCarrito.querySelector(".cajas-mas");
   if(cm) cm.addEventListener("click", () => cambiarCajas(-1));
   if(cp) cp.addEventListener("click", () => cambiarCajas(1));
