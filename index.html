@@ -504,6 +504,15 @@
   }
   .modal-carrito{ max-width:420px; }
   .lista-carrito{ max-height:48vh; overflow-y:auto; margin:0.3rem 0 1rem; }
+  .fila-cajas{ display:flex; align-items:center; gap:0.7rem; padding:0.6rem 0; border-bottom:1px solid var(--linea); }
+  .fila-cajas .info{ flex:1; min-width:0; }
+  .fila-cajas .nombre{ font-size:0.86rem; color:var(--borgona); font-weight:600; }
+  .fila-cajas .precio-u{ font-size:0.72rem; color:var(--texto-suave); }
+  .fila-cajas .cantidad{ display:flex; align-items:center; gap:0.4rem; }
+  .fila-cajas .cantidad button{ width:24px; height:24px; border-radius:50%; border:1px solid var(--linea); background:#fff; cursor:pointer; color:var(--borgona); }
+  .subtotal-cajas{ font-size:0.8rem; font-weight:600; white-space:nowrap; }
+  .opcion-caja{ display:flex; align-items:center; gap:0.35rem; font-size:0.74rem; color:var(--borgona); margin-top:0.25rem; cursor:pointer; }
+  .opcion-caja input{ margin:0; accent-color:var(--borgona); }
   .fila-carrito{
     display:flex; align-items:center; gap:0.7rem;
     padding:0.6rem 0; border-bottom:1px solid var(--linea);
@@ -1119,7 +1128,35 @@ let EQUIPO = [];
 let libroActivo = null;
 let CARRITO = [];
 let listaVisible = []; // último resultado filtrado que se dibujó en #grid
-let VITRINA = null;    // lo que manda el Apps Script: descuentos, nuevos y más vendidos del mes
+let VITRINA = null;
+// Caja Literaria que el cliente puede pedir para cada libro del carrito. El
+// precio lo manda el Apps Script en la vitrina (mismo parámetro del bot:
+// ⚙️ Parámetros → Caja Literaria); si todavía no llegó, se usa 130.
+const PRECIO_CAJA_RESPALDO = 130;
+function precioCaja(){
+  return (VITRINA && Number(VITRINA.cajaLiteraria) > 0) ? Number(VITRINA.cajaLiteraria) : PRECIO_CAJA_RESPALDO;
+}
+function admiteCaja(c){
+  return c.tipo === "libro" && !c.sinCaja && !/^cita a ciegas/i.test(c.titulo || "");
+}
+// Varios libros pueden ir en UNA caja: el cliente marca qué libros van en caja
+// y elige cuántas cajas quiere (de 1 hasta un libro por caja).
+const CLAVE_CAJAS = "lvCajasPedido";
+function librosEnCaja(){
+  return CARRITO.reduce((s, c) => s + (c.caja && admiteCaja(c) ? c.cantidad : 0), 0);
+}
+function cajasPedido(){
+  const libros = librosEnCaja();
+  if(!libros) return 0;
+  let n = 1;
+  try{ n = parseInt(localStorage.getItem(CLAVE_CAJAS) || "1") || 1; } catch(e){}
+  return Math.min(Math.max(n, 1), libros);
+}
+function cambiarCajas(delta){
+  const n = Math.min(Math.max(cajasPedido() + delta, 1), librosEnCaja());
+  try{ localStorage.setItem(CLAVE_CAJAS, String(n)); } catch(e){}
+  renderCarrito();
+}    // lo que manda el Apps Script: descuentos, nuevos y más vendidos del mes
 const POR_PAGINA = 12;
 let limite = POR_PAGINA;
 let coleccion = null;  // {nombre, claves} cuando se entra por "Ver todos" de Nuevos o Más Vendidos
@@ -1324,7 +1361,8 @@ function procesar(filas, mapaVentas){
         foto: c.foto,
         tipo: c.tipo,
         idioma: c.idioma,
-        disponible: c.disponible
+        disponible: c.disponible,
+        esCajaCompleta: !!c.esCajaCompleta
       });
     }
   }
@@ -1413,7 +1451,9 @@ function agregarAlCarrito(tipo, item){
       foto: item.foto || "",
       cantidad: 1,
       disponible: tope,
-      descuento: !!item.precioLista
+      descuento: !!item.precioLista,
+      caja: false,
+      sinCaja: !!item.esCajaCompleta
     });
   }
   guardarCarrito();
@@ -1443,7 +1483,31 @@ function quitarDelCarrito(i){
 }
 
 function totalCarrito(){
-  return CARRITO.reduce((s, c) => s + c.precio * c.cantidad, 0);
+  return CARRITO.reduce((s, c) => s + c.precio * c.cantidad, 0) + cajasPedido() * precioCaja();
+}
+
+function bloqueCajas(){
+  const libros = librosEnCaja();
+  if(!libros) return "";
+  const n = cajasPedido();
+  const selector = libros > 1
+    ? `<div class="cantidad"><button type="button" class="cajas-menos" aria-label="Una caja menos">−</button><span>${n}</span>` +
+      `<button type="button" class="cajas-mas" aria-label="Una caja más">+</button></div>`
+    : `<span>1</span>`;
+  return `<div class="fila-cajas">
+      <div class="info"><div class="nombre">🎁 Caja${n > 1 ? "s" : ""} Literaria${n > 1 ? "s" : ""}</div>
+        <div class="precio-u">${formatoLempiras(precioCaja())} c/u${libros > 1 ? " · en una caja caben varios libros; súbele si quieres uno por caja" : ""}</div></div>
+      ${selector}
+      <div class="subtotal-cajas">${formatoLempiras(n * precioCaja())}</div>
+    </div>`;
+}
+
+function cambiarCaja(i){
+  const it = CARRITO[i];
+  if(!it || !admiteCaja(it)) return;
+  it.caja = !it.caja;
+  guardarCarrito();
+  renderCarrito();
 }
 
 function actualizarBadgeCarrito(){
@@ -1473,7 +1537,10 @@ function sincronizarCarritoConInventario(tipo, fuente){
 }
 
 function mensajeWhatsappCarrito(codigo, nombre, direccion){
-  const lineas = CARRITO.map(c => `• ${c.titulo} x${c.cantidad} — ${formatoLempiras(c.precio * c.cantidad)}`);
+  const lineas = CARRITO.map(c => `• ${c.titulo} x${c.cantidad} — ${formatoLempiras(c.precio * c.cantidad)}` +
+    (c.caja && admiteCaja(c) ? " (va en caja)" : ""));
+  const cajas = cajasPedido();
+  if(cajas) lineas.push(`🎁 ${cajas} Caja${cajas > 1 ? "s" : ""} Literaria${cajas > 1 ? "s" : ""} — ${formatoLempiras(cajas * precioCaja())}`);
   let texto = `Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n\nTotal: ${formatoLempiras(totalCarrito())}`;
   if(codigo) texto += `\nCódigo de pedido: ${codigo}`;
   if(nombre) texto += `\nA nombre de: ${nombre}`;
@@ -1500,7 +1567,7 @@ function nuevoCodigoPedido(){
 }
 
 function firmaPedido(celular){
-  return JSON.stringify([celular, CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad])]);
+  return JSON.stringify([celular, cajasPedido(), CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad, !!(c.caja && admiteCaja(c))])]);
 }
 
 function pedidoEnviado(){
@@ -1536,8 +1603,9 @@ function enviarPedidoWeb(ev){
   const socia = sociaActiva();
   const cuerpo = {
     accion: "pedido_web", id: codigo, nombre, celular, direccion,
-    ciudad: "", entrega: direccion ? "envio" : "coordinar", socia: socia ? socia.v : "",
-    articulos: CARRITO.map(c => ({ tipo: c.tipo, titulo: c.titulo, precio: c.precio, cantidad: c.cantidad, descuento: !!c.descuento }))
+    ciudad: "", entrega: direccion ? "envio" : "coordinar", socia: socia ? socia.v : "", cajas: cajasPedido(),
+    articulos: CARRITO.map(c => ({ tipo: c.tipo, titulo: c.titulo, precio: c.precio, cantidad: c.cantidad, descuento: !!c.descuento,
+                                   caja: !!(c.caja && admiteCaja(c)) }))
   };
   if(URL_APPS_SCRIPT.indexOf("PENDIENTE") !== 0){
     try{
@@ -1573,6 +1641,8 @@ function renderCarrito(){
       <div class="info">
         <div class="nombre">${c.titulo}</div>
         <div class="precio-u">${formatoLempiras(c.precio)} c/u</div>
+        ${admiteCaja(c) ? `<label class="opcion-caja"><input type="checkbox" class="caja" data-idx="${i}" ${c.caja ? "checked" : ""}>
+          🎁 Va en Caja Literaria</label>` : ""}
       </div>
       <div class="cantidad">
         <button type="button" class="menos" data-idx="${i}" aria-label="Quitar uno">−</button>
@@ -1581,11 +1651,15 @@ function renderCarrito(){
       </div>
       <button type="button" class="quitar" data-idx="${i}" aria-label="Quitar del carrito">×</button>
     </div>
-  `).join("");
+  `).join("") + bloqueCajas();
 
   listaCarrito.querySelectorAll(".menos").forEach(b => b.addEventListener("click", () => cambiarCantidad(parseInt(b.dataset.idx), -1)));
   listaCarrito.querySelectorAll(".mas").forEach(b => b.addEventListener("click", () => cambiarCantidad(parseInt(b.dataset.idx), 1)));
   listaCarrito.querySelectorAll(".quitar").forEach(b => b.addEventListener("click", () => quitarDelCarrito(parseInt(b.dataset.idx))));
+  listaCarrito.querySelectorAll("input.caja").forEach(b => b.addEventListener("change", () => cambiarCaja(parseInt(b.dataset.idx))));
+  const cm = listaCarrito.querySelector(".cajas-menos"), cp = listaCarrito.querySelector(".cajas-mas");
+  if(cm) cm.addEventListener("click", () => cambiarCajas(-1));
+  if(cp) cp.addEventListener("click", () => cambiarCajas(1));
 
   totalCarritoEl.innerHTML = `<span>Total</span><span>${formatoLempiras(totalCarrito())}</span>`;
   btnWhatsappCarrito.style.display = "block";
