@@ -617,7 +617,7 @@ function abrirFicha(numero) {
 
   if (avisoFicha) { h += '<div class="que-hacer">' + esc(avisoFicha) + '</div>'; avisoFicha = ""; }
   h += seccionRecomendaciones(c) + seccionDatos(c) + seccionSeguimientos(c);
-  h += seccionEventos(c) + seccionCotizaciones(c);
+  h += seccionPedidosWeb(c) + seccionEventos(c) + seccionCotizaciones(c);
   // Historial: una compra por fecha; lo de una misma entrada a evento (REFERENCIA EVENTO) va junto como "compra de evento".
   var grupos = {}, titulosEv = {};
   (c.ev || []).forEach(function (e) { if (e.id) titulosEv[e.id] = e.t; });
@@ -949,7 +949,7 @@ function vistaTiendas() {
   if (avisoVista) { h += '<div class="que-hacer">' + esc(avisoVista) + '</div>'; avisoVista = ""; }
   if (estado.tienda) return h + fichaTienda(estado.tienda);
   var colorRitmo = { verde: "#2E7D4F", amarillo: "#B7791F", rojo: "#B3261E" };
-  h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Este Mes contra la Meta</h3><p class="nota" style="margin:0 0 8px">Ritmo = lo vendido contra lo que tocaba vender a esta altura del mes (si la tienda abrió este mes, desde su apertura). Margen bruto de libros usado: ' + N.margenInventario + '%.</p><div style="overflow-x:auto"><table class="simple"><tr><th>Punto de Venta</th><th class="num">Vendido</th><th class="num">Meta</th><th>Ritmo</th><th>Resultado Estimado</th></tr>';
+  h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Este Mes contra la Meta</h3><p class="nota" style="margin:0 0 8px">Ritmo = lo vendido contra lo que tocaba vender a esta altura del mes (si la tienda abrió este mes, desde su apertura: la fecha escrita en el bot o, si no hay, su primera venta). Margen bruto de libros usado: ' + N.margenInventario + '%.</p><div style="overflow-x:auto"><table class="simple"><tr><th>Punto de Venta</th><th class="num">Vendido</th><th class="num">Meta</th><th>Ritmo</th><th>Resultado Estimado</th></tr>';
   N.tiendas.forEach(function (t) {
     var m = t.mes || {}, res = "—";
     if (m.fijo) res = (m.cubre >= 0 ? '✅ Ya paga su espacio (L. ' + Math.round(m.fijo).toLocaleString("en-US") + ')' : '⚠️ El espacio (L. ' + Math.round(m.fijo).toLocaleString("en-US") + ') se paga desde ' + L(m.cubreDesde)) + '<br><small style="color:var(--suave)">con libros de ahí, incluidas ventas de socias: ' + L(m.base) + '</small>';
@@ -962,7 +962,7 @@ function vistaTiendas() {
   h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Rendimiento por Punto de Venta</h3><p class="nota" style="margin:0 0 8px">Ventas acumuladas con la regla de arriba. Rotación = libros vendidos entre libros asignados a esa ubicación. Las barras son las ventas de los últimos 13 meses.</p><div style="overflow-x:auto"><table class="simple"><tr><th>Punto de Venta</th><th>Etapa</th><th class="num">Ventas</th><th class="num">Libros</th><th class="num">Rotación</th><th class="num">En Existencia</th><th>Última Venta</th><th class="num">Comisión</th><th>Tendencia</th></tr>';
   N.tiendas.forEach(function (t) {
     var f = t.id ? unRegistro("tiendas", t.id) : null;
-    h += '<tr><td>' + (t.directa ? '<b>' + esc(t.n) + '</b>' : '<button class="enlace" type="button" data-tienda="' + esc(t.n) + '">' + esc(t.n) + '</button>') + '</td><td>' + (f ? esc(f.eta) : t.directa ? "Propia" : '<span style="color:var(--suave)">Sin ficha</span>') + '</td><td class="num">' + L(t.ventas) + '</td><td class="num">' + t.libros + '</td><td class="num">' + (t.rotacion === null ? "—" : t.rotacion + "%") +
+    h += '<tr><td>' + (t.directa ? '<b>' + esc(t.n) + '</b>' : '<button class="enlace" type="button" data-tienda="' + esc(t.n) + '">' + esc(t.n) + '</button>') + (t.abre ? '<br><small style="color:var(--suave)">desde el ' + fecha(t.abre) + (t.abreBot ? '' : ' (primera venta)') + '</small>' : '') + '</td><td>' + (f ? esc(f.eta) : t.directa ? "Propia" : '<span style="color:var(--suave)">Sin ficha</span>') + '</td><td class="num">' + L(t.ventas) + '</td><td class="num">' + t.libros + '</td><td class="num">' + (t.rotacion === null ? "—" : t.rotacion + "%") +
       '</td><td class="num">' + t.disponibles + ' · ' + L(t.valor) + '</td><td>' + (t.ultima ? hace(t.dias) : "sin ventas") + '</td><td class="num">' + (t.comision ? t.comision + "% · " + L(t.comisionL) : "—") + '</td><td>' + barritas(t.meses) + '</td></tr>';
   });
   h += '</table></div></div>';
@@ -1075,6 +1075,7 @@ function subTablero() {
     (m.mes === D.hoy.substring(0, 7) ? cifra(L(m.directa), "Venta Directa de Socias", "meta del bot: " + L(N.metaDirecta) + avance(m.directa, { meta: N.metaDirecta })) : "") +
     cifra(m.margen === null ? "—" : m.margen + "%", "Margen Bruto de Libros", "meta del Manual: 30% · costo conocido en " + m.cobertura + "% de lo vendido") +
     cifra(m.nuevas, "Clientes Nuevos", metaDe(m.mes, "General", "", "Clientes nuevos") ? "meta: " + metaDe(m.mes, "General", "", "Clientes nuevos").meta + avance(m.nuevas, metaDe(m.mes, "General", "", "Clientes nuevos")) : "primera compra en el mes") +
+    (m.tarjetas ? cifra(m.tarjetas, "Tarjetas de Regalo", "en " + m.comprasConTarjeta + " de " + m.compras + " compras") : "") +
     cifra(contactos, "Contactos Anotados", metaDe(m.mes, "General", "", "Contactos") ? "meta: " + metaDe(m.mes, "General", "", "Contactos").meta + avance(contactos, metaDe(m.mes, "General", "", "Contactos")) : "consultas, seguimientos y campañas") + '</div>';
   var max = Math.max.apply(null, N.meses.map(function (x) { return x.ventas; }).concat([1])), W = 900, base = 150, ancho = (W - 8) / N.meses.length;
   h += '<div class="tarjeta" style="margin-bottom:16px"><h3>Ventas por Mes</h3><svg viewBox="0 0 ' + W + ' 185" role="img" aria-label="Ventas de los últimos 13 meses" style="width:100%;height:auto">' + N.meses.map(function (x, i) {
@@ -1092,6 +1093,7 @@ function subTablero() {
     });
     h += '</table></div></div>';
   });
+  h += tarjetaCatalogoWeb(m);
   var metas = registros("metas").filter(function (r) { return r.mes === m.mes; });
   h += '<div class="tarjeta"><h3>Metas de ' + mesLargo(m.mes) + '</h3>' + zonaEdicion("metas", "Agregar Meta");
   if (!metas.length) h += '<p class="nota">No hay metas definidas para este mes.</p>';
@@ -1101,6 +1103,29 @@ function subTablero() {
     h += '</table></div>';
   }
   return h + '</div>';
+}
+// Catálogo Web: ventas con ese canal por socia (Detalle de Ventas) y pedidos del mes por enlace.
+function tarjetaCatalogoWeb(m) {
+  var pw = (D.negocio.pedidosWeb || {})[m.mes] || null, cat = m.cat || {}, socias = Object.keys(cat).sort(function (a, b) { return cat[b].v - cat[a].v; });
+  if (!pw && !socias.length) return "";
+  var total = socias.reduce(function (s, n) { return s + cat[n].v; }, 0);
+  var h = '<div class="tarjeta" style="margin-bottom:16px"><h3>Catálogo Web</h3><div class="cifras">' +
+    cifra(L(total), "Vendido por el Catálogo", "canal «Catálogo Web» en Detalle de Ventas");
+  if (pw) h += cifra(pw.rec, "Pedidos Recibidos", pw.can ? pw.can + (pw.can === 1 ? " cancelado" : " cancelados") : "en el mes") +
+    cifra(pw.reg, "Pedidos Convertidos en Venta", (pw.rec ? Math.round(pw.reg / pw.rec * 100) : 0) + "% de los recibidos · " + L(pw.v));
+  h += '</div>';
+  if (socias.length) {
+    h += '<h3 style="margin:8px 0">Ventas por Socia</h3><div style="overflow-x:auto"><table class="simple"><tr><th>Socia</th><th class="num">Ventas</th><th class="num">Libros</th></tr>';
+    socias.forEach(function (n) { h += '<tr><td>' + esc(n) + '</td><td class="num">' + L(cat[n].v) + '</td><td class="num">' + cat[n].l + '</td></tr>'; });
+    h += '</table></div>';
+  }
+  if (pw) {
+    var enl = Object.keys(pw.enl).sort(function (a, b) { return (a === "Sin enlace") - (b === "Sin enlace") || pw.enl[b].rec - pw.enl[a].rec; });
+    h += '<h3 style="margin:12px 0 8px">Pedidos por Enlace de Socia</h3><div style="overflow-x:auto"><table class="simple"><tr><th>Entró por</th><th class="num">Recibidos</th><th class="num">Registrados</th><th class="num">Vendido</th></tr>';
+    enl.forEach(function (n) { var e = pw.enl[n]; h += '<tr><td>' + esc(n === "Sin enlace" ? "Sin enlace (redes o catálogo directo)" : "Enlace de " + n) + '</td><td class="num">' + e.rec + '</td><td class="num">' + e.reg + '</td><td class="num">' + L(e.v) + '</td></tr>'; });
+    h += '</table></div>';
+  }
+  return h + '<p class="nota">Las ventas por socia salen de Detalle de Ventas. Los pedidos salen de lo que guardan el catálogo y el bot, que conservan solo los últimos 60 días: los meses anteriores pueden salir incompletos.</p></div>';
 }
 function subCampanas() {
   var h = '<p class="intro">Una campaña une un grupo de clientes, un período y una meta. Mientras está activa, cada "Ya le Escribí" en ese grupo queda ligado a ella, y el CRM cuenta cuántos compraron en los ' + D.negocio.atribucion + ' días siguientes al mensaje.</p>' + zonaEdicion("campanas", "Nueva Campaña");
@@ -1291,6 +1316,7 @@ function vistaHoy() {
     '<option value="_sin"' + (estado.socHoy === "_sin" ? " selected" : "") + '>Sin socia asignada</option></select></div>' +
     '<div class="subnav"><button type="button" data-acchoy="" aria-pressed="' + !estado.accHoy + '">Todo (' + total + ')</button>' +
     PRIORIDAD_HOY.filter(function (k) { return cuenta[k]; }).map(function (k) { return '<button type="button" data-acchoy="' + k + '" aria-pressed="' + (estado.accHoy === k) + '">' + ACCION_HOY[k] + ' (' + cuenta[k] + ')</button>'; }).join("") + '</div><div class="filas">';
+  h += bloquePedidosWeb();
   if (!lista.length) h += '<div class="vacio">No hay pendientes para hoy con este filtro.</div>';
   lista.slice(0, estado.limite).forEach(function (x) {
     var c = x.c, k = x.k;
@@ -1301,6 +1327,45 @@ function vistaHoy() {
       '<button class="btn claro chico" type="button" data-ficha="' + c.c + '">Ver Ficha</button></div></div>';
   });
   return h + '</div>' + (lista.length > estado.limite ? '<button class="btn claro mas" type="button" id="verMas">Ver Más (' + (lista.length - estado.limite) + ')</button>' : '');
+}
+
+// ---------- Pedidos del catálogo web ----------
+var ESTADO_PEDIDO = { abierto: "Sin pagar", pagado: "Pagó: falta registrar la venta", revisar: "Registrar a mano en el bot",
+  registrado: "Venta registrada", cancelado: "Cancelado" };
+function mensajePedido(p) {
+  return "¡Hola " + primerNombre(p.n) + "! Te escribimos de Letras & Vinos 🍷📚 Recibimos tu pedido " + p.id + " del catálogo por " + L(p.tot) +
+    ". ¿Te ayudamos a completarlo? Con gusto te enviamos el enlace de pago o coordinamos la entrega.";
+}
+// Pedidos abiertos (ni registrados ni cancelados, de los últimos 10 días), con o sin ficha.
+function bloquePedidosWeb() {
+  var lista = (D.pedidosWeb || []).filter(function (p) {
+    if (!estado.socHoy) return true;
+    if (estado.socHoy === "_sin") return !p.v;
+    return !p.v || p.v === estado.socHoy;
+  });
+  if (!lista.length) return "";
+  var h = '<div class="tarjeta" style="margin-bottom:16px;border-color:var(--oro)"><h3>Pedidos Web sin Cerrar (' + lista.length + ')</h3>' +
+    '<p class="nota" style="margin:0 0 8px">Pedidos del catálogo de los últimos 10 días que todavía no se registran como venta ni se cancelan. Los pagados van primero: solo falta registrarlos en el bot (🛒 Pedidos web). Los que no tienen socia los atiende quien tenga las redes esta semana.</p><div class="filas">';
+  lista.forEach(function (p) {
+    var c = p.ficha ? porCel[p.ficha] : null;
+    h += '<div class="clienta"><div class="quien"><b>' + esc(p.n) + '</b><span class="num">' + cel(p.c) + ' · ' + esc(p.id) + '</span></div>' +
+      '<div class="dato"><span class="chip' + (p.est === "pagado" ? " fuerte" : "") + '">' + esc(ESTADO_PEDIDO[p.est] || p.est) + '</span><br>' +
+      L(p.tot) + ' · ' + p.arts + (p.arts === 1 ? ' artículo' : ' artículos') + ' · ' + fechaCorta(p.f) + ' ' + esc(p.h) + (p.d ? ' (' + hace(p.d) + ')' : ' (hoy)') +
+      '<br><small style="color:var(--suave)">' + esc(p.tit.join(", ")) + '</small><br><small>' + (p.v ? 'Lo atiende ' + esc(p.v.split(" ")[0]) : '<b>Sin socia asignada</b>') + (p.enl ? ' · entró por el enlace de ' + esc(p.enl.split(" ")[0]) : '') + (p.pago ? ' · TodoPago: ' + L(p.pago) : '') + '</small></div><div class="botones">' +
+      (p.est === "pagado" ? '' : '<a class="btn chico" target="_blank" rel="noopener" href="' + esc("https://wa.me/" + numeroWa(p.c) + "?text=" + encodeURIComponent(mensajePedido(p))) + '">WhatsApp</a>') +
+      (c ? '<button class="btn claro chico" type="button" data-ficha="' + c.c + '">Ver Ficha</button>' : '<span class="chip">Cliente nuevo</span>') + '</div></div>';
+  });
+  return h + '</div></div>';
+}
+function seccionPedidosWeb(c) {
+  if (!(c.pw || []).length) return "";
+  var h = '<section><h3>Pedidos Web</h3><table class="simple"><tr><th>Pedido</th><th>Fecha</th><th class="num">Total</th><th>Estado</th></tr>';
+  c.pw.forEach(function (p) {
+    var abierto = p.est !== "registrado" && p.est !== "cancelado";
+    h += '<tr><td>' + esc(p.id) + (p.v ? '<br><small style="color:var(--suave)">atiende ' + esc(p.v.split(" ")[0]) + '</small>' : '') + '</td><td class="num">' + fecha(p.f) + '</td><td class="num">' + L(p.total !== null && p.total !== undefined ? p.total : p.tot) + '</td><td>' +
+      (abierto ? '<span class="chip fuerte">' + esc(ESTADO_PEDIDO[p.est] || p.est) + '</span>' : '<span style="color:var(--suave)">' + esc(ESTADO_PEDIDO[p.est] || p.est) + '</span>') + '</td></tr>';
+  });
+  return h + '</table><p class="nota">Los pedidos los guarda el catálogo y el bot anota quién los atiende y cuándo se registran. Se ven los de los últimos 60 días.</p></section>';
 }
 
 // ---------- Ficha: próxima acción, eventos y cotizaciones ----------
