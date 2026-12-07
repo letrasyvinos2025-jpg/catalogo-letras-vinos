@@ -506,6 +506,8 @@
   .lista-carrito{ max-height:48vh; overflow-y:auto; margin:0.3rem 0 1rem; }
   .fila-cajas{ display:flex; align-items:center; gap:0.7rem; padding:0.6rem 0; border-bottom:1px solid var(--linea); }
   .fila-cajas .info{ flex:1; min-width:0; }
+  .foto-caja{ width:44px; height:44px; border-radius:8px; object-fit:cover; cursor:zoom-in; flex-shrink:0; }
+  .opcion-caja.sin{ color:var(--texto-suave); cursor:default; }
   .fila-cajas .nombre{ font-size:0.86rem; color:var(--borgona); font-weight:600; }
   .fila-cajas .precio-u{ font-size:0.72rem; color:var(--texto-suave); }
   .fila-cajas .cantidad{ display:flex; align-items:center; gap:0.4rem; }
@@ -1133,11 +1135,19 @@ let VITRINA = null;
 // precio lo manda el Apps Script en la vitrina (mismo parámetro del bot:
 // ⚙️ Parámetros → Caja Literaria); si todavía no llegó, se usa 130.
 const PRECIO_CAJA_RESPALDO = 130;
+// La Caja Literaria es una fila de Inventario de Insumos (INSUMO «CAJA LITERARIA»,
+// con su PRECIO, FOTO y existencias; MOSTRAR EN CATÁLOGO = No para que no salga
+// como producto suelto). De ahí salen la foto, el precio y si hay cajas.
+let CAJA_INFO = null;
 function precioCaja(){
+  if(CAJA_INFO && CAJA_INFO.precio > 0) return CAJA_INFO.precio;
   return (VITRINA && Number(VITRINA.cajaLiteraria) > 0) ? Number(VITRINA.cajaLiteraria) : PRECIO_CAJA_RESPALDO;
 }
+function hayCajas(){
+  return !CAJA_INFO || CAJA_INFO.disponible > 0;
+}
 function admiteCaja(c){
-  return c.tipo === "libro" && !c.sinCaja && !/^cita a ciegas/i.test(c.titulo || "");
+  return hayCajas() && c.tipo === "libro" && !c.sinCaja && !/^cita a ciegas/i.test(c.titulo || "");
 }
 // Varios libros pueden ir en UNA caja: el cliente marca qué libros van en caja
 // y elige cuántas cajas quiere (de 1 hasta un libro por caja).
@@ -1490,11 +1500,14 @@ function bloqueCajas(){
   const libros = librosEnCaja();
   if(!libros) return "";
   const n = cajasPedido();
+  const foto = CAJA_INFO && CAJA_INFO.foto
+    ? `<img class="foto-caja" src="${CAJA_INFO.foto}" alt="Caja Literaria" title="Ver la Caja Literaria" onerror="this.remove()">` : "";
   const selector = libros > 1
     ? `<div class="cantidad"><button type="button" class="cajas-menos" aria-label="Una caja menos">−</button><span>${n}</span>` +
       `<button type="button" class="cajas-mas" aria-label="Una caja más">+</button></div>`
     : `<span>1</span>`;
   return `<div class="fila-cajas">
+      ${foto}
       <div class="info"><div class="nombre">🎁 Caja${n > 1 ? "s" : ""} Literaria${n > 1 ? "s" : ""}</div>
         <div class="precio-u">${formatoLempiras(precioCaja())} c/u${libros > 1 ? " · en una caja caben varios libros; súbele si quieres uno por caja" : ""}</div></div>
       ${selector}
@@ -1642,7 +1655,8 @@ function renderCarrito(){
         <div class="nombre">${c.titulo}</div>
         <div class="precio-u">${formatoLempiras(c.precio)} c/u</div>
         ${admiteCaja(c) ? `<label class="opcion-caja"><input type="checkbox" class="caja" data-idx="${i}" ${c.caja ? "checked" : ""}>
-          🎁 Va en Caja Literaria</label>` : ""}
+          🎁 Va en Caja Literaria (${formatoLempiras(precioCaja())})</label>`
+          : (c.tipo === "libro" && !hayCajas() ? `<div class="opcion-caja sin">🎁 Caja Literaria agotada por ahora</div>` : "")}
       </div>
       <div class="cantidad">
         <button type="button" class="menos" data-idx="${i}" aria-label="Quitar uno">−</button>
@@ -1657,6 +1671,8 @@ function renderCarrito(){
   listaCarrito.querySelectorAll(".mas").forEach(b => b.addEventListener("click", () => cambiarCantidad(parseInt(b.dataset.idx), 1)));
   listaCarrito.querySelectorAll(".quitar").forEach(b => b.addEventListener("click", () => quitarDelCarrito(parseInt(b.dataset.idx))));
   listaCarrito.querySelectorAll("input.caja").forEach(b => b.addEventListener("change", () => cambiarCaja(parseInt(b.dataset.idx))));
+  const fc = listaCarrito.querySelector(".foto-caja");
+  if(fc) fc.addEventListener("click", () => abrirFotoAmpliada([CAJA_INFO.foto], 0, "Caja Literaria"));
   const cm = listaCarrito.querySelector(".cajas-menos"), cp = listaCarrito.querySelector(".cajas-mas");
   if(cm) cm.addEventListener("click", () => cambiarCajas(-1));
   if(cp) cp.addEventListener("click", () => cambiarCajas(1));
@@ -1737,15 +1753,21 @@ if(URL_PAGO.indexOf("PENDIENTE") !== 0){
 function procesarInsumos(filas){
   // Paso 1: una entrada por fila válida del CSV.
   const filasValidas = [];
+  CAJA_INFO = null;
   for(let i = 1; i < filas.length; i++){
     const f = filas[i];
     if(!f || f.length < 4) continue;
     const nombre = normalizarTitulo(f[1] || "");
     if(!nombre) continue;
     const precio = limpiarPrecio(f[3]);
-    if(!precio) continue;
     const disponible = parseInt(f[2]) || 0;
     const foto = (f[4] || "").trim();
+    if(normalizarPlano(nombre) === "caja literaria"){
+      // La caja no es un producto suelto: es la opción «Va en Caja Literaria» del carrito.
+      CAJA_INFO = { precio: precio || 0, foto, disponible: (CAJA_INFO ? CAJA_INFO.disponible : 0) + disponible };
+      continue;
+    }
+    if(!precio) continue;
     const mostrarRaw = f.length > 5 ? normalizarPlano(f[5]) : "si";
     if(mostrarRaw === "no") continue;
     filasValidas.push({ nombre: capitalizar(nombre), disponible, precio, foto });
@@ -2989,6 +3011,7 @@ if(URL_CSV_INSUMOS.indexOf("PENDIENTE") === 0){
       INSUMOS = procesarInsumos(parseCSV(texto));
       sincronizarCarritoConInventario("insumo", INSUMOS);
       renderInsumos();
+      if(overlayCarrito.classList.contains("abierto")) renderCarrito();   // ya con la foto y el precio de la caja
     })
     .catch(err => {
       gridInsumos.innerHTML = `<div class="vacio">No pudimos cargar la Experiencia Literaria en este momento.</div>`;
