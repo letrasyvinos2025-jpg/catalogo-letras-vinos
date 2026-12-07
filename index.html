@@ -521,6 +521,13 @@
     margin-bottom:0.35rem; cursor:pointer; font-size:0.84rem; }
   .opcion-exp.elegida{ border-color:var(--borgona); background:#FBF4F6; }
   .opcion-exp .precio-op{ margin-left:auto; font-weight:600; white-space:nowrap; }
+  .colores-caja{ display:flex; gap:0.4rem; flex-wrap:wrap; }
+  .colores-caja button{ border:1px solid var(--linea); background:#fff; border-radius:999px; padding:0.3rem 0.8rem;
+    font-size:0.8rem; cursor:pointer; font-family:'Inter',sans-serif; color:var(--texto); }
+  .colores-caja button.elegido{ border-color:var(--borgona); background:#FBF4F6; color:var(--borgona); font-weight:600; }
+  .colores-caja button.agotado{ color:var(--texto-suave); text-decoration:line-through; cursor:not-allowed; opacity:0.7; }
+  .fila-color{ display:flex; align-items:center; gap:0.5rem; font-size:0.78rem; color:var(--texto-suave); padding:0.4rem 0 0.6rem;
+    border-bottom:1px solid var(--linea); flex-wrap:wrap; }
   .resumen-exp{ font-size:0.86rem; background:#F2EEE8; border-radius:10px; padding:0.6rem 0.8rem; margin:0.6rem 0; line-height:1.5; }
   .resumen-exp:empty{ display:none; }
   .fila-cajas{ display:flex; align-items:center; gap:0.7rem; padding:0.6rem 0; border-bottom:1px solid var(--linea); }
@@ -862,6 +869,7 @@
     <img class="foto-exp" id="fotoExp" alt="Caja Experiencia Letras y Vinos" title="Toca para ver en grande" hidden>
     <h3>Caja Experiencia Letras y Vinos</h3>
     <p class="ayuda">Arma tu experiencia literaria completa: elige tu vino y el libro que quieras, y te lo entregamos en nuestra caja de regalo.</p>
+    <div class="paso-exp" id="pasoColorExp"><div class="paso-titulo">Color de la caja 🎁</div><div id="listaColoresExp"></div></div>
     <div class="paso-exp"><div class="paso-titulo">1. Elige tu vino 🍷</div><div id="listaVinosExp"></div></div>
     <div class="paso-exp"><div class="paso-titulo">2. Elige tu libro 📚</div>
       <input type="text" id="buscarLibroExp" placeholder="Escribe el título o el autor…">
@@ -1184,14 +1192,37 @@ function precioCajaExperiencia(){
   if(CAJA_EXP_INFO && CAJA_EXP_INFO.precio > 0) return CAJA_EXP_INFO.precio;
   return (VITRINA && Number(VITRINA.cajaExperiencia) > 0) ? Number(VITRINA.cajaExperiencia) : 105;
 }
+// Las cajas FÍSICAS son las mismas para las dos presentaciones y se distinguen por
+// color: filas de Inventario de Insumos «CAJA BLANCA», «CAJA CRAFT»… (cualquier
+// «CAJA …» que no sea una presentación). De ellas salen las existencias; las filas
+// «CAJA LITERARIA» y «CAJA EXPERIENCIA…» solo dan el precio y la foto.
+let COLORES_CAJA = [];          // [{ nombre: "Blanca", disponible, foto }]
+const CLAVE_COLOR_CAJA = "lvColorCaja";
+function hayColores(){ return COLORES_CAJA.length > 0; }
+function colorDisponible(nombre){ const c = COLORES_CAJA.find(x => x.nombre === nombre); return c ? c.disponible : 0; }
+function colorCajaPedido(){
+  let elegido = "";
+  try{ elegido = localStorage.getItem(CLAVE_COLOR_CAJA) || ""; } catch(e){}
+  if(elegido && colorDisponible(elegido) > 0) return elegido;
+  const primero = COLORES_CAJA.find(x => x.disponible > 0);
+  return primero ? primero.nombre : "";
+}
+function botonesColor(clase, elegido){
+  return `<div class="colores-caja">` + COLORES_CAJA.map(c => c.disponible > 0
+    ? `<button type="button" class="${clase} ${c.nombre === elegido ? "elegido" : ""}" data-color="${c.nombre}">${c.nombre}</button>`
+    : `<button type="button" class="${clase} agotado" disabled>${c.nombre} · agotada</button>`).join("") + `</div>`;
+}
+
 function experienciaDisponible(){
-  return VINOS_EXP.length > 0 && (!CAJA_EXP_INFO || CAJA_EXP_INFO.disponible > 0) && LIBROS.some(l => l.disponible > 0);
+  const hayCaja = hayColores() ? COLORES_CAJA.some(c => c.disponible > 0) : (!CAJA_EXP_INFO || CAJA_EXP_INFO.disponible > 0);
+  return VINOS_EXP.length > 0 && hayCaja && LIBROS.some(l => l.disponible > 0);
 }
 function precioCaja(){
   if(CAJA_INFO && CAJA_INFO.precio > 0) return CAJA_INFO.precio;
   return (VITRINA && Number(VITRINA.cajaLiteraria) > 0) ? Number(VITRINA.cajaLiteraria) : PRECIO_CAJA_RESPALDO;
 }
 function hayCajas(){
+  if(hayColores()) return COLORES_CAJA.some(c => c.disponible > 0);
   return !CAJA_INFO || CAJA_INFO.disponible > 0;
 }
 function admiteCaja(c){
@@ -1208,10 +1239,12 @@ function cajasPedido(){
   if(!libros) return 0;
   let n = 1;
   try{ n = parseInt(localStorage.getItem(CLAVE_CAJAS) || "1") || 1; } catch(e){}
-  return Math.min(Math.max(n, 1), libros);
+  const tope = hayColores() ? Math.max(colorDisponible(colorCajaPedido()), 1) : libros;
+  return Math.min(Math.max(n, 1), libros, tope);
 }
 function cambiarCajas(delta){
-  const n = Math.min(Math.max(cajasPedido() + delta, 1), librosEnCaja());
+  const tope = hayColores() ? Math.max(colorDisponible(colorCajaPedido()), 1) : librosEnCaja();
+  const n = Math.min(Math.max(cajasPedido() + delta, 1), librosEnCaja(), tope);
   try{ localStorage.setItem(CLAVE_CAJAS, String(n)); } catch(e){}
   renderCarrito();
 }    // lo que manda el Apps Script: descuentos, nuevos y más vendidos del mes
@@ -1564,9 +1597,9 @@ function renderBannerExperiencia(){
   });
 }
 
-const EXP = { vino: null, libro: null };
+const EXP = { vino: null, libro: null, color: "" };
 function abrirExperiencia(){
-  EXP.vino = null; EXP.libro = null;
+  EXP.vino = null; EXP.libro = null; EXP.color = hayColores() ? colorCajaPedido() : "";
   const f = document.getElementById("fotoExp");
   if(CAJA_EXP_INFO && CAJA_EXP_INFO.foto){ f.src = CAJA_EXP_INFO.foto; f.hidden = false; f.onerror = () => { f.hidden = true; }; }
   else f.hidden = true;
@@ -1581,6 +1614,13 @@ function librosParaExperiencia(q){
     .sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
 }
 function pintarExperiencia(){
+  const pc = document.getElementById("pasoColorExp");
+  pc.hidden = !hayColores();
+  if(hayColores()){
+    const lc = document.getElementById("listaColoresExp");
+    lc.innerHTML = botonesColor("color-exp", EXP.color);
+    lc.querySelectorAll(".color-exp:not([disabled])").forEach(b => b.addEventListener("click", () => { EXP.color = b.dataset.color; pintarExperiencia(); }));
+  }
   const lv = document.getElementById("listaVinosExp");
   lv.innerHTML = VINOS_EXP.map((v, i) => `<label class="opcion-exp ${EXP.vino === v ? "elegida" : ""}">
       <input type="radio" name="vinoExp" value="${i}" ${EXP.vino === v ? "checked" : ""}> ${v.nombre}
@@ -1601,7 +1641,7 @@ function pintarExperiencia(){
     ? `🎁 Caja ${formatoLempiras(caja)}` + (EXP.vino ? `<br>🍷 ${EXP.vino.nombre} ${formatoLempiras(EXP.vino.precio)}` : "") +
       (EXP.libro ? `<br>📚 ${EXP.libro.titulo} ${formatoLempiras(EXP.libro.precio)}` : "") +
       `<br><b>Total: ${formatoLempiras(total)}</b>` : "";
-  document.getElementById("agregarExp").disabled = !(EXP.vino && EXP.libro);
+  document.getElementById("agregarExp").disabled = !(EXP.vino && EXP.libro && (!hayColores() || EXP.color));
 }
 document.getElementById("buscarLibroExp").addEventListener("input", pintarExperiencia);
 document.getElementById("fotoExp").addEventListener("click", () => abrirFotoAmpliada([{ src: CAJA_EXP_INFO.foto }], 0, "Caja Experiencia Letras y Vinos"));
@@ -1609,13 +1649,15 @@ document.getElementById("cerrarExperiencia").addEventListener("click", () => doc
 document.getElementById("overlayExperiencia").addEventListener("click", e => { if(e.target.id === "overlayExperiencia") e.target.classList.remove("abierto"); });
 document.getElementById("agregarExp").addEventListener("click", () => {
   if(!EXP.vino || !EXP.libro) return;
-  const clave = "EXP|" + EXP.libro.claveTitulo + "|" + EXP.vino.nombre.toUpperCase();
+  const clave = "EXP|" + EXP.libro.claveTitulo + "|" + EXP.vino.nombre.toUpperCase() + "|" + EXP.color;
   const existente = CARRITO.find(c => c.tipo === "experiencia" && c.claveTitulo === clave);
-  const tope = Math.min(EXP.libro.disponible, EXP.vino.disponible, CAJA_EXP_INFO ? CAJA_EXP_INFO.disponible : 99);
+  const tope = Math.min(EXP.libro.disponible, EXP.vino.disponible,
+                        hayColores() ? colorDisponible(EXP.color) : (CAJA_EXP_INFO ? CAJA_EXP_INFO.disponible : 99));
   if(existente){ if(existente.cantidad < tope) existente.cantidad++; }
   else CARRITO.push({
     tipo: "experiencia", claveTitulo: clave,
-    titulo: `Caja Experiencia: ${EXP.libro.titulo} + ${EXP.vino.nombre}`,
+    titulo: `Caja Experiencia: ${EXP.libro.titulo} + ${EXP.vino.nombre}` + (EXP.color ? ` (caja ${EXP.color.toLowerCase()})` : ""),
+    color: EXP.color,
     precio: precioCajaExperiencia() + EXP.vino.precio + EXP.libro.precio,
     foto: (CAJA_EXP_INFO && CAJA_EXP_INFO.foto) || EXP.libro.foto || "",
     cantidad: 1, disponible: tope, descuento: !!EXP.libro.precioLista,
@@ -1636,13 +1678,16 @@ function bloqueCajas(){
     ? `<div class="cantidad"><button type="button" class="cajas-menos" aria-label="Una caja menos">−</button><span>${n}</span>` +
       `<button type="button" class="cajas-mas" aria-label="Una caja más">+</button></div>`
     : `<span>1</span>`;
+  const color = hayColores() ? colorCajaPedido() : "";
+  const elegirColor = hayColores()
+    ? `<div class="fila-color"><span>Color de la caja:</span>${botonesColor("color-lit", color)}</div>` : "";
   return `<div class="fila-cajas">
       ${foto}
       <div class="info"><div class="nombre">🎁 Caja${n > 1 ? "s" : ""} Literaria${n > 1 ? "s" : ""}</div>
         <div class="precio-u">${formatoLempiras(precioCaja())} c/u${libros > 1 ? " · en una caja caben varios libros; súbele si quieres uno por caja" : ""}</div></div>
       ${selector}
       <div class="subtotal-cajas">${formatoLempiras(n * precioCaja())}</div>
-    </div>`;
+    </div>${elegirColor}`;
 }
 
 function cambiarCaja(i){
@@ -1683,7 +1728,8 @@ function mensajeWhatsappCarrito(codigo, nombre, direccion){
   const lineas = CARRITO.map(c => `• ${c.titulo} x${c.cantidad} — ${formatoLempiras(c.precio * c.cantidad)}` +
     (c.caja && admiteCaja(c) ? " (va en caja)" : ""));
   const cajas = cajasPedido();
-  if(cajas) lineas.push(`🎁 ${cajas} Caja${cajas > 1 ? "s" : ""} Literaria${cajas > 1 ? "s" : ""} — ${formatoLempiras(cajas * precioCaja())}`);
+  if(cajas) lineas.push(`🎁 ${cajas} Caja${cajas > 1 ? "s" : ""} Literaria${cajas > 1 ? "s" : ""}` +
+    (hayColores() ? ` (${colorCajaPedido().toLowerCase()})` : "") + ` — ${formatoLempiras(cajas * precioCaja())}`);
   let texto = `Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n\nTotal: ${formatoLempiras(totalCarrito())}`;
   if(codigo) texto += `\nCódigo de pedido: ${codigo}`;
   if(nombre) texto += `\nA nombre de: ${nombre}`;
@@ -1710,7 +1756,7 @@ function nuevoCodigoPedido(){
 }
 
 function firmaPedido(celular){
-  return JSON.stringify([celular, cajasPedido(), CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad, !!(c.caja && admiteCaja(c))])]);
+  return JSON.stringify([celular, cajasPedido(), colorCajaPedido(), CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad, !!(c.caja && admiteCaja(c))])]);
 }
 
 function pedidoEnviado(){
@@ -1747,9 +1793,10 @@ function enviarPedidoWeb(ev){
   const cuerpo = {
     accion: "pedido_web", id: codigo, nombre, celular, direccion,
     ciudad: "", entrega: direccion ? "envio" : "coordinar", socia: socia ? socia.v : "", cajas: cajasPedido(),
+    colorCaja: cajasPedido() && hayColores() ? colorCajaPedido() : "",
     articulos: CARRITO.map(c => c.tipo === "experiencia"
       ? { tipo: "experiencia", titulo: c.libro.titulo, precio: c.libro.precio, cantidad: c.cantidad, descuento: !!c.descuento,
-          vino: c.vino.nombre, precioVino: c.vino.precio }
+          vino: c.vino.nombre, precioVino: c.vino.precio, color: c.color || "" }
       : { tipo: c.tipo, titulo: c.titulo, precio: c.precio, cantidad: c.cantidad, descuento: !!c.descuento,
           caja: !!(c.caja && admiteCaja(c)) })
   };
@@ -1810,6 +1857,10 @@ function renderCarrito(){
     img.addEventListener("click", () => abrirFotoAmpliada([{ src: img.getAttribute("src") }], 0, img.alt || ""));
   });
   const cm = listaCarrito.querySelector(".cajas-menos"), cp = listaCarrito.querySelector(".cajas-mas");
+  listaCarrito.querySelectorAll(".color-lit:not([disabled])").forEach(b => b.addEventListener("click", () => {
+    try{ localStorage.setItem(CLAVE_COLOR_CAJA, b.dataset.color); } catch(e){}
+    renderCarrito();
+  }));
   if(cm) cm.addEventListener("click", () => cambiarCajas(-1));
   if(cp) cp.addEventListener("click", () => cambiarCajas(1));
 
@@ -1905,6 +1956,7 @@ function procesarInsumos(filas){
   CAJA_INFO = null;
   CAJA_EXP_INFO = null;
   const vinos = new Map();
+  const colores = new Map();
   for(let i = 1; i < filas.length; i++){
     const f = filas[i];
     if(!f || f.length < 4) continue;
@@ -1915,6 +1967,14 @@ function procesarInsumos(filas){
     const foto = (f[4] || "").trim();
     if(normalizarPlano(nombre) === "caja experiencia letras y vinos"){
       CAJA_EXP_INFO = sumarLoteCaja(CAJA_EXP_INFO, precio, foto, disponible);
+      continue;
+    }
+    if(normalizarPlano(nombre).indexOf("caja ") === 0 && normalizarPlano(nombre) !== "caja literaria"){
+      // Cualquier otra «CAJA …» es una caja física de un color (CAJA BLANCA, CAJA CRAFT…).
+      const color = capitalizar(nombre.replace(/^caja\s+/i, ""));
+      const c = colores.get(color) || { nombre: color, disponible: 0, foto: "" };
+      c.disponible += disponible; if(!c.foto && foto) c.foto = foto;
+      colores.set(color, c);
       continue;
     }
     if(normalizarPlano(nombre).indexOf("vino") === 0 && precio > 0){
@@ -1935,6 +1995,7 @@ function procesarInsumos(filas){
   }
 
   VINOS_EXP = Array.from(vinos.values()).filter(v => v.disponible > 0).sort((a, b) => a.precio - b.precio);
+  COLORES_CAJA = Array.from(colores.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
   // Paso 2: agrupar por nombre + precio, sumando disponible (por si el
   // mismo lote quedara repartido en más de una fila con igual precio).
