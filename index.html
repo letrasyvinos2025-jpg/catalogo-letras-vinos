@@ -504,6 +504,23 @@
   }
   .modal-carrito{ max-width:420px; }
   .lista-carrito{ max-height:48vh; overflow-y:auto; margin:0.3rem 0 1rem; }
+  .banner-exp{ display:flex; gap:1rem; align-items:center; background:var(--rosa-niebla, #F6ECEF); border:1px solid var(--linea);
+    border-radius:16px; padding:1rem 1.1rem; margin:1rem auto 1.2rem; max-width:860px; }
+  .banner-exp img{ width:110px; height:110px; object-fit:cover; border-radius:12px; flex-shrink:0; }
+  .banner-exp h3{ font-family:'Fraunces',serif; font-weight:500; color:var(--borgona); margin:0 0 0.3rem; font-size:1.1rem; }
+  .banner-exp p{ margin:0 0 0.5rem; font-size:0.86rem; color:var(--texto); line-height:1.45; }
+  .banner-exp .desde{ font-size:0.8rem; color:var(--texto-suave); }
+  .banner-exp .btn{ display:inline-block; width:auto; padding:0.55rem 1.1rem; margin-top:0.2rem; }
+  @media (max-width:560px){ .banner-exp{ flex-direction:column; text-align:center; } .banner-exp img{ width:100%; height:160px; } }
+  .modal-experiencia{ max-width:440px; max-height:90vh; overflow-y:auto; }
+  .paso-exp{ margin:0.8rem 0; }
+  .paso-titulo{ font-weight:600; font-size:0.88rem; margin-bottom:0.4rem; color:var(--texto); }
+  .opcion-exp{ display:flex; align-items:center; gap:0.5rem; padding:0.45rem 0.5rem; border:1px solid var(--linea); border-radius:10px;
+    margin-bottom:0.35rem; cursor:pointer; font-size:0.84rem; }
+  .opcion-exp.elegida{ border-color:var(--borgona); background:#FBF4F6; }
+  .opcion-exp .precio-op{ margin-left:auto; font-weight:600; white-space:nowrap; }
+  .resumen-exp{ font-size:0.86rem; background:#F2EEE8; border-radius:10px; padding:0.6rem 0.8rem; margin:0.6rem 0; line-height:1.5; }
+  .resumen-exp:empty{ display:none; }
   .fila-cajas{ display:flex; align-items:center; gap:0.7rem; padding:0.6rem 0; border-bottom:1px solid var(--linea); }
   .fila-cajas .info{ flex:1; min-width:0; }
   .foto-caja{ width:44px; height:44px; border-radius:8px; object-fit:cover; cursor:zoom-in; flex-shrink:0; }
@@ -770,6 +787,7 @@
 
   <div id="portada">
     <div id="filasPortada"><div class="cargando">Cargando libros…</div></div>
+    <div class="banner-exp-lugar" id="bannerExperiencia"></div>
     <section class="explorar">
       <button type="button" class="btn activo btn-ver-todos" id="verTodos">Ver todos los libros</button>
       <br><button type="button" class="btn btn-pdf" id="descargarPDF">📄 Descargar catálogo en PDF</button>
@@ -796,6 +814,7 @@
 </div>
 
 <div id="vistaInsumos" style="display:none;">
+  <div class="banner-exp-lugar" id="bannerExperienciaInsumos"></div>
   <div class="barra">
     <input type="text" id="buscadorInsumos" placeholder="Buscar...">
     <select id="ordenInsumos">
@@ -834,6 +853,20 @@
   </div>
   <a class="pago-footer" id="pagoFooter" href="#" target="_blank" rel="noopener">Pagar en línea con TodoPago →</a>
 </footer>
+
+<div class="overlay" id="overlayExperiencia">
+  <div class="modal modal-experiencia">
+    <button class="cerrar" id="cerrarExperiencia" aria-label="Cerrar">×</button>
+    <h3>Caja Experiencia Letras y Vinos</h3>
+    <p class="ayuda">Arma tu experiencia literaria completa: elige tu vino y el libro que quieras, y te lo entregamos en nuestra caja de regalo.</p>
+    <div class="paso-exp"><div class="paso-titulo">1. Elige tu vino 🍷</div><div id="listaVinosExp"></div></div>
+    <div class="paso-exp"><div class="paso-titulo">2. Elige tu libro 📚</div>
+      <input type="text" id="buscarLibroExp" placeholder="Escribe el título o el autor…">
+      <div id="listaLibrosExp"></div></div>
+    <div class="resumen-exp" id="resumenExp"></div>
+    <button type="button" class="btn activo" id="agregarExp" disabled>Agregar al carrito</button>
+  </div>
+</div>
 
 <div class="overlay" id="overlayCarrito">
   <div class="modal modal-carrito">
@@ -1139,6 +1172,18 @@ const PRECIO_CAJA_RESPALDO = 130;
 // con su PRECIO, FOTO y existencias; MOSTRAR EN CATÁLOGO = No para que no salga
 // como producto suelto). De ahí salen la foto, el precio y si hay cajas.
 let CAJA_INFO = null;
+// Caja Experiencia Letras y Vinos: libro + un vino, en caja de regalo. La fila de
+// Inventario de Insumos «CAJA EXPERIENCIA LETRAS Y VINOS» da su precio, foto y
+// existencias; los vinos salen de las filas que empiezan con «Vino».
+let CAJA_EXP_INFO = null;
+let VINOS_EXP = [];
+function precioCajaExperiencia(){
+  if(CAJA_EXP_INFO && CAJA_EXP_INFO.precio > 0) return CAJA_EXP_INFO.precio;
+  return (VITRINA && Number(VITRINA.cajaExperiencia) > 0) ? Number(VITRINA.cajaExperiencia) : 105;
+}
+function experienciaDisponible(){
+  return VINOS_EXP.length > 0 && (!CAJA_EXP_INFO || CAJA_EXP_INFO.disponible > 0) && LIBROS.some(l => l.disponible > 0);
+}
 function precioCaja(){
   if(CAJA_INFO && CAJA_INFO.precio > 0) return CAJA_INFO.precio;
   return (VITRINA && Number(VITRINA.cajaLiteraria) > 0) ? Number(VITRINA.cajaLiteraria) : PRECIO_CAJA_RESPALDO;
@@ -1496,6 +1541,84 @@ function totalCarrito(){
   return CARRITO.reduce((s, c) => s + c.precio * c.cantidad, 0) + cajasPedido() * precioCaja();
 }
 
+function renderBannerExperiencia(){
+  const html = !experienciaDisponible() ? "" : `
+    <div class="banner-exp">
+      ${CAJA_EXP_INFO && CAJA_EXP_INFO.foto ? `<img src="${CAJA_EXP_INFO.foto}" alt="Caja Experiencia Letras y Vinos" onerror="this.remove()">` : ""}
+      <div>
+        <h3>Caja Experiencia Letras y Vinos 🍷📚</h3>
+        <p>Una experiencia literaria completa: el libro que tú elijas y un vino para acompañarlo, en nuestra caja de regalo.</p>
+        <div class="desde">Caja ${formatoLempiras(precioCajaExperiencia())} + tu vino (desde ${formatoLempiras(VINOS_EXP[0].precio)}) + tu libro</div>
+        <button type="button" class="btn activo btn-armar-exp">Armar mi caja</button>
+      </div>
+    </div>`;
+  ["bannerExperiencia", "bannerExperienciaInsumos"].forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.innerHTML = html;
+    const b = el.querySelector(".btn-armar-exp");
+    if(b) b.addEventListener("click", abrirExperiencia);
+  });
+}
+
+const EXP = { vino: null, libro: null };
+function abrirExperiencia(){
+  EXP.vino = null; EXP.libro = null;
+  document.getElementById("buscarLibroExp").value = "";
+  pintarExperiencia();
+  document.getElementById("overlayExperiencia").classList.add("abierto");
+}
+function librosParaExperiencia(q){
+  const base = LIBROS.filter(l => l.disponible > 0 && !l.esCajaCompleta && !/^cita a ciegas/i.test(l.titulo || ""));
+  if(!q) return base.slice().sort((a, b) => a.titulo.localeCompare(b.titulo, "es")).slice(0, 8);
+  return base.map(l => [puntajeBusqueda(q, l.titulo + " " + (l.autor || "")), l]).filter(x => x[0])
+    .sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
+}
+function pintarExperiencia(){
+  const lv = document.getElementById("listaVinosExp");
+  lv.innerHTML = VINOS_EXP.map((v, i) => `<label class="opcion-exp ${EXP.vino === v ? "elegida" : ""}">
+      <input type="radio" name="vinoExp" value="${i}" ${EXP.vino === v ? "checked" : ""}> ${v.nombre}
+      <span class="precio-op">${formatoLempiras(v.precio)}</span></label>`).join("");
+  lv.querySelectorAll("input").forEach(r => r.addEventListener("change", () => { EXP.vino = VINOS_EXP[parseInt(r.value)]; pintarExperiencia(); }));
+  const q = document.getElementById("buscarLibroExp").value.trim();
+  const libros = librosParaExperiencia(q);
+  if(EXP.libro && !libros.includes(EXP.libro)) libros.unshift(EXP.libro);
+  const ll = document.getElementById("listaLibrosExp");
+  ll.innerHTML = libros.length ? libros.map((l, i) => `<label class="opcion-exp ${EXP.libro === l ? "elegida" : ""}">
+      <input type="radio" name="libroExp" value="${i}" ${EXP.libro === l ? "checked" : ""}> ${l.titulo}
+      <span class="precio-op">${formatoLempiras(l.precio)}</span></label>`).join("")
+    : `<div class="ayuda">No encontramos ese libro disponible. Prueba con otra palabra.</div>`;
+  ll.querySelectorAll("input").forEach(r => r.addEventListener("change", () => { EXP.libro = libros[parseInt(r.value)]; pintarExperiencia(); }));
+  const caja = precioCajaExperiencia();
+  const total = caja + (EXP.vino ? EXP.vino.precio : 0) + (EXP.libro ? EXP.libro.precio : 0);
+  document.getElementById("resumenExp").innerHTML = (EXP.vino || EXP.libro)
+    ? `🎁 Caja ${formatoLempiras(caja)}` + (EXP.vino ? `<br>🍷 ${EXP.vino.nombre} ${formatoLempiras(EXP.vino.precio)}` : "") +
+      (EXP.libro ? `<br>📚 ${EXP.libro.titulo} ${formatoLempiras(EXP.libro.precio)}` : "") +
+      `<br><b>Total: ${formatoLempiras(total)}</b>` : "";
+  document.getElementById("agregarExp").disabled = !(EXP.vino && EXP.libro);
+}
+document.getElementById("buscarLibroExp").addEventListener("input", pintarExperiencia);
+document.getElementById("cerrarExperiencia").addEventListener("click", () => document.getElementById("overlayExperiencia").classList.remove("abierto"));
+document.getElementById("overlayExperiencia").addEventListener("click", e => { if(e.target.id === "overlayExperiencia") e.target.classList.remove("abierto"); });
+document.getElementById("agregarExp").addEventListener("click", () => {
+  if(!EXP.vino || !EXP.libro) return;
+  const clave = "EXP|" + EXP.libro.claveTitulo + "|" + EXP.vino.nombre.toUpperCase();
+  const existente = CARRITO.find(c => c.tipo === "experiencia" && c.claveTitulo === clave);
+  const tope = Math.min(EXP.libro.disponible, EXP.vino.disponible, CAJA_EXP_INFO ? CAJA_EXP_INFO.disponible : 99);
+  if(existente){ if(existente.cantidad < tope) existente.cantidad++; }
+  else CARRITO.push({
+    tipo: "experiencia", claveTitulo: clave,
+    titulo: `Caja Experiencia: ${EXP.libro.titulo} + ${EXP.vino.nombre}`,
+    precio: precioCajaExperiencia() + EXP.vino.precio + EXP.libro.precio,
+    foto: (CAJA_EXP_INFO && CAJA_EXP_INFO.foto) || EXP.libro.foto || "",
+    cantidad: 1, disponible: tope, descuento: !!EXP.libro.precioLista,
+    libro: { titulo: EXP.libro.titulo, precio: EXP.libro.precio }, vino: { nombre: EXP.vino.nombre, precio: EXP.vino.precio }
+  });
+  guardarCarrito(); actualizarBadgeCarrito(); renderCarrito();
+  document.getElementById("overlayExperiencia").classList.remove("abierto");
+  overlayCarrito.classList.add("abierto");
+});
+
 function bloqueCajas(){
   const libros = librosEnCaja();
   if(!libros) return "";
@@ -1617,8 +1740,11 @@ function enviarPedidoWeb(ev){
   const cuerpo = {
     accion: "pedido_web", id: codigo, nombre, celular, direccion,
     ciudad: "", entrega: direccion ? "envio" : "coordinar", socia: socia ? socia.v : "", cajas: cajasPedido(),
-    articulos: CARRITO.map(c => ({ tipo: c.tipo, titulo: c.titulo, precio: c.precio, cantidad: c.cantidad, descuento: !!c.descuento,
-                                   caja: !!(c.caja && admiteCaja(c)) }))
+    articulos: CARRITO.map(c => c.tipo === "experiencia"
+      ? { tipo: "experiencia", titulo: c.libro.titulo, precio: c.libro.precio, cantidad: c.cantidad, descuento: !!c.descuento,
+          vino: c.vino.nombre, precioVino: c.vino.precio }
+      : { tipo: c.tipo, titulo: c.titulo, precio: c.precio, cantidad: c.cantidad, descuento: !!c.descuento,
+          caja: !!(c.caja && admiteCaja(c)) })
   };
   if(URL_APPS_SCRIPT.indexOf("PENDIENTE") !== 0){
     try{
@@ -1750,10 +1876,25 @@ if(URL_PAGO.indexOf("PENDIENTE") !== 0){
 //   barata de las que sí tienen, junto con su propio precio.
 // - Si ninguna tiene existencia, se muestra la de precio más alto como
 //   referencia (mismo criterio que ahora usan los libros).
+// Una caja puede tener varios lotes (CAJALIT01, CAJALIT02…) con el mismo nombre:
+// se suman las existencias y vale el precio más alto entre los lotes con existencias
+// (si ninguno tiene, el más alto). Igual que el bot y el Apps Script.
+function sumarLoteCaja(info, precio, foto, disponible){
+  const i = info || { precio: 0, precioTodos: 0, foto: "", disponible: 0 };
+  i.disponible += disponible;
+  i.precioTodos = Math.max(i.precioTodos, precio || 0);
+  if(disponible > 0) i.precioConExistencias = Math.max(i.precioConExistencias || 0, precio || 0);
+  i.precio = i.precioConExistencias || i.precioTodos;
+  if(!i.foto && foto) i.foto = foto;
+  return i;
+}
+
 function procesarInsumos(filas){
   // Paso 1: una entrada por fila válida del CSV.
   const filasValidas = [];
   CAJA_INFO = null;
+  CAJA_EXP_INFO = null;
+  const vinos = new Map();
   for(let i = 1; i < filas.length; i++){
     const f = filas[i];
     if(!f || f.length < 4) continue;
@@ -1762,9 +1903,19 @@ function procesarInsumos(filas){
     const precio = limpiarPrecio(f[3]);
     const disponible = parseInt(f[2]) || 0;
     const foto = (f[4] || "").trim();
+    if(normalizarPlano(nombre) === "caja experiencia letras y vinos"){
+      CAJA_EXP_INFO = sumarLoteCaja(CAJA_EXP_INFO, precio, foto, disponible);
+      continue;
+    }
+    if(normalizarPlano(nombre).indexOf("vino") === 0 && precio > 0){
+      // Para la Caja Experiencia: por nombre, se suman las existencias y va el precio más alto (igual que el bot).
+      const v = vinos.get(nombre) || { nombre: capitalizar(nombre), precio: 0, disponible: 0, foto: "" };
+      v.precio = Math.max(v.precio, precio); v.disponible += disponible; if(!v.foto && foto) v.foto = foto;
+      vinos.set(nombre, v);
+    }
     if(normalizarPlano(nombre) === "caja literaria"){
       // La caja no es un producto suelto: es la opción «Va en Caja Literaria» del carrito.
-      CAJA_INFO = { precio: precio || 0, foto, disponible: (CAJA_INFO ? CAJA_INFO.disponible : 0) + disponible };
+      CAJA_INFO = sumarLoteCaja(CAJA_INFO, precio, foto, disponible);
       continue;
     }
     if(!precio) continue;
@@ -1772,6 +1923,8 @@ function procesarInsumos(filas){
     if(mostrarRaw === "no") continue;
     filasValidas.push({ nombre: capitalizar(nombre), disponible, precio, foto });
   }
+
+  VINOS_EXP = Array.from(vinos.values()).filter(v => v.disponible > 0).sort((a, b) => a.precio - b.precio);
 
   // Paso 2: agrupar por nombre + precio, sumando disponible (por si el
   // mismo lote quedara repartido en más de una fila con igual precio).
@@ -2798,6 +2951,7 @@ Promise.all([
     const idiomas = ["Todos los idiomas", ...Array.from(new Set(LIBROS.map(l=>l.idioma).filter(Boolean))).sort()];
     filtroIdioma.innerHTML = idiomas.map(i=>`<option value="${i}">${i}</option>`).join("");
     sincronizarCarritoConInventario("libro", LIBROS);
+    renderBannerExperiencia();
     aplicarVitrina();
     // Los eventos pueden haber cargado antes que los libros (o al revés);
     // se vuelven a dibujar aquí para que el enlace "Ver libro y comprar"
@@ -3012,6 +3166,7 @@ if(URL_CSV_INSUMOS.indexOf("PENDIENTE") === 0){
       sincronizarCarritoConInventario("insumo", INSUMOS);
       renderInsumos();
       if(overlayCarrito.classList.contains("abierto")) renderCarrito();   // ya con la foto y el precio de la caja
+      renderBannerExperiencia();
     })
     .catch(err => {
       gridInsumos.innerHTML = `<div class="vacio">No pudimos cargar la Experiencia Literaria en este momento.</div>`;
