@@ -504,6 +504,28 @@
   }
   .modal-carrito{ max-width:420px; }
   .lista-carrito{ max-height:48vh; overflow-y:auto; margin:0.3rem 0 1rem; }
+  .cajas-regalo{ max-width:860px; margin:1rem auto 1.2rem; padding:0 0.2rem; }
+  .cajas-titulo{ font-family:'Fraunces',serif; font-size:1.05rem; color:var(--borgona); text-align:center; margin-bottom:0.6rem; }
+  .cajas-fila{ display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; }
+  .cajas-fila.una{ grid-template-columns:1fr; max-width:420px; margin:0 auto; }
+  .caja-regalo{ background:#fff; border:1px solid var(--linea); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .caja-regalo img{ width:100%; aspect-ratio:4/3; object-fit:cover; cursor:zoom-in; display:block; }
+  .caja-cuerpo{ padding:0.7rem 0.75rem 0.8rem; display:flex; flex-direction:column; gap:0.3rem; flex:1; }
+  .caja-regalo h3{ font-family:'Fraunces',serif; font-weight:500; color:var(--borgona); margin:0; font-size:0.98rem; }
+  .caja-regalo p{ margin:0; font-size:0.78rem; color:var(--texto); line-height:1.4; }
+  .caja-precio{ font-size:0.74rem; color:var(--texto-suave); }
+  .caja-regalo .btn{ margin-top:auto; padding:0.5rem 0.6rem; font-size:0.82rem; }
+  .toggle-caja{ display:block; width:100%; margin-top:0.4rem; text-align:left; font-family:'Inter',sans-serif; font-size:0.78rem;
+    line-height:1.35; padding:0.45rem 0.6rem; border-radius:10px; cursor:pointer; border:1.5px dashed var(--borgona);
+    background:#FBF4F6; color:var(--borgona); }
+  .toggle-caja small{ color:var(--texto-suave); font-size:0.72rem; }
+  .toggle-caja.activa{ border-style:solid; background:var(--borgona); color:#fff; font-weight:600; }
+  .toggle-caja.activa small{ color:#f3dfe5; font-weight:400; }
+  .cajas-lit{ font-size:0.84rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+  .cajas-lit:empty{ display:none; }
+  .cajas-lit .cantidad{ display:inline-flex; align-items:center; gap:0.4rem; }
+  .cajas-lit .cantidad button{ width:26px; height:26px; border-radius:50%; border:1px solid var(--linea); background:#fff; cursor:pointer; color:var(--borgona); }
+  .ayuda-mini{ font-size:0.72rem; color:var(--texto-suave); }
   .banner-exp{ display:flex; gap:1rem; align-items:center; background:var(--rosa-niebla, #F6ECEF); border:1px solid var(--linea);
     border-radius:16px; padding:1rem 1.1rem; margin:1rem auto 1.2rem; max-width:860px; }
   .banner-exp img{ width:110px; height:110px; object-fit:cover; border-radius:12px; flex-shrink:0; }
@@ -876,6 +898,22 @@
       <div id="listaLibrosExp"></div></div>
     <div class="resumen-exp" id="resumenExp"></div>
     <button type="button" class="btn activo" id="agregarExp" disabled>Agregar al carrito</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlayLiteraria">
+  <div class="modal modal-experiencia">
+    <button class="cerrar" id="cerrarLiteraria" aria-label="Cerrar">×</button>
+    <img class="foto-exp" id="fotoLit" alt="Caja Literaria" title="Toca para ver en grande" hidden>
+    <h3>Caja Literaria</h3>
+    <p class="ayuda">Elige los libros que quieres regalar y te los entregamos envueltos con cinta en nuestra caja. En una caja caben varios libros.</p>
+    <div class="paso-exp" id="pasoColorLit"><div class="paso-titulo">Color de la caja 🎁</div><div id="listaColoresLit"></div></div>
+    <div class="paso-exp"><div class="paso-titulo">Elige tus libros 📚</div>
+      <input type="text" id="buscarLibroLit" placeholder="Escribe el título o el autor…">
+      <div id="listaLibrosLit"></div></div>
+    <div class="paso-exp cajas-lit" id="cajasLit"></div>
+    <div class="resumen-exp" id="resumenLit"></div>
+    <button type="button" class="btn activo" id="agregarLit" disabled>Agregar al carrito</button>
   </div>
 </div>
 
@@ -1578,24 +1616,120 @@ function totalCarrito(){
 }
 
 function renderBannerExperiencia(){
-  const html = !experienciaDisponible() ? "" : `
-    <div class="banner-exp">
-      ${CAJA_EXP_INFO && CAJA_EXP_INFO.foto ? `<img src="${CAJA_EXP_INFO.foto}" alt="Caja Experiencia Letras y Vinos" onerror="this.remove()">` : ""}
-      <div>
-        <h3>Caja Experiencia Letras y Vinos 🍷📚</h3>
-        <p>Una experiencia literaria completa: el libro que tú elijas y un vino para acompañarlo, en nuestra caja de regalo.</p>
-        <div class="desde">Caja ${formatoLempiras(precioCajaExperiencia())} + tu vino (desde ${formatoLempiras(VINOS_EXP[0].precio)}) + tu libro</div>
-        <button type="button" class="btn activo btn-armar-exp">Armar mi caja</button>
-      </div>
-    </div>`;
+  // Las dos cajas de regalo, lado a lado y del mismo tamaño: ninguna le roba
+  // protagonismo a la otra. Cada una abre su ventana para armarla.
+  const tarjetas = [];
+  if(experienciaDisponible()) tarjetas.push(`
+      <div class="caja-regalo">
+        ${CAJA_EXP_INFO && CAJA_EXP_INFO.foto ? `<img src="${CAJA_EXP_INFO.foto}" alt="Caja Experiencia Letras y Vinos" onerror="this.remove()">` : ""}
+        <div class="caja-cuerpo">
+          <h3>Caja Experiencia 🍷📚</h3>
+          <p>El libro que elijas y un vino para acompañarlo, en caja de regalo.</p>
+          <div class="caja-precio">Caja ${formatoLempiras(precioCajaExperiencia())} + vino + libro</div>
+          <button type="button" class="btn activo btn-armar-exp">Armar mi caja</button>
+        </div>
+      </div>`);
+  if(literariaDisponible()) tarjetas.push(`
+      <div class="caja-regalo">
+        ${CAJA_INFO && CAJA_INFO.foto ? `<img src="${CAJA_INFO.foto}" alt="Caja Literaria" onerror="this.remove()">` : ""}
+        <div class="caja-cuerpo">
+          <h3>Caja Literaria 🎁</h3>
+          <p>Tus libros envueltos con cinta, listos para regalar. Caben varios en una caja.</p>
+          <div class="caja-precio">${formatoLempiras(precioCaja())} por caja + tus libros</div>
+          <button type="button" class="btn activo btn-armar-lit">Armar mi caja</button>
+        </div>
+      </div>`);
+  const html = tarjetas.length ? `<div class="cajas-regalo">
+      <div class="cajas-titulo">Para regalar</div>
+      <div class="cajas-fila ${tarjetas.length === 1 ? "una" : ""}">${tarjetas.join("")}</div></div>` : "";
   ["bannerExperiencia", "bannerExperienciaInsumos"].forEach(id => {
     const el = document.getElementById(id);
     if(!el) return;
     el.innerHTML = html;
     const b = el.querySelector(".btn-armar-exp");
     if(b) b.addEventListener("click", abrirExperiencia);
+    const l = el.querySelector(".btn-armar-lit");
+    if(l) l.addEventListener("click", abrirLiteraria);
+    el.querySelectorAll(".caja-regalo img").forEach(img => img.addEventListener("click", () =>
+      abrirFotoAmpliada([{ src: img.getAttribute("src") }], 0, img.alt)));
   });
 }
+
+function literariaDisponible(){
+  return hayCajas() && LIBROS.some(l => l.disponible > 0 && !l.esCajaCompleta && !/^cita a ciegas/i.test(l.titulo || ""));
+}
+
+// ---------------------------------------------------------------------
+// ARMAR MI CAJA LITERARIA (desde la portada): color, libros (varios) y
+// cuántas cajas. Los libros entran al carrito ya marcados «Va en Caja».
+// ---------------------------------------------------------------------
+const LIT = { color: "", libros: [], cajas: 1 };
+function abrirLiteraria(){
+  LIT.color = hayColores() ? colorCajaPedido() : ""; LIT.libros = []; LIT.cajas = 1;
+  const f = document.getElementById("fotoLit");
+  if(CAJA_INFO && CAJA_INFO.foto){ f.src = CAJA_INFO.foto; f.hidden = false; f.onerror = () => { f.hidden = true; }; }
+  else f.hidden = true;
+  document.getElementById("buscarLibroLit").value = "";
+  pintarLiteraria();
+  document.getElementById("overlayLiteraria").classList.add("abierto");
+}
+function pintarLiteraria(){
+  const pc = document.getElementById("pasoColorLit");
+  pc.hidden = !hayColores();
+  if(hayColores()){
+    const lc = document.getElementById("listaColoresLit");
+    lc.innerHTML = botonesColor("color-lit2", LIT.color);
+    lc.querySelectorAll(".color-lit2:not([disabled])").forEach(b => b.addEventListener("click", () => { LIT.color = b.dataset.color; pintarLiteraria(); }));
+  }
+  const q = document.getElementById("buscarLibroLit").value.trim();
+  const libros = librosParaExperiencia(q);
+  LIT.libros.forEach(l => { if(!libros.includes(l)) libros.unshift(l); });
+  const ll = document.getElementById("listaLibrosLit");
+  ll.innerHTML = libros.length ? libros.map((l, i) => `<label class="opcion-exp ${LIT.libros.includes(l) ? "elegida" : ""}">
+      <input type="checkbox" value="${i}" ${LIT.libros.includes(l) ? "checked" : ""}> ${l.titulo}
+      <span class="precio-op">${formatoLempiras(l.precio)}</span></label>`).join("")
+    : `<div class="ayuda">No encontramos ese libro disponible. Prueba con otra palabra.</div>`;
+  ll.querySelectorAll("input").forEach(r => r.addEventListener("change", () => {
+    const l = libros[parseInt(r.value)];
+    LIT.libros = r.checked ? LIT.libros.concat([l]) : LIT.libros.filter(x => x !== l);
+    pintarLiteraria();
+  }));
+  const maxCajas = Math.max(1, Math.min(LIT.libros.length, hayColores() ? colorDisponible(LIT.color) : LIT.libros.length));
+  LIT.cajas = Math.min(Math.max(LIT.cajas, 1), maxCajas);
+  document.getElementById("cajasLit").innerHTML = LIT.libros.length > 1
+    ? `¿Cuántas cajas? <span class="cantidad"><button type="button" id="litMenos">−</button><span>${LIT.cajas}</span><button type="button" id="litMas">+</button></span>
+       <span class="ayuda-mini">en una caja caben varios libros</span>` : "";
+  const menos = document.getElementById("litMenos"), mas = document.getElementById("litMas");
+  if(menos) menos.addEventListener("click", () => { LIT.cajas = Math.max(1, LIT.cajas - 1); pintarLiteraria(); });
+  if(mas) mas.addEventListener("click", () => { LIT.cajas = Math.min(maxCajas, LIT.cajas + 1); pintarLiteraria(); });
+  const totalLibros = LIT.libros.reduce((s, l) => s + l.precio, 0);
+  document.getElementById("resumenLit").innerHTML = LIT.libros.length
+    ? LIT.libros.map(l => `📚 ${l.titulo} ${formatoLempiras(l.precio)}`).join("<br>") +
+      `<br>🎁 ${LIT.cajas} Caja${LIT.cajas > 1 ? "s" : ""} Literaria${LIT.cajas > 1 ? "s" : ""}${LIT.color ? ` (${LIT.color.toLowerCase()})` : ""} ${formatoLempiras(LIT.cajas * precioCaja())}` +
+      `<br><b>Total: ${formatoLempiras(totalLibros + LIT.cajas * precioCaja())}</b>` : "";
+  document.getElementById("agregarLit").disabled = !(LIT.libros.length && (!hayColores() || LIT.color));
+}
+document.getElementById("buscarLibroLit").addEventListener("input", pintarLiteraria);
+document.getElementById("fotoLit").addEventListener("click", () => abrirFotoAmpliada([{ src: CAJA_INFO.foto }], 0, "Caja Literaria"));
+document.getElementById("cerrarLiteraria").addEventListener("click", () => document.getElementById("overlayLiteraria").classList.remove("abierto"));
+document.getElementById("overlayLiteraria").addEventListener("click", e => { if(e.target.id === "overlayLiteraria") e.target.classList.remove("abierto"); });
+document.getElementById("agregarLit").addEventListener("click", () => {
+  if(!LIT.libros.length) return;
+  const cajasAntes = cajasPedido();
+  LIT.libros.forEach(l => {
+    const existente = buscarEnCarrito("libro", l.claveTitulo);
+    if(existente){ existente.caja = true; }
+    else CARRITO.push({ tipo: "libro", claveTitulo: l.claveTitulo, titulo: l.titulo, precio: l.precio, foto: l.foto || "",
+                        cantidad: 1, disponible: l.disponible, descuento: !!l.precioLista, caja: true, sinCaja: false });
+  });
+  try{
+    if(LIT.color) localStorage.setItem(CLAVE_COLOR_CAJA, LIT.color);
+    localStorage.setItem(CLAVE_CAJAS, String(cajasAntes + LIT.cajas));
+  } catch(e){}
+  guardarCarrito(); actualizarBadgeCarrito(); renderCarrito();
+  document.getElementById("overlayLiteraria").classList.remove("abierto");
+  overlayCarrito.classList.add("abierto");
+});
 
 const EXP = { vino: null, libro: null, color: "" };
 function abrirExperiencia(){
@@ -1834,8 +1968,9 @@ function renderCarrito(){
       <div class="info">
         <div class="nombre">${c.titulo}</div>
         <div class="precio-u">${formatoLempiras(c.precio)} c/u</div>
-        ${admiteCaja(c) ? `<label class="opcion-caja"><input type="checkbox" class="caja" data-idx="${i}" ${c.caja ? "checked" : ""}>
-          🎁 Va en Caja Literaria (${formatoLempiras(precioCaja())})</label>`
+        ${admiteCaja(c) ? `<button type="button" class="toggle-caja ${c.caja ? "activa" : ""}" data-idx="${i}">
+          ${c.caja ? `✓ Va en Caja Literaria <small>(toca para quitarla)</small>`
+                   : `🎁 ¿Es para regalar? <b>Ponlo en Caja Literaria</b> <small>+${formatoLempiras(precioCaja())}</small>`}</button>`
           : (c.tipo === "libro" && !hayCajas() ? `<div class="opcion-caja sin">🎁 Caja Literaria agotada por ahora</div>` : "")}
       </div>
       <div class="cantidad">
@@ -1850,7 +1985,7 @@ function renderCarrito(){
   listaCarrito.querySelectorAll(".menos").forEach(b => b.addEventListener("click", () => cambiarCantidad(parseInt(b.dataset.idx), -1)));
   listaCarrito.querySelectorAll(".mas").forEach(b => b.addEventListener("click", () => cambiarCantidad(parseInt(b.dataset.idx), 1)));
   listaCarrito.querySelectorAll(".quitar").forEach(b => b.addEventListener("click", () => quitarDelCarrito(parseInt(b.dataset.idx))));
-  listaCarrito.querySelectorAll("input.caja").forEach(b => b.addEventListener("change", () => cambiarCaja(parseInt(b.dataset.idx))));
+  listaCarrito.querySelectorAll(".toggle-caja").forEach(b => b.addEventListener("click", () => cambiarCaja(parseInt(b.dataset.idx))));
   // Cualquier foto del carrito (libros, productos y cajas) se puede ver en grande.
   listaCarrito.querySelectorAll(".fila-carrito img, .fila-cajas img").forEach(img => {
     img.title = "Toca para ver en grande";
