@@ -2189,11 +2189,12 @@ function renderInsumos(){
     return;
   }
 
+  gridInsumos._lista = lista;
   gridInsumos.innerHTML = lista.map((it, i)=>`
     <div class="card">
       ${it.foto
-        ? `<img class="foto" src="${it.foto}" alt="${it.nombre}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'foto-vacia\\'>Letras &amp; Vinos</div>'">`
-        : `<div class="foto-vacia">Letras &amp; Vinos</div>`}
+        ? `<img class="foto" src="${it.foto}" alt="${it.nombre}" title="Toca para ver en grande" loading="lazy" decoding="async" data-idx="${i}" onerror="this.outerHTML='<div class=\\'foto-vacia\\' data-idx=\\'${i}\\'>Letras &amp; Vinos</div>'">`
+        : `<div class="foto-vacia" data-idx="${i}">Letras &amp; Vinos</div>`}
       <div class="cuerpo">
         <div class="insumo-nombre">${it.nombre}</div>
         <div class="fila-precio">
@@ -3180,6 +3181,21 @@ Promise.all([
   const lista = contenedor._lista || [];
   if(!isNaN(idx) && lista[idx]) abrirDetalle(lista[idx]);
 }));
+
+// Experiencia Literaria: igual que los libros, tocar la foto abre su ficha en grande.
+gridInsumos.addEventListener("click", (e) => {
+  const el = e.target.closest(".foto, .foto-vacia");
+  if(!el) return;
+  const it = (gridInsumos._lista || [])[parseInt(el.dataset.idx)];
+  if(it) abrirDetalleInsumo(it.nombre);
+});
+
+// En la ficha (libro o Experiencia Literaria), tocar la foto la abre en pantalla completa.
+detalleFoto.title = "Toca para ver en pantalla completa";
+detalleFoto.style.cursor = "zoom-in";
+detalleFoto.addEventListener("click", () => {
+  if(detalleFoto.getAttribute("src")) abrirFotoAmpliada([{ src: detalleFoto.getAttribute("src") }], 0, detalleFoto.alt || "");
+});
 
 // Portada: clics delegados (los carruseles se vuelven a dibujar seguido).
 filasPortada.addEventListener("click", (e) => {
