@@ -523,7 +523,7 @@ function resultadoClientas() {
     if (estado.fGen && (!c.m.gen[0] || c.m.gen[0][0] !== estado.fGen)) return false;
     if (estado.fVen && c.m.ven !== estado.fVen) return false;
     if (!q) return true;
-    return plano(c.n + " " + c.al.join(" ")).indexOf(q) !== -1 || (qd.length >= 3 && c.c.indexOf(qd) !== -1);
+    return plano(c.n + " " + c.al.join(" ")).indexOf(q) !== -1 || (qd.length >= 3 && (c.c.indexOf(qd) !== -1 || (c.ot || []).some(function (o) { return o.indexOf(qd) !== -1; })));
   });
   var orden = { reciente: function (a, b) { return (b.m.ult || "").localeCompare(a.m.ult || ""); }, gasto: function (a, b) { return b.m.gas - a.m.gas; },
     compras: function (a, b) { return b.m.com - a.m.com || b.m.gas - a.m.gas; }, nombre: function (a, b) { return a.n.localeCompare(b.n, "es"); } }[estado.orden];
@@ -539,6 +539,7 @@ function vistaCalidad() {
   var h = '<h2>Calidad de Datos</h2><p class="intro">Lo que el CRM no pudo unir a un cliente. Se corrige en el Sheet; aquí no se cambia nada.</p><div class="cifras">' +
     cifra(q.filasVentas, "Filas de Venta Leídas", "en Detalle de Ventas") +
     cifra(q.consumidorFinal, "Consumidor Final", "ventas sin datos del cliente") +
+    (q.perdidasTienda ? cifra(q.perdidasTienda, "Pérdidas en Tienda", "citas a ciegas que se cobran a la tienda; no cuentan como ventas") : "") +
     cifra(q.sinCelular, "Sin Celular", "tienen nombre pero no número") +
     cifra(q.celularDudoso, "Celular por Revisar", "dos números juntos o dígitos de más") +
     cifra(q.sinFecha, "Sin Fecha de Venta", "no entran en recencia") +
@@ -645,6 +646,7 @@ function abrirFicha(numero) {
     h += '</table></section>';
   }
   if (c.al.length) h += '<p class="nota">También aparece en el Sheet como: ' + esc(c.al.join(" · ")) + '</p>';
+  if ((c.ot || []).length) h += '<p class="nota">Antes usó ' + (c.ot.length === 1 ? 'el número ' : 'los números ') + c.ot.map(cel).join(" · ") + ': sus compras con ' + (c.ot.length === 1 ? 'ese número' : 'esos números') + ' están sumadas aquí (vinculado desde el bot).</p>';
 
   document.getElementById("ficha").innerHTML = h;
   document.getElementById("velo").classList.remove("oculto");
