@@ -247,6 +247,20 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
 .listo{border-color:#9CC5A1}
 .cargando.chico{padding:18px 10px}
 .lista-simple{margin:0 0 8px;padding-left:18px;font-size:14px}
+.responder textarea{flex:1 1 100%;min-width:0;padding:10px 12px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco);font-size:16px;font-family:inherit}
+.chip.alerta{border-color:#C0392B;color:#C0392B;background:#FFF}
+.despacho details summary{cursor:pointer;color:var(--borgona);font-weight:700;font-size:13.5px;margin-top:4px}
+.empresas{display:grid;gap:6px;margin-top:8px}
+.empresas label{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--linea);border-radius:10px;padding:10px 12px;background:var(--blanco);font-size:14px}
+.empresas label small{display:block;color:var(--suave);font-size:12.5px}
+.empresas label b.num{color:var(--vino)}
+.form-guia{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px}
+.form-guia label{display:grid;gap:3px;font-size:12.5px;color:var(--suave);min-width:0}
+.form-guia .ancho{grid-column:1/-1}
+.form-guia input,.form-guia select{padding:9px 10px;border:1px solid var(--linea);border-radius:8px;background:var(--crema);width:100%;min-width:0;font-size:15px;color:var(--tinta)}
+.form-guia .check{display:flex;gap:8px;align-items:center;color:var(--tinta);font-size:14px}
+.form-guia .check input{width:auto}
+@media (max-width:760px){.form-guia{grid-template-columns:1fr}}
 @media (max-width:760px){
   body{font-size:15.5px}
   header.barra{padding-top:env(safe-area-inset-top)}
@@ -317,6 +331,7 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
     <nav class="pestanas" role="tablist" id="pestanas">
       <button role="tab" data-vista="hoy" aria-selected="true">Hoy</button>
       <button role="tab" data-vista="vender" aria-selected="false">Vender</button>
+      <button role="tab" data-vista="operacion" aria-selected="false">Despachos y Más</button>
       <button role="tab" data-vista="resumen" aria-selected="false">Resumen</button>
       <button role="tab" data-vista="segmentos" aria-selected="false">Segmentos</button>
       <button role="tab" data-vista="clientas" aria-selected="false">Clientes</button>
@@ -543,7 +558,7 @@ function pintar() {
     b.setAttribute("aria-current", activo ? "true" : "false");
   });
   var c = document.getElementById("contenido");
-  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo, vender: vistaVender })[estado.vista]();
+  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo, vender: vistaVender, operacion: vistaOperacion })[estado.vista]();
   if (estado.vista === "vender" && (vender.sub === "libros" || vender.sub === "productos") && !vender.opciones && !DEMO) cargarOpciones();
   tarjetizar(c);
 }
@@ -732,7 +747,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-11";
+var VERSION_PANEL = "crm-12";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -800,27 +815,49 @@ function cargarOpciones(forzar) {
     pintarVender();
   }, function (e) { vender.cargandoOpc = false; vender.errorOpc = e.message; pintarVender(); });
 }
-function pintarVender() { if (D && estado.vista === "vender") { document.getElementById("contenido").innerHTML = vistaVender(); } }
+function pintarVender() {
+  if (!D) return;
+  if (estado.vista === "vender") document.getElementById("contenido").innerHTML = vistaVender();
+  else if (estado.vista === "operacion") document.getElementById("contenido").innerHTML = vistaOperacion();
+}
 
 // ----- Preguntas (las de «falta_dato» del bot y las de la app usan la misma tarjeta) -----
 function preguntaDe(r) {
   var q = { campo: r.campo || "", pregunta: r.pregunta || r.mensaje || "", tipo: r.tipo || (r.opciones ? "botones" : "texto"),
             opciones: r.opciones || null, libro: r.libro || null, sugerencia: r.sugerencia, notas: r.notas || [], precio_lista: r.precio_lista, nota: r.nota || "" };
   if (r.error === "elegir_ejemplar") { q.ejemplar = true; q.tipo = "botones"; }
+  if (r.error === "elegir_ciudad") {
+    q.campo = "ciudad_id"; q.tipo = "botones";
+    if (!q.opciones || !q.opciones.length) { q.campo = "ciudad"; q.tipo = "texto"; q.opciones = null; }
+  }
+  if (q.campo === "pagado") { q.rapidas = ["todo", "mitad", "0"]; if (r.total) q.pregunta = q.pregunta; }
+  if (r.previa) q.notas = q.notas.concat(["📚 Ya compró el libro «" + r.previa.libro + "» el " + r.previa.fecha + " (" + L(r.previa.total) + ")."]);
   return q;
 }
 function etiquetaOpcion(o, q) {
-  if (o === true) return "Sí";
-  if (o === false) return "No";
+  if (o === true) return q.campo === "envio_si" || /envio_si/.test(q.campo) ? "Sí, con envío" : "Sí";
+  if (o === false) return q.campo === "envio_si" || /envio_si/.test(q.campo) ? "No, se entrega en persona" : "No";
   if (o && typeof o === "object") {
     if (q.ejemplar) return (o.ubicacion || "Sin ubicación") + " · " + o.disponible + " disp. · " + L(o.precio) + (o.codigo ? " · " + o.codigo : "");
+    if (o.precio !== undefined && o.nombre) return o.nombre + " · " + L(o.precio) + (o.entrega ? " · " + o.entrega : "") + (o.llega ? " · llega " + o.llega : "");
+    if (o.estado !== undefined && o.nombre) return o.nombre + (o.estado ? " (" + o.estado + ")" : "");
     return o.nombre || o.codigo || JSON.stringify(o);
   }
   if (o === "lyv") return "Cuenta de Letras & Vinos";
-  if (q.campo === "metodo" || q.campo === "metodo_pago") { if (o === "Pendiente") return "⏳ Paga al recibir (Pendiente)"; }
+  if ((q.campo === "metodo" || q.campo === "metodo_pago") && o === "Pendiente") return "⏳ Paga al recibir (Pendiente)";
   return String(o);
 }
-function esFecha(q) { return q.campo === "fecha_venta" || q.campo === "fecha_solicitud" || q.campo === "fecha_pago"; }
+var CAMPOS_FECHA = ["fecha_venta", "fecha_solicitud", "fecha_pago", "fecha", "fecha_asignacion", "fecha_cumplimiento", "fecha_real", "recoleccion"];
+function esFecha(q) { return CAMPOS_FECHA.indexOf(q.campo) !== -1; }
+var ETIQUETA_RAPIDA = { hoy: "Hoy", ayer: "Ayer", todo: "Pagó todo", mitad: "Pagó la mitad", "0": "No ha pagado (0)" };
+function rapidasDe(q) {
+  if (q.rapidas) return q.rapidas;
+  if (!esFecha(q)) return [];
+  if (q.campo === "fecha_solicitud") return ["hoy", "ayer", "No aplica"];
+  if (q.campo === "fecha_cumplimiento") return [];
+  if (q.campo === "fecha_asignacion" || q.campo === "fecha_real") return ["hoy"];
+  return ["hoy", "ayer"];
+}
 function tarjetaPregunta(q, donde, error, titulo) {
   var h = '<div class="pregunta">';
   if (titulo) h += '<div class="pregunta-de">' + esc(titulo) + '</div>';
@@ -835,13 +872,14 @@ function tarjetaPregunta(q, donde, error, titulo) {
     h += '</div>';
   } else {
     if (q.sugerencia) h += '<p><button type="button" class="btn claro chico" data-q="' + donde + '" data-sug="1">📌 Usar: ' + esc(q.sugerencia) + '</button></p>';
+    var rapidas = rapidasDe(q);
+    if (rapidas.length) h += '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(ETIQUETA_RAPIDA[r] || r) + '</button>'; }).join("") + '</div>';
     if (esFecha(q)) {
-      h += '<div class="opciones-bot"><button type="button" class="opcion" data-q="' + donde + '" data-texto="hoy">Hoy</button><button type="button" class="opcion" data-q="' + donde + '" data-texto="ayer">Ayer</button>' +
-        (q.campo === "fecha_solicitud" ? '<button type="button" class="opcion" data-q="' + donde + '" data-texto="No aplica">No aplica</button>' : '') + '</div>' +
-        '<form class="responder" data-q="' + donde + '"><input type="date" name="v" aria-label="Otra fecha"><button class="btn" type="submit">Usar esta fecha</button></form>';
+      h += '<form class="responder" data-q="' + donde + '"><input type="date" name="v" aria-label="Fecha"><button class="btn" type="submit">' + (rapidas.length ? "Usar esta fecha" : "Siguiente") + '</button></form>';
     } else {
-      var tipo = /celular/.test(q.campo) ? 'tel" inputmode="tel' : q.tipo === "numero_decimal" || q.tipo === "numero_entero" ? 'number" step="0.01" min="0" inputmode="decimal' : 'text';
-      h += '<form class="responder" data-q="' + donde + '"><input type="' + tipo + '" name="v" autocomplete="off" aria-label="Respuesta" required><button class="btn" type="submit">Siguiente</button></form>';
+      var tipo = /celular|contacto/.test(q.campo) ? 'tel" inputmode="tel' : q.tipo === "numero_decimal" || q.tipo === "numero_entero" ? 'number" step="0.01" min="0" inputmode="decimal' : 'text';
+      var largo = q.largo ? '<textarea name="v" rows="3" aria-label="Respuesta" required></textarea>' : '<input type="' + tipo + '" name="v" autocomplete="off" aria-label="Respuesta" required>';
+      h += '<form class="responder" data-q="' + donde + '">' + largo + '<button class="btn" type="submit">Siguiente</button></form>';
     }
   }
   return h + '</div>';
@@ -932,7 +970,7 @@ function pasoAnterior() {
 }
 
 // ----- Pantalla Vender -----
-var SUB_VENDER = [["libros", "📚 Libros"], ["productos", "🎀 Productos Literarios"], ["pedidos", "🛒 Pedidos Web"], ["cobros", "💰 Cobros"]];
+var SUB_VENDER = [["libros", "📚 Libros"], ["productos", "🎀 Productos Literarios"], ["entradas", "🎟️ Entradas de Eventos"], ["pedidos", "🛒 Pedidos Web"], ["cobros", "💰 Cobros"]];
 function vistaVender() {
   var h = '<h2>Vender</h2><p class="intro">Lo que se registra aquí lo guarda el bot con las mismas reglas de Telegram (precios, descuentos, sellos, inventario y avisos). Telegram sigue funcionando igual.</p>' +
     '<div class="subnav">' + SUB_VENDER.map(function (s) { return '<button type="button" data-vender-sub="' + s[0] + '" aria-pressed="' + (vender.sub === s[0]) + '">' + s[1] + '</button>'; }).join("") + '</div>' +
@@ -940,6 +978,7 @@ function vistaVender() {
   if (DEMO) h += '<div class="que-hacer">Esta es la vista previa: podés ver las pantallas, pero no se conecta con el bot ni registra nada.</div>';
   if (vender.sub === "pedidos") return h + vistaPedidosBot();
   if (vender.sub === "cobros") return h + vistaCobrosBot();
+  if (vender.sub === "entradas") return h + vistaEventosBot();
   return h + vistaVenta();
 }
 function vistaVenta() {
@@ -1060,9 +1099,16 @@ function editorDescuento(p, i, o) {
 }
 
 // ----- Pedidos web y cobros (cada registro se confirma en una hoja aparte) -----
+var RUTAS_LISTA = { pedidos: "pedidos-web/lista", cobros: "cobros/lista", eventos: "eventos/lista", despachos: "despachos/lista", solicitudes: "solicitudes/lista", compromisos: "compromisos/lista" };
+function cuerpoLista(cual) {
+  if (cual === "cobros") return vender.buscarCobro ? { buscar: vender.buscarCobro } : {};
+  if (cual === "solicitudes") return vender.buscarSol ? { filtro: "buscar", buscar: vender.buscarSol } : { filtro: vender.filtroSol || "abiertas" };
+  if (cual === "compromisos") return vender.misComp ? { mios: true } : {};
+  return {};
+}
 function cargarLista(cual) {
   vender.cargando = cual; vender.errorLista = ""; pintarVender();
-  bot(cual === "pedidos" ? "pedidos-web/lista" : "cobros/lista", cual === "cobros" && vender.buscarCobro ? { buscar: vender.buscarCobro } : {}).then(function (r) {
+  bot(RUTAS_LISTA[cual], cuerpoLista(cual)).then(function (r) {
     vender.cargando = "";
     if (r.ok) vender[cual] = r; else vender.errorLista = r.mensaje || r.error;
     pintarVender();
@@ -1109,25 +1155,33 @@ function vistaCobrosBot() {
   });
   return h + '</div>';
 }
-function abrirOp(o) { op = o; op.idem = nuevoIdem(); op.historial = []; op.enviado = false; op.error = ""; op.resultado = null; siguienteOp(); }
+function abrirOp(o) {
+  op = o; op.idem = nuevoIdem(); op.historial = []; op.confirmado = false; op.error = ""; op.resultado = null; op.resumen = null; op.lleno = null;
+  if (op.preparar && !op.pre) prepararOp(); else siguienteOp();
+}
 function siguienteOp() {
   op.pregunta = null;
-  for (var i = 0; i < op.pre.length; i++) { var q = op.pre[i]; if (op.cuerpo[q.campo] === undefined && (!q.si || q.si(op.cuerpo))) { op.pregunta = q; break; } }
+  for (var i = 0; i < (op.pre || []).length; i++) { var q = op.pre[i]; if (leerEn(op.cuerpo, q.campo) === undefined && (!q.si || q.si(op.cuerpo))) { op.pregunta = q; break; } }
+  if (!op.pregunta && op.preparar && !op.resumen) { prepararOp(); return; }
   pintarOp();
 }
+function leerEn(obj, campo) { var o = obj, p = campo.split("."); for (var i = 0; i < p.length; i++) { if (o == null) return undefined; o = o[p[i]]; } return o; }
+function quitarEn(obj, campo) { var p = campo.split("."), o = obj; while (p.length > 1 && o) o = o[p.shift()]; if (o) delete o[p[0]]; }
 function pintarOp() {
   if (!op) return;
-  var h = '<button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button><h2>' + esc(op.titulo) + '</h2><div class="aviso-bot oculto"></div>' + op.describir(op.cuerpo);
+  var h = '<button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button><h2>' + esc(op.titulo) + '</h2><div class="aviso-bot oculto"></div>' + op.describir(op.cuerpo, op.resumen);
   if (op.resultado) {
-    h += '<section class="listo"><h3>✅ Listo</h3><div class="texto-bot">' + esc(op.resultado.texto || "Registrado.") + '</div></section><p style="margin-top:14px"><button class="btn" type="button" id="cerrarFicha">Cerrar</button></p>';
-  } else if (op.ocupado) h += '<div class="cargando chico">Guardando en el Sheet…</div>';
+    h += '<section class="listo"><h3>✅ Listo</h3><div class="texto-bot">' + esc(op.resultado.texto || "Registrado.") + '</div>' + (op.extraResultado ? op.extraResultado(op.resultado) : '') + '</section><p style="margin-top:14px"><button class="btn" type="button" id="cerrarFicha">Cerrar</button></p>';
+  } else if (op.ocupado) h += '<div class="cargando chico">' + (op.confirmado ? "Guardando en el Sheet…" : "Preguntándole al bot…") + '</div>';
   else {
     if (op.pregunta) h += '<section>' + tarjetaPregunta(op.pregunta, "op", op.error) + '</section>';
+    else if (op.lleno) h += '<div class="error-bot">' + esc(op.lleno) + '</div><p class="botones-fila" style="margin-top:12px"><button class="btn" type="button" data-op="sobrecupo">Guardarla igual (sobrecupo)</button></p>';
+    else if (op.preparar && !op.resumen) h += (op.error ? '<div class="error-bot">' + esc(op.error) + '</div>' : '') + '<p style="margin-top:14px"><button class="btn claro" type="button" data-op="preparar">Reintentar</button></p>';
     else {
       if (op.error) h += '<div class="error-bot">' + esc(op.error) + '</div>';
-      h += '<p style="margin-top:14px"><button class="btn" type="button" data-op="confirmar">' + (op.enviado ? "Reintentar" : esc(op.boton)) + '</button></p>';
+      h += '<p style="margin-top:14px"><button class="btn" type="button" data-op="confirmar">' + (op.confirmado ? "Reintentar" : esc(op.boton)) + '</button></p>';
     }
-    if (op.historial.length && !op.enviado) h += '<p><button class="btn claro chico" type="button" data-op="atras">‹ Paso anterior</button></p>';
+    if (op.historial.length && !op.confirmado) h += '<p><button class="btn claro chico" type="button" data-op="atras">‹ Paso anterior</button></p>';
   }
   var f = document.getElementById("ficha");
   f.innerHTML = h; f.setAttribute("aria-label", op.titulo);
@@ -1136,22 +1190,41 @@ function pintarOp() {
 function responderOp(valor) {
   var q = op.pregunta; if (!q || valor === undefined) return;
   op.historial.push(JSON.stringify(op.cuerpo));
-  ponerEn(op.cuerpo, q.campo, valor); op.error = "";
-  if (op.enviado) enviarOp(); else siguienteOp();
+  if (valor && typeof valor === "object" && valor.id !== undefined && /_id$/.test(q.campo)) valor = valor.id;
+  if (q.campo === "ciudad_id") quitarEn(op.cuerpo, "ciudad");
+  ponerEn(op.cuerpo, q.campo, valor); op.error = ""; op.pregunta = null;
+  if (op.confirmado) enviarOp();
+  else if (op.preparar && (op.resumen || !(op.pre || []).some(function (x) { return leerEn(op.cuerpo, x.campo) === undefined && (!x.si || x.si(op.cuerpo)); }))) { op.resumen = null; prepararOp(); }
+  else siguienteOp();
+}
+function errorOp(r) {
+  op.lleno = null;
+  if (r.error === "falta_dato" || r.error === "elegir_ciudad" || ((r.error === "opcion_invalida" || r.error === "dato_invalido") && r.campo)) {
+    if (r.error !== "falta_dato" && r.error !== "elegir_ciudad") { op.error = r.mensaje; quitarEn(op.cuerpo, r.campo); }
+    op.pregunta = preguntaDe(r);
+    if (!op.pregunta.opciones && r.error === "dato_invalido") op.pregunta.pregunta = "Escribilo otra vez:";
+    if (r.error === "elegir_ciudad") op.error = "";
+  } else if (r.error === "evento_lleno") { op.lleno = r.mensaje; op.resumen = r; }
+  else op.error = r.mensaje || r.error;
+}
+function prepararOp() {
+  op.ocupado = true; op.error = ""; pintarOp();
+  var esta = op;
+  bot(op.preparar, op.cuerpo).then(function (r) {
+    if (op !== esta) return; op.ocupado = false;
+    if (r.ok) { op.resumen = r; op.pregunta = null; } else errorOp(r);
+    pintarOp();
+  }, function (e) { if (op !== esta) return; op.ocupado = false; op.error = e.message; pintarOp(); });
 }
 function enviarOp() {
-  op.enviado = true; op.ocupado = true; op.error = ""; pintarOp();
+  op.confirmado = true; op.ocupado = true; op.error = ""; pintarOp();
   var c = JSON.parse(JSON.stringify(op.cuerpo)); c.idem = op.idem;
   var esta = op;
   bot(op.ruta, c).then(function (r) {
     if (op !== esta) return;
     op.ocupado = false;
-    if (r.ok) { op.resultado = r; vender[op.lista] = null; if (estado.vista === "vender") cargarLista(op.lista); }
-    else if (r.error === "falta_dato" || ((r.error === "opcion_invalida" || r.error === "dato_invalido") && r.campo)) {
-      if (r.error !== "falta_dato") { op.error = r.mensaje; var partes = r.campo.split("."), o = op.cuerpo; while (partes.length > 1 && o) o = o[partes.shift()]; if (o) delete o[partes[0]]; }
-      op.pregunta = preguntaDe(r);
-      if (!op.pregunta.opciones && r.error !== "falta_dato") op.pregunta.pregunta = "Escribilo otra vez:";
-    } else op.error = r.mensaje || r.error;
+    if (r.ok) { op.resultado = r; if (op.lista) { vender[op.lista] = null; if (estado.vista === "vender" || estado.vista === "operacion") cargarLista(op.lista); } }
+    else errorOp(r);
     pintarOp();
   }, function (e) { if (op !== esta) return; op.ocupado = false; op.error = e.message; pintarOp(); });
 }
@@ -1182,6 +1255,335 @@ function opCobro(c, accion) {
         (x.cuenta ? '<p>Cuenta: <b>' + esc(x.cuenta === "lyv" ? "Letras & Vinos" : x.cuenta) + '</b></p>' : '') + '</section>';
     } });
 }
+
+// ----- Entradas de eventos (Vender → Entradas) -----
+function vistaEventosBot() {
+  var r = vender.eventos;
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("eventos"); }, 0);
+  var h = '<div class="herramientas"><span class="cuenta">Próximos eventos con su cupo</span><button class="btn claro chico" type="button" data-recargar="eventos">Volver a leer</button></div>' + cabeceraLista("eventos");
+  if (!r) return h;
+  if (!r.eventos.length) return h + '<div class="vacio">No hay eventos próximos para vender entradas.</div>';
+  h += '<div class="filas">';
+  r.eventos.forEach(function (e, i) {
+    var cupo = e.cupo ? e.ocupados + ' de ' + e.cupo + (e.libres > 0 ? ' · quedan ' + e.libres : ' · lleno') : e.ocupados + ' entradas (sin cupo definido)';
+    h += '<div class="clienta"><div class="quien"><b>' + esc(e.nombre) + '</b><span>' + esc(e.fecha) + (e.horario ? ' · ' + esc(e.horario) : '') + (e.lugar ? ' · ' + esc(e.lugar) : '') + '</span></div>' +
+      '<div class="dato">Kit: <strong>' + L(e.precio_kit) + '</strong>' + (e.kit_lo_da_el_lugar ? ' (lo da el lugar)' : '') + (e.libro ? '<br><small>Libro: ' + esc(e.libro) + (e.libros_disponibles.length ? ' · ' + e.libros_disponibles.reduce(function (s, l) { return s + l.disponible; }, 0) + ' disp.' : ' · sin existencias') + '</small>' : '') +
+      '<br><small>' + (e.cupo && e.libres <= 0 ? '<span class="chip alerta">Lleno</span> ' : '') + esc(cupo) + '</small></div>' +
+      '<div class="botones"><button class="btn chico" type="button" data-entrada="' + i + '">🎟️ Vender entrada</button></div></div>';
+  });
+  return h + '</div>';
+}
+function opEntrada(e) {
+  abrirOp({ titulo: "Entrada: " + e.nombre, preparar: "eventos/entrada/preparar", ruta: "eventos/entrada/registrar", lista: "eventos", boton: "✅ Guardar la entrada",
+    cuerpo: { evento: e.nombre },
+    describir: function (c, r) {
+      var h = '<div class="sub">' + esc(e.fecha) + (e.lugar ? ' · ' + esc(e.lugar) : '') + '</div>';
+      if (!r || !r.cliente) return h + (c.cliente ? '<section><p>' + esc(c.cliente) + (c.celular ? ' · ' + esc(c.celular) : '') + '</p></section>' : '');
+      h += '<section><div class="rejilla">' + par("Persona", r.cliente) + par("Celular", r.celular) + par("Lleva", r.lleva) + par("Total", L(r.total)) + par("Pagó", L(r.pagado)) + par("Saldo", L(r.saldo)) + '</div>' +
+        (r.libro ? '<p class="nota">Libro: ' + esc(r.libro.titulo) + ' · ' + L(r.libro.precio) + ' · sale de ' + esc(r.libro.ubicacion) + '</p>' : '') +
+        (r.metodo_pago ? '<p class="nota">Método: ' + esc(r.metodo_pago) + '</p>' : '') +
+        (r.cupo ? '<p class="nota">Cupo: ' + r.ocupados + ' de ' + r.cupo + '</p>' : '') +
+        (r.avisos && r.avisos.length ? '<ul class="avisos">' + r.avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join("") + '</ul>' : '') + '</section>';
+      return h;
+    } });
+}
+
+// ----- Pestaña «Despachos y Más» -----
+var SUB_OPER = [["despachos", "📦 Despachos"], ["solicitudes", "📝 Solicitudes"], ["compromisos", "📋 Compromisos"], ["cotizar", "💲 Cotizar Envío"]];
+function vistaOperacion() {
+  var s = vender.subOp || "despachos";
+  var h = '<h2>Despachos y Más</h2><p class="intro">Lo mismo que en el bot: despachos y guías, solicitudes de libros, compromisos y cotizar envíos. Lo guarda el bot con sus reglas y avisa por Telegram igual que siempre.</p>' +
+    '<div class="subnav">' + SUB_OPER.map(function (x) { return '<button type="button" data-oper-sub="' + x[0] + '" aria-pressed="' + (s === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div><div class="aviso-bot oculto"></div>';
+  if (DEMO) h += '<div class="que-hacer">Esta es la vista previa: no se conecta con el bot.</div>';
+  if (s === "solicitudes") return h + vistaSolicitudesBot();
+  if (s === "compromisos") return h + vistaCompromisosBot();
+  if (s === "cotizar") return h + vistaCotizar();
+  return h + vistaDespachosBot();
+}
+function vistaDespachosBot() {
+  var r = vender.despachos;
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("despachos"); }, 0);
+  var h = '<div class="herramientas"><span class="cuenta">' + (r ? r.despachos.length + ' compras sin entregar' + (r.quien_prepara ? ' · prepara ' + esc(String(r.quien_prepara).split(" ")[0]) : '') : 'Compras sin entregar') + '</span>' +
+    '<label class="cat-check"><input type="checkbox" id="desMios"' + (vender.desMios ? ' checked' : '') + '> Solo las mías</label><button class="btn claro chico" type="button" data-recargar="despachos">Volver a leer</button></div>' + cabeceraLista("despachos");
+  if (!r) return h;
+  var lista = r.despachos.map(function (d, i) { return { d: d, i: i }; }).filter(function (o) { return !vender.desMios || o.d.mia; });
+  if (!lista.length) return h + '<div class="vacio">No hay compras pendientes de entregar.</div>';
+  h += '<div class="filas">';
+  lista.forEach(function (o) {
+    var d = o.d, i = o.i, g = d.guia;
+    var lleva = (d.libros || []).join(", ") + (d.insumos && d.insumos.length ? (d.libros.length ? " + " : "") + d.insumos.join(", ") : "");
+    var caja = d.cajas ? d.cajas + ' caja(s)' + (d.tipos_caja.length ? ' ' + d.tipos_caja.join("/") : '') + (d.colores_caja.length ? ' · ' + d.colores_caja.join("/") : '') : '';
+    h += '<div class="clienta despacho"><div class="quien"><b>' + esc(d.cliente) + '</b><span class="num">' + esc(d.celular || "") + ' · ' + esc(d.fecha) + ' (' + d.dias + ' días)</span>' +
+      '<span><br>' + (d.mia ? 'Es tuya' : 'De ' + esc((d.vendedor || "").split(" ")[0])) + (d.canal ? ' · ' + esc(d.canal) : '') + '</span></div>' +
+      '<div class="dato">' + esc(lleva) + (caja ? '<br><small>📦 ' + esc(caja) + '</small>' : '') + (d.vinos.length ? '<br><small>🍷 ' + esc(d.vinos.join(", ")) + '</small>' : '') + (d.tarjetas ? '<br><small>💌 ' + d.tarjetas + ' tarjeta(s)</small>' : '') +
+      '<br><small>' + (d.domicilio ? '🚚 ' + esc(d.ciudad || "") + (d.direccion ? ' · ' + esc(d.direccion) : '') + (d.recibe ? ' · recibe ' + esc(d.recibe) : '') : '🤝 Se entrega en persona') + '</small>' +
+      '<br><small>' + (d.en_camino ? '<span class="chip fuerte">En camino</span> ' : '<span class="chip">Por preparar</span> ') + (d.sin_pago ? '<span class="chip alerta">💵 Cobrar ' + L(d.por_cobrar) + '</span> ' : '') +
+      (d.viejo ? '<span class="chip alerta">Más de 2 meses</span> ' : '') + (d.regalias && d.regalias.length ? '<span class="chip">🎁 Regalía pendiente (en Telegram)</span> ' : '') + (d.evento ? '<span class="chip">🎟️ Evento</span>' : '') + '</small>' +
+      (g ? '<br><small>🧾 ' + (g.sin_guia ? 'La lleva ' + esc(g.sin_guia) : esc(g.empresa) + ' ' + esc(g.numero)) + (g.enlace ? ' · <a href="' + esc(g.enlace) + '" target="_blank" rel="noopener">rastreo</a>' : '') + (g.etiqueta ? ' · <a href="' + esc(g.etiqueta) + '" target="_blank" rel="noopener">etiqueta</a>' : '') + '</small>' : '') +
+      '<details><summary>Ver el detalle del bot</summary><div class="texto-bot" style="margin-top:6px">' + esc(d.texto) + '</div></details></div>' +
+      '<div class="botones">' + (d.en_camino ? '' : '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="salio">🚚 Ya salió</button>') +
+      '<button class="btn chico" type="button" data-desp="' + i + '" data-accion="entregado">✅ Entregado</button>' +
+      '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="entrega">✏️ Datos de entrega</button>' +
+      (d.foraneo && !g ? '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="guia">🧾 Guía Boxful</button><button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="sin-guia">🚗 La llevamos</button>' : '') +
+      (d.domicilio ? '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="cotizar">💲 Cotizar</button>' : '') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function describirDespacho(d) {
+  return function () { return '<div class="sub">' + esc(d.cliente) + ' · compra del ' + esc(d.fecha) + '</div><section><p>' + esc((d.libros || []).concat(d.insumos || []).join(", ")) + '</p>' +
+    (d.domicilio ? '<p class="nota">🚚 ' + esc(d.ciudad || "") + (d.direccion ? ' · ' + esc(d.direccion) : '') + '</p>' : '') + '</section>'; };
+}
+function opDespacho(d, accion) {
+  var socias = (vender.despachos || {}).socias || [];
+  if (accion === "salio") abrirOp({ titulo: "Ya Salió", ruta: "despachos/estado", lista: "despachos", boton: "🚚 Marcar «En domicilio»", cuerpo: { id: d.id, accion: "salio" }, pre: [], describir: describirDespacho(d) });
+  else if (accion === "entregado") abrirOp({ titulo: "Entregado", ruta: "despachos/estado", lista: "despachos", boton: "✅ Marcar entregado", cuerpo: { id: d.id, accion: "entregado" },
+    pre: [{ campo: "fecha", pregunta: "¿Cuándo se entregó?", tipo: "texto" }],
+    describir: function (c) { return describirDespacho(d)() + (c.fecha ? '<p>Entregado: <b>' + esc(c.fecha) + '</b></p>' : '') + (d.sin_pago ? '<p class="nota">💵 Queda por cobrar ' + L(d.por_cobrar) + ': a ' + esc((d.vendedor || "").split(" ")[0]) + ' le llega el cobro.</p>' : ''); } });
+  else if (accion === "entrega") abrirOp({ titulo: "Datos de Entrega", ruta: "despachos/entrega", lista: "despachos", boton: "Guardar los datos de entrega", cuerpo: { id: d.id },
+    pre: [{ campo: "envio_si", pregunta: "¿Cómo se entrega?", tipo: "botones", opciones: [true, false] },
+          { campo: "ciudad", pregunta: "🏙️ ¿A qué ciudad va?", tipo: "texto", sugerencia: d.ciudad || "", si: function (c) { return c.envio_si; } },
+          { campo: "direccion", pregunta: "🏠 ¿Cuál es la dirección de entrega?", tipo: "texto", sugerencia: d.direccion || "", si: function (c) { return c.envio_si; } },
+          { campo: "cobrado", pregunta: "💰 ¿Cuánto se le cobró al cliente por el envío? (0 si no se cobró o lo paga a la empresa)", tipo: "numero_decimal", rapidas: ["0"], si: function (c) { return c.envio_si; } }],
+    describir: function (c) { return describirDespacho(d)() + (c.envio_si === undefined ? '' : '<p>' + (c.envio_si ? 'Con envío' + (c.ciudad ? ' a ' + esc(c.ciudad) : '') + (c.direccion ? ', ' + esc(c.direccion) : '') + (c.cobrado !== undefined ? ' · cobrado ' + L(c.cobrado) : '') : 'Se entrega en persona') + '</p>'); } });
+  else if (accion === "sin-guia") abrirOp({ titulo: "La Llevamos Nosotras", ruta: "despachos/sin-guia", lista: "despachos", boton: "🚗 Guardar", cuerpo: { id: d.id },
+    pre: [{ campo: "quien", pregunta: "¿Quién lo lleva?", tipo: "botones", opciones: socias }],
+    describir: function (c) { return describirDespacho(d)() + (c.quien ? '<p>Lo lleva: <b>' + esc(c.quien) + '</b> (la compra pasa a «En domicilio»)</p>' : ''); } });
+  else if (accion === "guia") abrirGuia(d);
+  else if (accion === "cotizar") { vender.subOp = "cotizar"; vender.cot = { cuerpo: { despacho: d.id }, de: d.cliente + " (" + (d.ciudad || "sin ciudad") + ")" }; irA("operacion"); cotizar(); }
+}
+
+// ----- Guía de Boxful (como «🧾 Generar guía» de Telegram) -----
+var guia = null;
+function abrirGuia(d) { op = null; guia = { d: d, cuerpo: { despacho: d.id }, prep: null, error: "", idem: nuevoIdem(), resultado: null, ciudades: null }; prepararGuia(); }
+function prepararGuia() {
+  guia.ocupado = true; guia.error = ""; pintarGuia();
+  var esta = guia;
+  bot("envio/guia/preparar", guia.cuerpo).then(function (r) { if (guia !== esta) return; guia.ocupado = false; respuestaGuia(r, false); },
+    function (e) { if (guia !== esta) return; guia.ocupado = false; guia.error = e.message; pintarGuia(); });
+}
+function generarGuia() {
+  guia.ocupado = true; guia.error = ""; guia.generando = true; pintarGuia();
+  var c = JSON.parse(JSON.stringify(guia.cuerpo)); c.idem = guia.idem;
+  var esta = guia;
+  bot("envio/guia/generar", c).then(function (r) { if (guia !== esta) return; guia.ocupado = false; respuestaGuia(r, true); },
+    function (e) { if (guia !== esta) return; guia.ocupado = false; guia.error = e.message; pintarGuia(); });
+}
+function respuestaGuia(r, generando) {
+  guia.ciudades = null; guia.yaTiene = false;
+  if (r.ok) { if (generando) { guia.resultado = r; vender.despachos = null; } else { guia.prep = r; if (!guia.cuerpo.empresa_id && r.empresas.length) guia.cuerpo.empresa_id = r.empresas[0].id; } }
+  else if (r.error === "elegir_ciudad") { guia.ciudades = r.opciones || []; guia.error = r.mensaje; }
+  else if (r.error === "ya_tiene_guia") { guia.yaTiene = true; guia.error = r.mensaje; }
+  else if (r.error === "falta_dato" && r.campo === "ciudad") { guia.ciudades = []; guia.error = r.mensaje; }
+  else guia.error = r.mensaje || r.error;
+  pintarGuia();
+}
+function pintarGuia() {
+  if (!guia) return;
+  var d = guia.d, p = guia.prep, h = '<button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button><h2>Guía de Boxful</h2><div class="sub">' + esc(d.cliente) + ' · compra del ' + esc(d.fecha) + '</div><div class="aviso-bot oculto"></div>';
+  if (guia.resultado) {
+    var g = guia.resultado.guia || {};
+    h += '<section class="listo"><h3>✅ Guía creada</h3><div class="texto-bot">' + esc(guia.resultado.texto || "") + '</div><p class="botones-fila" style="margin-top:10px">' +
+      (g.etiqueta ? '<a class="btn" href="' + esc(g.etiqueta) + '" target="_blank" rel="noopener">🖨️ Etiqueta para imprimir</a>' : '') + (g.enlace ? '<a class="btn claro" href="' + esc(g.enlace) + '" target="_blank" rel="noopener">Rastreo</a>' : '') + '</p>' +
+      (guia.resultado.aviso_guardado ? '<div class="error-bot">La guía SÍ se creó en Boxful. No generes otra.</div>' : '') + '</section>';
+  } else if (guia.ocupado) h += '<div class="cargando chico">' + (guia.generando ? "Creando la guía en Boxful…" : "Cotizando en Boxful…") + '</div>';
+  else {
+    if (guia.error) h += '<div class="error-bot">' + esc(guia.error) + '</div>';
+    if (guia.yaTiene) h += '<p><button class="btn claro" type="button" data-guia="otra">Hacer otra guía de todos modos</button></p>';
+    if (guia.ciudades) {
+      h += '<section><h3>Ciudad</h3>' + (guia.ciudades.length ? '<div class="opciones-bot">' + guia.ciudades.map(function (c, i) { return '<button type="button" class="opcion" data-guia-ciudad="' + i + '">' + esc(c.nombre + (c.estado ? " (" + c.estado + ")" : "")) + '</button>'; }).join("") + '</div>' : '') +
+        '<form class="responder" id="formGuiaCiudad"><input name="v" placeholder="Escribí la ciudad" required><button class="btn" type="submit">Buscar</button></form></section>';
+    }
+    if (p) {
+      var dt = p.datos || {}, pk = p.paquete || {};
+      h += '<section><h3>Datos de la Guía</h3>' + (p.ultimo_envio ? '<p><button class="btn claro chico" type="button" data-guia="ultimo">📌 Usar los datos de su último envío (' + esc(p.ultimo_envio.fecha) + ', ' + esc(p.ultimo_envio.ciudad) + ')</button></p>' : '') +
+        '<form class="form-guia" id="formGuia">' +
+        '<label class="ancho">Ciudad<input name="ciudad" value="' + esc(p.ciudad ? p.ciudad.nombre : "") + '"></label>' +
+        '<label>Quién recibe<input name="nombre" value="' + esc(dt.nombre || "") + '"></label><label>Celular (8 dígitos)<input name="celular" inputmode="tel" value="' + esc(dt.celular || "") + '"></label>' +
+        '<label class="ancho">Dirección<input name="direccion" value="' + esc(dt.direccion || "") + '"></label>' +
+        '<label class="ancho">Referencia<input name="referencia" value="' + esc(dt.referencia || "") + '"></label>' +
+        '<label>Contenido<input name="contenido" value="' + esc(dt.contenido || "") + '"></label><label>Valor declarado (L.)<input name="valor" type="number" step="0.01" min="0" value="' + esc(dt.valor || "") + '"></label>' +
+        '<label>Paquete<select name="paquete">' + (p.paquetes || []).map(function (n) { return '<option' + (n === pk.nombre ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select></label>' +
+        '<label>Bultos<input name="bultos" type="number" min="1" max="10" value="' + esc(pk.bultos || 1) + '"></label>' +
+        '<label class="check ancho"><input type="checkbox" name="cod"' + (p.contra_entrega ? ' checked' : '') + '> Contra entrega (la empresa cobra al cliente)</label>' +
+        '<label>Cobrar al cliente (L.)<input name="cobrar" type="number" step="0.01" min="0" value="' + esc(p.cobrar || 0) + '"></label>' +
+        '<label>Recolección<input name="recoleccion" type="date" value="' + esc(String(p.recoleccion || "").split("/").reverse().join("-")) + '"></label>' +
+        ((p.origenes || []).length ? '<label class="ancho">Sale de<select name="origen_id"><option value="">' + esc(p.origen || "La de siempre") + '</option>' + p.origenes.map(function (o) { return '<option value="' + esc(o.id) + '"' + (String(guia.cuerpo.origen_id) === String(o.id) ? ' selected' : '') + '>' + esc(o.direccion) + '</option>'; }).join("") + '</select></label>' : '') +
+        '<p class="ancho"><button class="btn claro" type="submit">Volver a cotizar con estos datos</button></p></form>' +
+        (p.envio_paga_cliente ? '<p class="nota">El envío lo paga el cliente a la empresa al recibir.</p>' : '') + '</section>';
+      h += '<section><h3>Empresa</h3>' + (p.empresas.length ? '<div class="empresas">' + p.empresas.map(function (e) {
+        return '<label><input type="radio" name="empresa" data-guia-empresa="' + esc(e.id) + '"' + (String(guia.cuerpo.empresa_id) === String(e.id) ? ' checked' : '') + '><span><b>' + esc(e.nombre) + '</b><small>' + esc([e.entrega, e.llega ? "llega " + e.llega : "", e.promocion ? "promoción" : ""].filter(Boolean).join(" · ")) + '</small></span><b class="num">' + esc(p.moneda || "L.") + ' ' + Number(e.precio).toFixed(2) + '</b></label>';
+      }).join("") + '</div>' : '<p class="nota">Boxful no dio empresas para este envío.</p>') + (p.exacta === false ? '<p class="nota">Cotización aproximada.</p>' : '') + '</section>';
+      if (p.falta && p.falta.length) h += '<div class="error-bot">Falta: ' + esc(p.falta.join(", ")) + '</div>';
+      h += '<p style="margin-top:14px"><button class="btn" type="button" data-guia="generar"' + ((p.falta && p.falta.length) || !guia.cuerpo.empresa_id ? ' disabled' : '') + '>🧾 Generar la guía</button></p>';
+    } else if (!guia.ciudades && !guia.yaTiene) h += '<p><button class="btn claro" type="button" data-guia="preparar">Reintentar</button></p>';
+  }
+  var f = document.getElementById("ficha");
+  f.innerHTML = h; f.setAttribute("aria-label", "Guía de Boxful");
+  document.getElementById("velo").classList.remove("oculto");
+}
+function leerFormGuia(f) {
+  var c = guia.cuerpo, v = function (n) { return f.elements[n] ? f.elements[n].value.trim() : ""; };
+  var ciudad = v("ciudad");
+  if (ciudad && (!guia.prep || !guia.prep.ciudad || ciudad !== guia.prep.ciudad.nombre)) { delete c.ciudad_id; c.ciudad = ciudad; }
+  c.datos = { nombre: v("nombre"), celular: v("celular"), direccion: v("direccion"), referencia: v("referencia"), contenido: v("contenido") };
+  if (v("valor")) c.datos.valor = +v("valor");
+  c.paquete = { nombre: v("paquete"), bultos: +v("bultos") || 1 };
+  c.cod = f.elements.cod.checked; c.cobrar = +v("cobrar") || 0;
+  if (v("recoleccion")) c.recoleccion = v("recoleccion").split("-").reverse().join("/");
+  if (f.elements.origen_id) { if (v("origen_id")) c.origen_id = v("origen_id"); else delete c.origen_id; }
+}
+
+// ----- Cotizar envío -----
+function vistaCotizar() {
+  var k = vender.cot || (vender.cot = { cuerpo: {} }), r = k.r;
+  var h = '<div class="tarjeta"><h3>Cotizar un Envío</h3>' + (k.de ? '<p class="nota">Para la compra de ' + esc(k.de) + ' (toma su ciudad, paquete y cobro). <button type="button" class="enlace" data-cot="limpiar">Cotizar otro</button></p>' : '<p class="nota">No crea guía: solo dice cuánto cobra cada empresa. Para sacar la guía de una compra, andá a Despachos.</p>') +
+    '<form class="form-guia" id="formCotizar"><label class="ancho">Ciudad<input name="ciudad" value="' + esc(k.cuerpo.ciudad || (r && r.ciudad ? r.ciudad.nombre : "")) + '" placeholder="Ej. San Pedro Sula"' + (k.de ? '' : ' required') + '></label>' +
+    '<label>Paquete<select name="paquete"><option value="">El de siempre</option>' + ((r && r.paquetes) || []).map(function (n) { return '<option' + (k.cuerpo.paquete && k.cuerpo.paquete.nombre === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select></label>' +
+    '<label>Bultos<input name="bultos" type="number" min="1" max="10" value="' + esc((k.cuerpo.paquete && k.cuerpo.paquete.bultos) || 1) + '"></label>' +
+    '<label class="check ancho"><input type="checkbox" name="cod"' + (k.cuerpo.cod ? ' checked' : '') + '> Contra entrega</label>' +
+    '<label>Valor declarado (L.)<input name="valor" type="number" min="0" step="0.01" value="' + esc(k.cuerpo.valor || "") + '"></label>' +
+    '<p class="ancho"><button class="btn" type="submit">💲 Cotizar</button></p></form>';
+  if (k.ocupado) h += '<div class="cargando chico">Cotizando en Boxful…</div>';
+  if (k.error) h += '<div class="error-bot">' + esc(k.error) + '</div>';
+  if (k.ciudades && k.ciudades.length) h += '<div class="opciones-bot">' + k.ciudades.map(function (c, i) { return '<button type="button" class="opcion" data-cot-ciudad="' + i + '">' + esc(c.nombre + (c.estado ? " (" + c.estado + ")" : "")) + '</button>'; }).join("") + '</div>';
+  if (r && !k.ocupado) {
+    h += '<h3 style="margin-top:14px">' + esc(r.ciudad.nombre) + (r.ciudad.estado ? ' (' + esc(r.ciudad.estado) + ')' : '') + '</h3><div class="empresas">' + r.empresas.map(function (e) {
+      return '<label><span>' + (e.contra_entrega ? '' : '⛔') + '</span><span><b>' + esc(e.nombre) + '</b><small>' + esc([e.entrega, e.llega ? "llega " + e.llega : "", e.promocion ? "promoción" : "", e.contra_entrega ? "" : "no acepta contra entrega"].filter(Boolean).join(" · ")) + '</small></span><b class="num">' + esc(r.moneda || "L.") + ' ' + Number(e.precio).toFixed(2) + '</b></label>';
+    }).join("") + '</div><p class="nota">Paquete: ' + esc(r.paquete && r.paquete.nombre || "") + (r.contra_entrega ? ' · contra entrega' : '') + (r.exacta === false ? ' · cotización aproximada' : '') + ' · sale de ' + esc(r.origen || "") + '</p>';
+  }
+  return h + '</div>';
+}
+function cotizar() {
+  var k = vender.cot; k.ocupado = true; k.error = ""; k.ciudades = null; pintarVender();
+  bot("envio/cotizar", k.cuerpo).then(function (r) {
+    k.ocupado = false;
+    if (r.ok) { k.r = r; delete k.cuerpo.ciudad_id; k.cuerpo.ciudad = r.ciudad.nombre; }
+    else if (r.error === "elegir_ciudad") { k.ciudades = r.opciones || []; k.error = r.mensaje; }
+    else k.error = r.mensaje || r.error;
+    pintarVender();
+  }, function (e) { k.ocupado = false; k.error = e.message; pintarVender(); });
+}
+
+// ----- Solicitudes de libros -----
+function vistaSolicitudesBot() {
+  var r = vender.solicitudes, f = vender.filtroSol || "abiertas";
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("solicitudes"); }, 0);
+  var h = '<div class="botones-fila" style="margin-bottom:10px"><button class="btn" type="button" data-sol="nueva"' + (r ? '' : ' disabled') + '>➕ Registrar solicitud</button>' +
+    '<div class="cat-tipo" style="margin:0"><button type="button" data-sol-filtro="abiertas" aria-pressed="' + (f === "abiertas" && !vender.buscarSol) + '">Abiertas</button><button type="button" data-sol-filtro="disponibles" aria-pressed="' + (f === "disponibles" && !vender.buscarSol) + '">Ya en inventario</button></div></div>' +
+    '<form class="herramientas" id="formSol"><input type="search" name="b" placeholder="Buscar libro, cliente o contacto" aria-label="Buscar solicitud" value="' + esc(vender.buscarSol || "") + '" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--linea);border-radius:9px"><button class="btn claro chico" type="submit">Buscar</button></form>' + cabeceraLista("solicitudes");
+  if (!r) return h;
+  if (r.por_gestora && r.por_gestora.length) h += '<p class="nota" style="margin-bottom:8px">' + r.por_gestora.map(function (g) { return esc(String(g.gestiona).split(" ")[0]) + ': ' + g.pendientes + (g.en_inventario ? ' (' + g.en_inventario + ' ya en inventario)' : ''); }).join(" · ") + '</p>';
+  if (!r.solicitudes.length) return h + '<div class="vacio">No hay solicitudes con ese filtro.</div>';
+  h += '<div class="filas">';
+  r.solicitudes.forEach(function (x, i) {
+    h += '<div class="clienta"><div class="quien"><b>' + esc(x.libro) + '</b><span>' + esc(x.autor || "") + '</span></div>' +
+      '<div class="dato">' + esc(x.solicitante) + ' · <span class="num">' + esc(x.contacto) + '</span><br><small>' + esc(x.estado_cliente) + ' · ' + esc(x.estado_compra) + ' · ' + esc(x.fecha) + (x.gestiona ? ' · gestiona ' + esc(String(x.gestiona).split(" ")[0]) : '') + (x.vendida ? ' · ya vendida' : '') + '</small>' +
+      (x.en_inventario && x.en_inventario.length ? '<br><small>📚 En inventario: ' + x.en_inventario.map(function (l) { return esc(l.titulo) + ' (' + esc(l.ubicacion) + ', ' + l.disponible + ' disp., ' + L(l.precio) + ')'; }).join("; ") + '</small>' : '') + '</div>' +
+      '<div class="botones">' + (x.en_inventario && x.en_inventario.length && !x.vendida ? '<button class="btn chico" type="button" data-sol-vender="' + i + '">🛒 Venderle</button>' : '') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function opSolicitud() {
+  var r = vender.solicitudes;
+  abrirOp({ titulo: "Registrar Solicitud", ruta: "solicitudes/registrar", lista: "solicitudes", boton: "💾 Guardar la solicitud", cuerpo: {},
+    pre: [{ campo: "nombre_libro", pregunta: "📚 ¿Qué libro pidió?", tipo: "texto" },
+          { campo: "autor", pregunta: "✍️ ¿Autor?", tipo: "texto", rapidas: ["No aplica"] },
+          { campo: "solicitante", pregunta: "🧑 ¿Quién lo pide? (nombre)", tipo: "texto" },
+          { campo: "contacto", pregunta: "📱 ¿Contacto? (celular)", tipo: "texto" },
+          { campo: "estado_cliente", pregunta: "¿Estado del cliente?", tipo: "botones", opciones: r.estados_cliente },
+          { campo: "estado_compra", pregunta: "¿Estado de la compra?", tipo: "botones", opciones: r.estados_compra },
+          { campo: "fecha_solicitud", pregunta: "📅 ¿Fecha de la solicitud?", tipo: "texto", rapidas: ["hoy"] },
+          { campo: "direccion", pregunta: "🏠 ¿Dirección? (si ya la dio)", tipo: "texto", rapidas: ["No aplica"] }],
+    describir: function (c) {
+      var filas = [["Libro", c.nombre_libro], ["Autor", c.autor], ["Pide", c.solicitante], ["Contacto", c.contacto], ["Estado del cliente", c.estado_cliente], ["Estado de la compra", c.estado_compra], ["Fecha", c.fecha_solicitud], ["Dirección", c.direccion]].filter(function (x) { return x[1]; });
+      return filas.length ? '<section><table class="simple">' + filas.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + esc(x[1]) + '</td></tr>'; }).join("") + '</table></section>' : '';
+    } });
+}
+
+// ----- Compromisos -----
+function vistaCompromisosBot() {
+  var r = vender.compromisos;
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("compromisos"); }, 0);
+  var h = '<div class="herramientas"><button class="btn" type="button" data-comp="nuevo"' + (r ? '' : ' disabled') + '>➕ Nuevo compromiso</button><label class="cat-check"><input type="checkbox" id="compMios"' + (vender.misComp ? ' checked' : '') + '> Solo los míos y los de «Todas»</label>' +
+    '<button class="btn claro chico" type="button" data-recargar="compromisos">Volver a leer</button></div>' + cabeceraLista("compromisos");
+  if (!r) return h;
+  if (!r.compromisos.length) return h + '<div class="vacio">No hay compromisos abiertos.</div>';
+  h += '<div class="filas">';
+  r.compromisos.forEach(function (c, i) {
+    h += '<div class="clienta"><div class="quien"><b>' + esc(c.compromiso) + '</b><span>' + esc(c.responsable) + '</span></div>' +
+      '<div class="dato">Vence: <strong>' + esc(c.vence) + '</strong>' + (c.retrasado ? ' <span class="chip alerta">Retrasado</span>' : '') + '<br><small>' + esc(c.estado) + ' · asignado ' + esc(c.asignado) + '</small>' +
+      (c.observaciones && c.observaciones.toLowerCase() !== "no aplica" ? '<br><small>📝 ' + esc(c.observaciones) + '</small>' : '') + '</div>' +
+      '<div class="botones"><button class="btn chico" type="button" data-comp-cerrar="' + i + '">✅ Cerrar</button></div></div>';
+  });
+  return h + '</div>';
+}
+function opCompromiso() {
+  var r = vender.compromisos;
+  abrirOp({ titulo: "Nuevo Compromiso", ruta: "compromisos/registrar", lista: "compromisos", boton: "💾 Guardar el compromiso", cuerpo: {},
+    pre: [{ campo: "compromiso", pregunta: "📋 ¿Cuál es el compromiso?", tipo: "texto", largo: true },
+          { campo: "responsable", pregunta: "👤 ¿Quién es responsable?", tipo: "botones", opciones: r.responsables },
+          { campo: "fecha_asignacion", pregunta: "📅 ¿Fecha de asignación?", tipo: "texto" },
+          { campo: "fecha_cumplimiento", pregunta: "⏰ ¿Para cuándo?", tipo: "texto" },
+          { campo: "estado", pregunta: "¿Estado?", tipo: "botones", opciones: r.estados },
+          { campo: "observaciones", pregunta: "📝 ¿Observaciones?", tipo: "texto", rapidas: ["No aplica"] }],
+    describir: function (c) {
+      var filas = [["Compromiso", c.compromiso], ["Responsable", c.responsable], ["Asignado", c.fecha_asignacion], ["Vence", c.fecha_cumplimiento], ["Estado", c.estado], ["Observaciones", c.observaciones]].filter(function (x) { return x[1]; });
+      return filas.length ? '<section><table class="simple">' + filas.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + esc(x[1]) + '</td></tr>'; }).join("") + '</table><p class="nota">Al guardarlo, el bot les avisa a las demás.</p></section>' : '';
+    } });
+}
+function opCerrarCompromiso(c) {
+  var r = vender.compromisos;
+  abrirOp({ titulo: "Cerrar Compromiso", ruta: "compromisos/cerrar", lista: "compromisos", boton: "✅ Cerrar el compromiso", cuerpo: { fila: c.fila, compromiso: c.compromiso },
+    pre: [{ campo: "estado", pregunta: "¿Cómo se cerró?", tipo: "botones", opciones: r.estados_cierre }, { campo: "fecha_real", pregunta: "📅 ¿Cuándo se ejecutó?", tipo: "texto" }],
+    describir: function (x) { return '<section><p><b>' + esc(c.compromiso) + '</b></p><p class="nota">' + esc(c.responsable) + ' · vence ' + esc(c.vence) + '</p>' + (x.estado ? '<p>Estado: <b>' + esc(x.estado) + '</b>' + (x.fecha_real ? ' · ejecutado ' + esc(x.fecha_real) : '') + '</p>' : '') + '</section>'; } });
+}
+
+// ----- Eventos de las pantallas nuevas -----
+document.addEventListener("click", function (e) {
+  var t = e.target, b;
+  if ((b = t.closest("[data-oper-sub]"))) { vender.subOp = b.dataset.operSub; vender.errorLista = ""; pintarVender(); return; }
+  if ((b = t.closest("[data-entrada]"))) { guia = null; opEntrada(vender.eventos.eventos[+b.dataset.entrada]); return; }
+  if ((b = t.closest("[data-desp]"))) { guia = null; opDespacho(vender.despachos.despachos[+b.dataset.desp], b.dataset.accion); return; }
+  if ((b = t.closest("[data-sol]"))) { guia = null; opSolicitud(); return; }
+  if ((b = t.closest("[data-sol-filtro]"))) { vender.filtroSol = b.dataset.solFiltro; vender.buscarSol = ""; cargarLista("solicitudes"); return; }
+  if ((b = t.closest("[data-sol-vender]"))) {
+    var x = vender.solicitudes.solicitudes[+b.dataset.solVender], l = x.en_inventario[0];
+    venta = ventaNueva("libros"); venta.datos.cliente = x.solicitante; if (String(x.contacto).replace(/\D/g, "").length >= 8) venta.datos.celular = x.contacto;
+    venta.libros.push({ codigo: l.codigo, _t: l.titulo }); guardarVenta(); vender.sub = "libros"; vender.ultimo = null; irA("vender"); return;
+  }
+  if ((b = t.closest("[data-comp]"))) { guia = null; opCompromiso(); return; }
+  if ((b = t.closest("[data-comp-cerrar]"))) { guia = null; opCerrarCompromiso(vender.compromisos.compromisos[+b.dataset.compCerrar]); return; }
+  if ((b = t.closest("[data-guia]")) && guia) {
+    var a = b.dataset.guia;
+    if (a === "generar") generarGuia();
+    else if (a === "preparar") prepararGuia();
+    else if (a === "otra") { guia.cuerpo.otra_guia = true; prepararGuia(); }
+    else if (a === "ultimo") { guia.cuerpo.usar_ultimo = true; delete guia.cuerpo.datos; delete guia.cuerpo.ciudad; delete guia.cuerpo.ciudad_id; prepararGuia(); }
+    return;
+  }
+  if ((b = t.closest("[data-guia-ciudad]")) && guia) { delete guia.cuerpo.ciudad; guia.cuerpo.ciudad_id = guia.ciudades[+b.dataset.guiaCiudad].id; prepararGuia(); return; }
+  if ((b = t.closest("[data-guia-empresa]")) && guia) { guia.cuerpo.empresa_id = b.dataset.guiaEmpresa; pintarGuia(); return; }
+  if ((b = t.closest("[data-cot-ciudad]"))) { var k = vender.cot; delete k.cuerpo.ciudad; k.cuerpo.ciudad_id = k.ciudades[+b.dataset.cotCiudad].id; cotizar(); return; }
+  if ((b = t.closest("[data-cot]"))) { vender.cot = { cuerpo: {} }; pintarVender(); return; }
+});
+document.addEventListener("submit", function (e) {
+  var f = e.target;
+  if (f.id === "formGuia") { e.preventDefault(); leerFormGuia(f); prepararGuia(); }
+  else if (f.id === "formGuiaCiudad") { e.preventDefault(); delete guia.cuerpo.ciudad_id; guia.cuerpo.ciudad = f.elements.v.value.trim(); prepararGuia(); }
+  else if (f.id === "formSol") { e.preventDefault(); vender.buscarSol = f.elements.b.value.trim(); cargarLista("solicitudes"); }
+  else if (f.id === "formCotizar") {
+    e.preventDefault();
+    var k = vender.cot, v = function (n) { return f.elements[n].value.trim(); };
+    if (v("ciudad") && v("ciudad") !== k.cuerpo.ciudad) { delete k.cuerpo.ciudad_id; k.cuerpo.ciudad = v("ciudad"); }
+    if (v("paquete")) k.cuerpo.paquete = { nombre: v("paquete"), bultos: +v("bultos") || 1 }; else if (+v("bultos") > 1) k.cuerpo.paquete = { bultos: +v("bultos") }; else delete k.cuerpo.paquete;
+    k.cuerpo.cod = f.elements.cod.checked; if (v("valor")) k.cuerpo.valor = +v("valor"); else delete k.cuerpo.valor;
+    cotizar();
+  }
+});
+document.addEventListener("change", function (e) {
+  if (e.target.id === "desMios") { vender.desMios = e.target.checked; pintarVender(); }
+  else if (e.target.id === "compMios") { vender.misComp = e.target.checked; cargarLista("compromisos"); }
+});
 
 // ----- Desde la ficha del cliente y desde el catálogo -----
 function venderACliente(numero) {
@@ -1244,7 +1646,9 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-cobro]"))) { opCobro(vender.cobros.compras[+b.dataset.cobro], b.dataset.accion); return; }
   if ((b = t.closest("[data-op]"))) {
     if (b.dataset.op === "confirmar") enviarOp();
-    else if (b.dataset.op === "atras" && op.historial.length) { op.cuerpo = JSON.parse(op.historial.pop()); op.error = ""; siguienteOp(); }
+    else if (b.dataset.op === "preparar") prepararOp();
+    else if (b.dataset.op === "sobrecupo") { op.cuerpo.sobrecupo = true; op.lleno = null; enviarOp(); }
+    else if (b.dataset.op === "atras" && op.historial.length) { op.cuerpo = JSON.parse(op.historial.pop()); op.error = ""; op.resumen = null; op.lleno = null; siguienteOp(); }
     return;
   }
   if ((b = t.closest("[data-vender-cliente]"))) { venderACliente(b.dataset.venderCliente); return; }
@@ -1290,7 +1694,7 @@ document.addEventListener("change", function (e) {
 });
 
 // ---------- Más (celular): el resto de las secciones, actualizar, salir e instalar ----------
-var SECCIONES_MAS = [["segmentos", "🎯", "Grupos (Segmentos)"], ["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
+var SECCIONES_MAS = [["operacion", "📦", "Despachos, Solicitudes y Compromisos"], ["segmentos", "🎯", "Grupos (Segmentos)"], ["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
   ["estrategia", "🧭", "Estrategia"], ["calidad", "🧹", "Calidad de Datos"], ["accesos", "🔐", "Accesos"]];
 var avisoInstalar = null;
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); avisoInstalar = e; });
