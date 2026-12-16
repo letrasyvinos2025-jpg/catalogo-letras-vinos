@@ -597,6 +597,11 @@
   }
   .btn.pagar:hover{ background:var(--rosa-niebla); }
   .datos-pedido input{ margin-bottom:0.7rem !important; }
+  .datos-pedido select{ width:100%; padding:0.6rem 0.7rem; border:1px solid rgba(110,29,52,0.25); border-radius:10px;
+    font:inherit; font-size:0.9rem; background:#fff; color:var(--texto); margin-bottom:0.7rem; }
+  .costo-envio{ font-size:0.8rem; color:var(--borgona); margin:-0.3rem 0 0.7rem; }
+  .costo-envio:empty{ display:none; }
+  .total-carrito .detalle-total{ display:block; font-weight:400; font-size:0.78rem; color:var(--texto-suave); }
   .te-atiende{ font-size:0.8rem; color:var(--borgona); text-align:center; margin:0 0 0.6rem; }
   .te-atiende:empty, .mensaje-pedido:empty{ display:none; }
   .mensaje-pedido{ font-size:0.8rem; color:var(--coral-osc); text-align:center; margin:0 0 0.6rem; }
@@ -807,6 +812,7 @@
         <option value="Pasta Dura">Pasta dura</option>
       </select>
       <select id="filtroIdioma"><option>Todos los idiomas</option></select>
+      <select id="filtroTienda" hidden><option value="">Todas las tiendas</option></select>
       <select id="orden">
         <option value="alfa">Ordenar: Título A-Z</option>
         <option value="precioAsc">Precio: menor a mayor</option>
@@ -928,8 +934,30 @@
       <input type="text" id="pedNombre" autocomplete="name" maxlength="80">
       <label for="pedCelular">Tu número de celular</label>
       <input type="tel" id="pedCelular" autocomplete="tel" maxlength="20" placeholder="9999-9999">
-      <label for="pedDireccion">Ciudad y dirección de entrega (opcional)</label>
-      <input type="text" id="pedDireccion" maxlength="250" placeholder="Si lo dejas vacío, lo coordinamos por WhatsApp">
+      <label for="pedEntrega">¿Cómo lo recibes?</label>
+      <select id="pedEntrega">
+        <option value="">Elige una opción</option>
+        <option value="envio">🚚 Envío a domicilio</option>
+        <option value="recoge">🏬 Lo recojo / lo coordino en persona</option>
+      </select>
+      <div id="bloqueRecoge" style="display:none">
+        <label for="pedLugar">¿Dónde lo recoges?</label>
+        <select id="pedLugar"></select>
+        <p class="costo-envio" id="notaRecoge"></p>
+      </div>
+      <div id="bloqueEnvio" style="display:none">
+        <label for="pedCiudad">Ciudad o municipio</label>
+        <input type="text" id="pedCiudad" list="listaCiudades" autocomplete="off" maxlength="80" placeholder="Ej. San Pedro Sula">
+        <datalist id="listaCiudades"></datalist>
+        <label for="pedPago">¿Cómo pagas?</label>
+        <select id="pedPago">
+          <option value="anticipado">💳 Antes del envío (en línea o transferencia)</option>
+          <option value="contra_entrega">💵 Al recibir (contra entrega)</option>
+        </select>
+        <p class="costo-envio" id="costoEnvio"></p>
+        <label for="pedDireccion">Dirección de entrega (opcional)</label>
+        <input type="text" id="pedDireccion" maxlength="250" placeholder="Colonia, calle y una referencia (o la coordinamos por WhatsApp)">
+      </div>
     </div>
     <p class="te-atiende" id="teAtiende"></p>
     <p class="mensaje-pedido" id="mensajePedido"></p>
@@ -1135,6 +1163,10 @@ const buscador = document.getElementById("buscador");
 const toggleFiltros = document.getElementById("toggleFiltros");
 const filtrosExtra = document.getElementById("filtrosExtra");
 const filtroGenero = document.getElementById("filtroGenero");
+const filtroTienda = document.getElementById("filtroTienda");
+// Filtro «por tienda»: qué títulos tiene cada tienda física ({ nombre: { titulos: Set, direccion } }).
+let TIENDAS_LIBROS = {};
+function claveTituloTienda(t){ return normalizarPlano(t).replace(/\s+/g, " ").toUpperCase(); }
 const filtroAutor = document.getElementById("filtroAutor");
 const filtroTipo = document.getElementById("filtroTipo");
 const filtroIdioma = document.getElementById("filtroIdioma");
@@ -1199,6 +1231,15 @@ const datosPedido = document.getElementById("datosPedido");
 const pedNombre = document.getElementById("pedNombre");
 const pedCelular = document.getElementById("pedCelular");
 const pedDireccion = document.getElementById("pedDireccion");
+const pedEntrega = document.getElementById("pedEntrega");
+const pedCiudad = document.getElementById("pedCiudad");
+const bloqueEnvio = document.getElementById("bloqueEnvio");
+const costoEnvio = document.getElementById("costoEnvio");
+const listaCiudades = document.getElementById("listaCiudades");
+const bloqueRecoge = document.getElementById("bloqueRecoge");
+const pedLugar = document.getElementById("pedLugar");
+const notaRecoge = document.getElementById("notaRecoge");
+const pedPago = document.getElementById("pedPago");
 const teAtiende = document.getElementById("teAtiende");
 const mensajePedido = document.getElementById("mensajePedido");
 const pagoFooter = document.getElementById("pagoFooter");
@@ -1615,6 +1656,164 @@ function totalCarrito(){
   return CARRITO.reduce((s, c) => s + c.precio * c.cantidad, 0) + cajasPedido() * precioCaja();
 }
 
+// ---------------------------------------------------------------------
+// ENVÍO: el cliente dice si quiere domicilio y la ciudad. En Tegucigalpa
+// (Distrito Central) se cobra el fijo; fuera, la empresa más barata de Boxful
+// para el paquete de su pedido. El Apps Script calcula el precio (y lo vuelve
+// a calcular al recibir el pedido). La dirección es opcional.
+// ---------------------------------------------------------------------
+const ALIAS_CIUDAD = { "TEGUCIGALPA": "DISTRITO CENTRAL", "TEGUS": "DISTRITO CENTRAL", "COMAYAGUELA": "DISTRITO CENTRAL",
+                       "SPS": "SAN PEDRO SULA" };
+let CIUDADES_ENVIO = null;        // [[id, nombre, departamento]]
+let ENVIO_TEGUS = 80, SIN_BOXFUL = false;
+let ENVIO = null;                 // { ciudadId, ciudad, precio, local } cuando ya se cotizó
+let envioPendiente = "";
+
+function normal(t){ return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim(); }
+
+function cargarCiudades(){
+  if(CIUDADES_ENVIO !== null || URL_APPS_SCRIPT.indexOf("PENDIENTE") === 0) return;
+  CIUDADES_ENVIO = [];
+  fetch(URL_APPS_SCRIPT + "?envio=ciudades").then(r => r.json()).then(d => {
+    if(!d || !d.ok) return;
+    ENVIO_TEGUS = Number(d.tegucigalpa) || 80;
+    SIN_BOXFUL = !!d.sinBoxful;
+    CIUDADES_ENVIO = d.ciudades || [];
+    listaCiudades.innerHTML = CIUDADES_ENVIO.map(c => `<option value="${c[1]}, ${c[2]}"></option>`).join("");
+    actualizarEnvio();
+  }).catch(() => {});
+}
+
+function ciudadElegida(){
+  const texto = normal(pedCiudad.value);
+  if(!texto) return null;
+  const partes = texto.split(",").map(x => x.trim());
+  const nombre = ALIAS_CIUDAD[partes[0]] || partes[0];
+  const candidatas = (CIUDADES_ENVIO || []).filter(c => normal(c[1]) === nombre);
+  if(candidatas.length === 1) return candidatas[0];
+  if(candidatas.length > 1 && partes[1]) return candidatas.find(c => normal(c[2]) === partes[1]) || null;
+  return null;
+}
+
+function paqueteCarrito(){
+  const exp = CARRITO.filter(c => c.tipo === "experiencia").reduce((s, c) => s + c.cantidad, 0);
+  const libros = CARRITO.filter(c => c.tipo === "libro").reduce((s, c) => s + c.cantidad, 0);
+  const cajas = cajasPedido();
+  if(exp) return { tipo: "Caja Experiencia (con vino)", n: Math.min(exp + cajas, 5) };
+  if(cajas) return { tipo: "Caja Literaria", n: Math.min(cajas, 5) };
+  if(libros >= 2) return { tipo: "2 a 3 libros", n: Math.min(Math.ceil(libros / 3), 5) };
+  return { tipo: "1 libro", n: 1 };
+}
+
+function envioCobrado(){
+  return pedEntrega.value === "envio" && ENVIO && ENVIO.precio > 0 ? ENVIO.precio : 0;
+}
+
+function actualizarEnvio(){
+  actualizarRecoger();
+  bloqueEnvio.style.display = pedEntrega.value === "envio" ? "block" : "none";
+  if(pedEntrega.value !== "envio"){ costoEnvio.textContent = ""; pintarTotal(); return; }
+  cargarCiudades();
+  const texto = normal(pedCiudad.value);
+  const esTegus = ["TEGUCIGALPA", "TEGUS", "COMAYAGUELA", "DISTRITO CENTRAL"].indexOf(texto.split(",")[0].trim()) >= 0;
+  if(SIN_BOXFUL || CIUDADES_ENVIO === null || !CIUDADES_ENVIO.length){
+    // Sin la lista de Boxful: Tegucigalpa con su fijo; lo demás se confirma por WhatsApp.
+    ENVIO = esTegus ? { ciudadId: "", ciudad: "Tegucigalpa", precio: ENVIO_TEGUS, local: true } : null;
+    costoEnvio.textContent = esTegus ? `Envío en Tegucigalpa: ${formatoLempiras(ENVIO_TEGUS)}`
+      : (texto ? "El costo del envío te lo confirmamos por WhatsApp." : "");
+    pintarTotal();
+    return;
+  }
+  const c = ciudadElegida();
+  if(!c){
+    ENVIO = null;
+    costoEnvio.textContent = texto ? "Elige tu ciudad de la lista para ver el costo del envío." : "";
+    pintarTotal();
+    return;
+  }
+  const paq = paqueteCarrito();
+  const ce = pedPago.value === "contra_entrega";
+  const clave = [c[0], paq.tipo, paq.n, ce ? Math.round(totalCarrito()) : ""].join("|");
+  if(ENVIO && ENVIO.clave === clave){ pintarTotal(); return; }
+  if(envioPendiente === clave) return;
+  envioPendiente = clave;
+  costoEnvio.textContent = "Calculando el envío…";
+  fetch(URL_APPS_SCRIPT + "?envio=cotizar&ciudad=" + encodeURIComponent(c[0]) + "&paq=" + encodeURIComponent(paq.tipo) + "&n=" + paq.n +
+        (ce ? "&ce=1&valor=" + Math.round(totalCarrito()) : ""))
+    .then(r => r.json()).then(d => {
+      envioPendiente = "";
+      if(d && d.ok){
+        ENVIO = { clave, ciudadId: c[0], ciudad: c[1], precio: Number(d.precio), local: !!d.local };
+        costoEnvio.textContent = (ENVIO.local ? "Envío en Tegucigalpa: " : `Envío a ${c[1]}: `) + formatoLempiras(ENVIO.precio) +
+          (ce && !ENVIO.local ? " (lo pagas a la empresa de envíos al recibir)" : "");
+      } else {
+        ENVIO = { clave, ciudadId: c[0], ciudad: c[1], precio: 0, local: false };
+        costoEnvio.textContent = "El costo del envío a esa ciudad te lo confirmamos por WhatsApp.";
+      }
+      if(overlayCarrito.classList.contains("abierto")) renderCarrito(); else pintarTotal();
+    }).catch(() => { envioPendiente = ""; costoEnvio.textContent = "El costo del envío te lo confirmamos por WhatsApp."; });
+}
+
+function pintarTotal(){
+  if(!CARRITO.length){ totalCarritoEl.textContent = ""; return; }
+  const envio = envioCobrado();
+  totalCarritoEl.innerHTML = envio
+    ? `<span>Total<span class="detalle-total">Productos ${formatoLempiras(totalCarrito())} + envío ${formatoLempiras(envio)}</span></span><span>${formatoLempiras(totalCarrito() + envio)}</span>`
+    : `<span>Total</span><span>${formatoLempiras(totalCarrito())}</span>`;
+}
+
+// RECOGER: si los libros del carrito están en una tienda física, se ofrece pasar
+// por esa tienda; siempre está «Coordinar con Letras y Vinos la entrega».
+let RECOGER = { clave: "", tiendas: [], lyv: true };
+let lugarDelCliente = "";      // lo que eligió el cliente (si no eligió, se sugiere)
+const LUGAR_LYV = "Letras y Vinos";
+
+function actualizarRecoger(){
+  bloqueRecoge.style.display = pedEntrega.value === "recoge" ? "block" : "none";
+  if(pedEntrega.value !== "recoge") return;
+  const libros = CARRITO.filter(c => c.tipo === "libro").map(c => c.titulo);
+  const otros = CARRITO.some(c => c.tipo !== "libro");
+  const clave = libros.join("|");
+  const pintar = () => {
+    const anterior = lugarDelCliente;
+    const tiendas = otros ? [] : RECOGER.tiendas.filter(t => t.todos);
+    pedLugar.innerHTML = tiendas.map(t => `<option value="${t.nombre}">🏬 Pasar por ${t.nombre}${t.direccion ? " — " + t.direccion : ""}</option>`).join("") +
+      `<option value="${LUGAR_LYV}">🤝 Coordinar con Letras y Vinos la entrega</option>`;
+    if([...pedLugar.options].some(o => o.value === anterior)) pedLugar.value = anterior;
+    else pedLugar.value = (!RECOGER.lyv && tiendas.length) ? tiendas[0].nombre : LUGAR_LYV;
+    const partes = RECOGER.tiendas.filter(t => !t.todos).map(t => `${t.libros.length === 1 ? "Uno de tus libros" : t.libros.length + " de tus libros"} está${t.libros.length === 1 ? "" : "n"} en ${t.nombre}`);
+    // En la tienda solo se entrega: el pago siempre es a Letras y Vinos antes de pasar.
+    const enTienda = tiendas.some(t => t.nombre === pedLugar.value);
+    notaRecoge.textContent = otros ? "Tu pedido lleva productos de Letras y Vinos: coordinamos contigo la entrega."
+      : [enTienda ? "El pago lo haces a Letras y Vinos antes de pasar (te escribimos para coordinarlo); en la tienda solo te lo entregan." : "",
+         partes.length ? partes.join(" · ") + ". Si eliges coordinar con Letras y Vinos, lo juntamos todo." : ""].filter(Boolean).join(" ");
+  };
+  if(!libros.length || URL_APPS_SCRIPT.indexOf("PENDIENTE") === 0){ RECOGER = { clave, tiendas: [], lyv: true }; pintar(); return; }
+  if(RECOGER.clave === clave){ pintar(); return; }
+  RECOGER = { clave, tiendas: [], lyv: true };
+  pintar();
+  fetch(URL_APPS_SCRIPT + "?recoger=" + encodeURIComponent(clave)).then(r => r.json()).then(d => {
+    if(d && d.ok && RECOGER.clave === clave){ RECOGER = { clave, tiendas: d.tiendas || [], lyv: d.lyv !== false }; pintar(); }
+  }).catch(() => {});
+}
+
+function lugarRecoge(){
+  return pedEntrega.value === "recoge" ? (pedLugar.value || LUGAR_LYV) : "";
+}
+
+function textoEntrega(){
+  if(pedEntrega.value === "recoge"){
+    const t = RECOGER.tiendas.find(x => x.nombre === pedLugar.value);
+    return t ? `Paso a recogerlo a ${t.nombre}${t.direccion ? " (" + t.direccion + ")" : ""}` : "Coordinar con Letras y Vinos la entrega";
+  }
+  if(pedEntrega.value !== "envio") return "";
+  const c = ciudadElegida();
+  const ciudad = c ? c[1] : pedCiudad.value.trim();
+  return "Envío a " + [pedDireccion.value.trim(), ciudad].filter(Boolean).join(", ") +
+    (envioCobrado() ? ` (${formatoLempiras(envioCobrado())})` : "") +
+    (pedPago.value === "contra_entrega" ? " · pago al recibir" : "");
+}
+
 function renderBannerExperiencia(){
   // Las dos cajas de regalo, lado a lado y del mismo tamaño: ninguna le roba
   // protagonismo a la otra. Cada una abre su ventana para armarla.
@@ -1864,7 +2063,10 @@ function mensajeWhatsappCarrito(codigo, nombre, direccion){
   const cajas = cajasPedido();
   if(cajas) lineas.push(`🎁 ${cajas} Caja${cajas > 1 ? "s" : ""} Literaria${cajas > 1 ? "s" : ""}` +
     (hayColores() ? ` (${colorCajaPedido().toLowerCase()})` : "") + ` — ${formatoLempiras(cajas * precioCaja())}`);
-  let texto = `Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n\nTotal: ${formatoLempiras(totalCarrito())}`;
+  const envio = typeof envioCobrado === "function" ? envioCobrado() : 0;
+  let texto = `Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n\n` +
+    (envio ? `Productos: ${formatoLempiras(totalCarrito())}\nEnvío: ${formatoLempiras(envio)}\n` : "") +
+    `Total: ${formatoLempiras(totalCarrito() + envio)}`;
   if(codigo) texto += `\nCódigo de pedido: ${codigo}`;
   if(nombre) texto += `\nA nombre de: ${nombre}`;
   if(direccion) texto += `\nEntrega: ${direccion}`;
@@ -1890,7 +2092,10 @@ function nuevoCodigoPedido(){
 }
 
 function firmaPedido(celular){
-  return JSON.stringify([celular, cajasPedido(), colorCajaPedido(), CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad, !!(c.caja && admiteCaja(c))])]);
+  const c = typeof ciudadElegida === "function" ? ciudadElegida() : null;
+  return JSON.stringify([celular, cajasPedido(), colorCajaPedido(), pedEntrega.value, c ? c[0] : pedCiudad.value.trim(),
+    pedPago.value, pedLugar.value,
+    CARRITO.map(c => [c.tipo, c.claveTitulo, c.precio, c.cantidad, !!(c.caja && admiteCaja(c))])]);
 }
 
 function pedidoEnviado(){
@@ -1912,11 +2117,17 @@ function enviarPedidoWeb(ev){
   ev.preventDefault();
   const nombre = pedNombre.value.trim();
   const celular = celularLimpio(pedCelular.value);
-  const direccion = pedDireccion.value.trim();
+  const direccion = pedEntrega.value === "envio" ? pedDireccion.value.trim() : "";
   if(nombre.length < 2){ mensajePedido.textContent = "Escribe tu nombre para enviar el pedido."; pedNombre.focus(); return; }
   if(celular.length !== 8){ mensajePedido.textContent = "Escribe tu celular de 8 dígitos (es con el que sumas sellos)."; pedCelular.focus(); return; }
+  if(!pedEntrega.value){ mensajePedido.textContent = "Dinos cómo lo recibes: con envío a domicilio o en persona."; pedEntrega.focus(); return; }
+  if(pedEntrega.value === "envio" && !pedCiudad.value.trim()){ mensajePedido.textContent = "Escribe tu ciudad o municipio para calcular el envío."; pedCiudad.focus(); return; }
+  if(pedEntrega.value === "envio" && CIUDADES_ENVIO && CIUDADES_ENVIO.length && !ciudadElegida()){
+    mensajePedido.textContent = "Elige tu ciudad de la lista para calcular el envío."; pedCiudad.focus(); return; }
   mensajePedido.textContent = "";
-  try{ localStorage.setItem(CLAVE_DATOS_CLIENTE, JSON.stringify({ nombre, celular: pedCelular.value.trim(), direccion })); } catch(e){}
+  try{ localStorage.setItem(CLAVE_DATOS_CLIENTE, JSON.stringify({ nombre, celular: pedCelular.value.trim(), direccion: pedDireccion.value.trim(),
+    entrega: pedEntrega.value, ciudad: pedCiudad.value.trim(), pago: pedPago.value })); } catch(e){}
+  const ciudadSel = ciudadElegida();
 
   const firma = firmaPedido(celular);
   let previo = null;
@@ -1926,7 +2137,12 @@ function enviarPedidoWeb(ev){
   const socia = sociaActiva();
   const cuerpo = {
     accion: "pedido_web", id: codigo, nombre, celular, direccion,
-    ciudad: "", entrega: direccion ? "envio" : "coordinar", socia: socia ? socia.v : "", cajas: cajasPedido(),
+    entrega: pedEntrega.value || "coordinar",
+    ciudad: pedEntrega.value === "envio" ? (ciudadSel ? ciudadSel[1] : pedCiudad.value.trim()) : "",
+    ciudadId: pedEntrega.value === "envio" && ciudadSel ? ciudadSel[0] : "",
+    lugar: lugarRecoge(),
+    pago: pedEntrega.value === "envio" ? pedPago.value : "",
+    socia: socia ? socia.v : "", cajas: cajasPedido(),
     colorCaja: cajasPedido() && hayColores() ? colorCajaPedido() : "",
     articulos: CARRITO.map(c => c.tipo === "experiencia"
       ? { tipo: "experiencia", titulo: c.libro.titulo, precio: c.libro.precio, cantidad: c.cantidad, descuento: !!c.descuento,
@@ -1941,7 +2157,7 @@ function enviarPedidoWeb(ev){
     } catch(e){}
   }
   try{ localStorage.setItem(CLAVE_PEDIDO, JSON.stringify({ codigo, firma, celular, t: Date.now() })); } catch(e){}
-  const url = mensajeWhatsappCarrito(codigo, nombre, direccion);
+  const url = mensajeWhatsappCarrito(codigo, nombre, textoEntrega());
   const ventana = window.open(url, "_blank");
   if(!ventana) location.href = url;
   renderCarrito();
@@ -1999,14 +2215,15 @@ function renderCarrito(){
   if(cm) cm.addEventListener("click", () => cambiarCajas(-1));
   if(cp) cp.addEventListener("click", () => cambiarCajas(1));
 
-  totalCarritoEl.innerHTML = `<span>Total</span><span>${formatoLempiras(totalCarrito())}</span>`;
+  pintarTotal();
   btnWhatsappCarrito.style.display = "block";
   btnWhatsappCarrito.href = mensajeWhatsappCarrito();
   datosPedido.style.display = "block";
   if(!pedNombre.value && !pedCelular.value){
     try{
       const d = JSON.parse(localStorage.getItem(CLAVE_DATOS_CLIENTE) || "null");
-      if(d){ pedNombre.value = d.nombre || ""; pedCelular.value = d.celular || ""; pedDireccion.value = d.direccion || ""; }
+      if(d){ pedNombre.value = d.nombre || ""; pedCelular.value = d.celular || ""; pedDireccion.value = d.direccion || "";
+             pedEntrega.value = d.entrega || ""; pedCiudad.value = d.ciudad || ""; pedPago.value = d.pago || "anticipado"; }
       buscarSociaDelCliente(celularLimpio(pedCelular.value));
     } catch(e){}
   }
@@ -2014,11 +2231,17 @@ function renderCarrito(){
   teAtiende.textContent = socia && socia.n ? `💬 Te atiende ${socia.n}` : "";
   const enviado = pedidoEnviado();
   btnWhatsappCarrito.textContent = enviado ? "Volver a escribir por WhatsApp" : "Enviar pedido por WhatsApp";
+  actualizarEnvio();
 
   // Política de Descuentos: los precios con descuento se pagan por
   // transferencia, no con link de pago.
   const conDescuento = CARRITO.some(c => c.descuento);
-  if(conDescuento){
+  if(pedEntrega.value === "envio" && pedPago.value === "contra_entrega"){
+    btnPagarCarrito.style.display = "none";
+    ayudaPago.innerHTML = `Pagas al recibir: ${formatoLempiras(totalCarrito() + envioCobrado())}` +
+      (envioCobrado() ? (ENVIO && ENVIO.local ? " (con el envío)" : ` (tu pedido ${formatoLempiras(totalCarrito())} + el envío ${formatoLempiras(envioCobrado())}, que le pagas a la empresa de envíos)`) : "") + ". " +
+      `Envíanos el pedido por WhatsApp para confirmarlo.` + (enviado ? ` Tu código de pedido es <span class="codigo-pedido">${enviado.codigo}</span>` : "");
+  } else if(conDescuento){
     btnPagarCarrito.style.display = "none";
     ayudaPago.textContent = "Tu pedido lleva libros con descuento: el pago es por transferencia (los descuentos no aplican con link de pago). Escríbenos por WhatsApp y te pasamos los datos.";
     if(enviado) ayudaPago.innerHTML += ` Tu código de pedido es <span class="codigo-pedido">${enviado.codigo}</span>`;
@@ -2035,12 +2258,17 @@ function renderCarrito(){
     btnPagarCarrito.href = URL_PAGO;
     ayudaPago.innerHTML = `Tu código de pedido es <span class="codigo-pedido">${enviado.codigo}</span>` +
       `Cuando te confirmemos por WhatsApp, paga con TodoPago: escribe el monto exacto ` +
-      `(${formatoLempiras(totalCarrito())} más el envío, si aplica), tu número de celular y en «Descripción» escribe <b>${enviado.codigo}</b>. ` +
+      `(${formatoLempiras(totalCarrito() + envioCobrado())}${envioCobrado() ? ", con el envío" : ""}), tu número de celular y en «Descripción» escribe <b>${enviado.codigo}</b>. ` +
       `Así tu pago se registra solo. Si prefieres transferencia, te pasamos los datos por WhatsApp.`;
   }
 }
 
 btnWhatsappCarrito.addEventListener("click", enviarPedidoWeb);
+pedEntrega.addEventListener("change", () => { actualizarEnvio(); renderCarrito(); });
+pedCiudad.addEventListener("change", () => { actualizarEnvio(); renderCarrito(); });
+pedPago.addEventListener("change", () => { actualizarEnvio(); renderCarrito(); });
+pedLugar.addEventListener("change", () => { lugarDelCliente = pedLugar.value; renderCarrito(); });
+pedCiudad.addEventListener("input", () => { if(ciudadElegida()) actualizarEnvio(); });
 pedCelular.addEventListener("input", () => buscarSociaDelCliente(celularLimpio(pedCelular.value)));
 
 botonCarrito.addEventListener("click", () => {
@@ -2711,6 +2939,8 @@ function render(){
   const g = filtroGenero.value;
   const t = filtroTipo.value;
   const idi = filtroIdioma.value;
+  const ti = filtroTienda.value;
+  const deTienda = ti && TIENDAS_LIBROS[ti] ? TIENDAS_LIBROS[ti].titulos : null;
   const soloDisp = soloDisponibles.checked;
   const ord = orden.value;
 
@@ -2725,6 +2955,7 @@ function render(){
     if(au && !(l.autores || []).some(a => claveAutor(a) === au)) return false;
     if(t !== "Todos" && l.tipo !== t) return false;
     if(idi !== "Todos los idiomas" && l.idioma !== idi) return false;
+    if(deTienda && !deTienda.has(claveTituloTienda(l.claveTitulo || l.titulo))) return false;
     if(soloDisp && l.disponible <= 0) return false;
     return true;
   });
@@ -2742,6 +2973,7 @@ function render(){
   const visibles = lista.slice(0, limite);
   listaVisible = visibles;
   contador.textContent = (coleccion ? coleccion.nombre + " · " : "") +
+    (deTienda ? `🏬 En ${ti}${TIENDAS_LIBROS[ti].direccion ? " (" + TIENDAS_LIBROS[ti].direccion + ")" : ""} · ` : "") +
     `Mostrando ${visibles.length} de ${lista.length} libros`;
   verMas.hidden = visibles.length >= lista.length;
 
@@ -2776,13 +3008,13 @@ function activarPestana(indice){
 function capturarFiltros(){
   return {
     q: buscador.value, genero: filtroGenero.value, autor: filtroAutor.value, tipo: filtroTipo.value,
-    idioma: filtroIdioma.value, orden: orden.value, solo: soloDisponibles.checked
+    idioma: filtroIdioma.value, tienda: filtroTienda.value, orden: orden.value, solo: soloDisponibles.checked
   };
 }
 
 function ponerFiltros(f){
   buscador.value = f.q; filtroGenero.value = f.genero; filtroAutor.value = f.autor; filtroTipo.value = f.tipo;
-  filtroIdioma.value = f.idioma; orden.value = f.orden; soloDisponibles.checked = f.solo;
+  filtroIdioma.value = f.idioma; filtroTienda.value = f.tienda || ""; orden.value = f.orden; soloDisponibles.checked = f.solo;
 }
 
 function guardarPunto(){
@@ -2823,7 +3055,7 @@ function mostrarCatalogo(){
 
 function volverAPortada(){
   buscador.value = "";
-  [filtroGenero, filtroAutor, filtroTipo, filtroIdioma, orden].forEach(s => s.selectedIndex = 0);
+  [filtroGenero, filtroAutor, filtroTipo, filtroIdioma, filtroTienda, orden].forEach(s => s.selectedIndex = 0);
   soloDisponibles.checked = false;
   coleccion = null;
   limite = POR_PAGINA;
@@ -3160,6 +3392,7 @@ Promise.all([
     sincronizarCarritoConInventario("libro", LIBROS);
     renderBannerExperiencia();
     aplicarVitrina();
+    if(filtroTienda.value){ mostrarCatalogo(); render(); }   // llegó con ?tienda=… antes que los libros
     // Los eventos pueden haber cargado antes que los libros (o al revés);
     // se vuelven a dibujar aquí para que el enlace "Ver libro y comprar"
     // encuentre la coincidencia sin importar el orden de llegada.
@@ -3222,7 +3455,7 @@ filasPortada.addEventListener("click", (e) => {
     return;
   }
   guardarPunto();
-  [filtroGenero, filtroAutor, filtroTipo, filtroIdioma, orden].forEach(s => s.selectedIndex = 0);
+  [filtroGenero, filtroAutor, filtroTipo, filtroIdioma, filtroTienda, orden].forEach(s => s.selectedIndex = 0);
   buscador.value = ""; soloDisponibles.checked = false; coleccion = null;
   if(cual.indexOf("genero:") === 0){
     filtroGenero.value = cual.slice(7);
@@ -3375,6 +3608,24 @@ filtroGenero.addEventListener("change", filtrosCambiaron);
 filtroAutor.addEventListener("change", filtrosCambiaron);
 filtroTipo.addEventListener("change", filtrosCambiaron);
 filtroIdioma.addEventListener("change", filtrosCambiaron);
+filtroTienda.addEventListener("change", filtrosCambiaron);
+
+// Tiendas físicas y sus libros (solo títulos). Con ?tienda=Nombre en el enlace, el catálogo abre ya filtrado.
+if(URL_APPS_SCRIPT.indexOf("PENDIENTE") !== 0){
+  fetch(URL_APPS_SCRIPT + "?tiendas=1").then(r => r.json()).then(d => {
+    if(!d || !d.ok || !(d.tiendas || []).length) return;
+    TIENDAS_LIBROS = {};
+    d.tiendas.forEach(t => { TIENDAS_LIBROS[t.nombre] = { titulos: new Set(t.titulos), direccion: t.direccion || "" }; });
+    filtroTienda.innerHTML = `<option value="">Todas las tiendas</option>` +
+      d.tiendas.map(t => `<option value="${t.nombre.replace(/"/g, "&quot;")}">🏬 Libros en ${t.nombre}</option>`).join("");
+    filtroTienda.hidden = false;
+    let pedida = "";
+    try{ pedida = new URLSearchParams(location.search).get("tienda") || ""; } catch(e){}
+    const encontrada = d.tiendas.find(t => normalizarPlano(t.nombre) === normalizarPlano(pedida));
+    if(encontrada){ filtroTienda.value = encontrada.nombre; filtrosCambiaron(); }
+    else if(filtroTienda.value === "" && LIBROS.length) render();
+  }).catch(() => {});
+}
 orden.addEventListener("change", filtrosCambiaron);
 soloDisponibles.addEventListener("change", filtrosCambiaron);
 
