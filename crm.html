@@ -208,6 +208,45 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
 .detalle-foto.vacia{height:180px;display:grid;place-items:center;font-family:var(--titulo);color:var(--arena)}
 .sinopsis{font-size:14.5px;line-height:1.6;white-space:pre-line}
 
+/* Vender (crm-11) */
+.aviso-bot{background:var(--calido);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px;color:var(--vino)}
+.error-bot{background:#FBEAEA;border:1px solid #E7B9B9;color:#7A1F1F;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;white-space:pre-line}
+.venta{display:grid;gap:10px}
+.venta h3{margin:4px 0 0}
+.venta-cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--linea);padding-bottom:8px}
+.venta-cab b{font-family:var(--titulo);font-size:18px;color:var(--vino)}
+.venta-cab span{color:var(--suave);font-size:13.5px}
+.venta input[type=search]{padding:10px 12px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco);width:100%}
+.fila-venta{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;background:var(--blanco)}
+.fila-venta .mini{width:44px;height:58px;border-radius:6px;background:var(--calido);overflow:hidden;display:block}
+.fila-venta .mini img{width:100%;height:100%;object-fit:cover;display:block}
+.fila-venta .nombre{display:grid;gap:1px;min-width:0}
+.fila-venta .nombre b{color:var(--vino);font-size:14px;overflow-wrap:anywhere}
+.fila-venta .nombre small{color:var(--suave);font-size:12.5px}
+.fila-venta .cantidad{display:flex;align-items:center;gap:6px}
+.fila-venta .cantidad b{min-width:22px;text-align:center}
+.resultados{display:grid;gap:6px;margin-top:6px}
+.descuento-prod{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.descuento-prod select,.descuento-prod input{padding:6px 8px;border:1px solid var(--linea);border-radius:8px;background:var(--crema);font-size:13px;min-width:0;max-width:100%}
+.descuento-prod input{width:90px}
+.botones-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pie-venta{border-top:1px solid var(--linea);padding-top:10px;margin-top:4px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.pregunta{display:grid;gap:10px}
+.pregunta-de{font-size:12.5px;font-weight:700;color:var(--arena);text-transform:uppercase;letter-spacing:.05em}
+.pregunta-texto{font-size:16.5px;color:var(--tinta);font-weight:700;margin:0;white-space:pre-line}
+.opciones-bot{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.opcion{border:1px solid var(--borgona);background:var(--blanco);color:var(--borgona);border-radius:10px;padding:11px 12px;font-weight:700;text-align:left;min-height:46px}
+.opcion:hover{background:var(--calido)}
+.responder{display:flex;gap:8px;flex-wrap:wrap}
+.responder input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco);font-size:16px}
+.texto-bot{white-space:pre-line;font-size:14.5px;line-height:1.55;background:var(--crema);border:1px solid var(--linea);border-radius:10px;padding:12px 14px}
+.avisos{margin:4px 0 0;padding-left:18px;font-size:13.5px;color:var(--suave)}
+.total-venta{font-size:17px}
+.total-venta b{color:var(--vino);font-family:var(--titulo);font-size:22px}
+.listo{border-color:#9CC5A1}
+.cargando.chico{padding:18px 10px}
+.lista-simple{margin:0 0 8px;padding-left:18px;font-size:14px}
 @media (max-width:760px){
   body{font-size:15.5px}
   header.barra{padding-top:env(safe-area-inset-top)}
@@ -226,6 +265,9 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
   .cat-herr{grid-template-columns:1fr 1fr}
   .cat-herr input{grid-column:1/-1}
   .rejilla-cat{grid-template-columns:repeat(2,1fr);gap:10px}
+  .opciones-bot{grid-template-columns:1fr}
+  .opciones-bot.muchas{grid-template-columns:1fr 1fr}
+  .venta .botones-fila .btn{flex:1 1 auto}
   .velo{justify-content:stretch}
   .ficha{width:100%;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
   .ficha .cerrar{float:none;position:sticky;top:0;z-index:2;display:block;width:calc(100% + 32px);margin:0 -16px 10px;border:0;border-bottom:1px solid var(--linea);border-radius:0;background:var(--blanco);text-align:left;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:15px}
@@ -274,6 +316,7 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
     </div>
     <nav class="pestanas" role="tablist" id="pestanas">
       <button role="tab" data-vista="hoy" aria-selected="true">Hoy</button>
+      <button role="tab" data-vista="vender" aria-selected="false">Vender</button>
       <button role="tab" data-vista="resumen" aria-selected="false">Resumen</button>
       <button role="tab" data-vista="segmentos" aria-selected="false">Segmentos</button>
       <button role="tab" data-vista="clientas" aria-selected="false">Clientes</button>
@@ -289,8 +332,8 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
   <nav class="barra-abajo" id="barraAbajo" aria-label="Secciones">
     <button type="button" data-vista="hoy" aria-current="true"><span aria-hidden="true">☀️</span>Hoy</button>
     <button type="button" data-vista="clientas"><span aria-hidden="true">👥</span>Clientes</button>
+    <button type="button" data-vista="vender"><span aria-hidden="true">🛒</span>Vender</button>
     <button type="button" data-vista="catalogo"><span aria-hidden="true">📚</span>Catálogo</button>
-    <button type="button" data-vista="segmentos"><span aria-hidden="true">🎯</span>Grupos</button>
     <button type="button" data-vista="mas"><span aria-hidden="true">☰</span>Más</button>
   </nav>
 </div>
@@ -494,13 +537,14 @@ function pintar() {
   Array.prototype.forEach.call(document.querySelectorAll("#pestanas button"), function (b) {
     b.setAttribute("aria-selected", b.dataset.vista === estado.vista ? "true" : "false");
   });
-  var enBarra = ["hoy", "clientas", "catalogo", "segmentos"];
+  var enBarra = ["hoy", "clientas", "vender", "catalogo"];
   Array.prototype.forEach.call(document.querySelectorAll("#barraAbajo button"), function (b) {
     var activo = b.dataset.vista === estado.vista || (b.dataset.vista === "mas" && enBarra.indexOf(estado.vista) === -1);
     b.setAttribute("aria-current", activo ? "true" : "false");
   });
   var c = document.getElementById("contenido");
-  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo })[estado.vista]();
+  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo, vender: vistaVender })[estado.vista]();
+  if (estado.vista === "vender" && (vender.sub === "libros" || vender.sub === "productos") && !vender.opciones && !DEMO) cargarOpciones();
   tarjetizar(c);
 }
 
@@ -640,13 +684,16 @@ function abrirArticulo(ref) {
   if (ins) h += x.m ? '<span class="chip fuerte">Se muestra en el catálogo web</span>' : '<span class="chip">Solo interno (no sale en el catálogo web)</span>';
   else h += (x.g ? '<span class="chip">' + esc(x.g) + '</span>' : '') + (x.tp ? '<span class="chip">' + esc(x.tp) + '</span>' : '') + (x.id ? '<span class="chip">' + esc(x.id) + '</span>' : '') +
     (x.ci ? '<span class="chip fuerte">Cita a ciegas: el título no sale en el catálogo público</span>' : '');
+  var vendible = ins && x.d > 0 && x.c && (vender.opciones ? vender.opciones.productos.some(function (p) { return p.codigo === x.c; }) : x.m);
   h += '</div><section><div class="rejilla">' + par("Precio", x.p ? L(x.p) : "Sin precio") + par("Disponibles", x.d) +
     (ins ? par("Código", x.c || "—") : par("Vendidos", x.vd) + par("Último Ingreso", x.in ? fecha(x.in) : "—") + par("Código" + (x.cod.length > 1 ? "s" : ""), x.cod.join(", ") || "—")) + '</div></section>';
+  if (vendible) h += '<p style="margin-top:12px"><button class="btn" type="button" data-vender-prod="' + esc(x.c) + '">🛒 Agregar a una venta</button></p>';
   if (!ins) {
     var ubs = Object.keys(x.ub).sort(function (a, b) { return x.ub[b] - x.ub[a]; });
     h += '<section><h3>Dónde Está</h3><table class="simple"><tr><th>Ubicación</th><th class="num">Disponibles</th></tr>' +
       ubs.map(function (u) { return '<tr><td>' + esc(u) + '</td><td class="num">' + x.ub[u] + '</td></tr>'; }).join("") + '</table></section>';
     h += '<section><h3>Sinopsis</h3><div class="sinopsis" id="sinopsis">' + (x.ci ? 'Es un ejemplar de cita a ciegas.' : 'Cargando…') + '</div></section>';
+    if (x.d > 0) h += '<p style="margin-top:14px"><button class="btn" type="button" data-vender-libro="' + ref.substring(1) + '">🛒 Agregar a una venta</button></p>';
     if (!x.ci && x.d > 0) {
       var texto = "📚 " + nombre + (x.a ? " — " + x.a : "") + (x.p ? "\n💰 " + L(x.p) : "") + "\nLo encontrás en nuestro catálogo: " + URL_CATALOGO;
       h += '<p style="margin-top:14px"><a class="btn chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texto) + '">Compartir por WhatsApp</a></p>';
@@ -680,8 +727,570 @@ document.addEventListener("change", function (e) {
   }
 });
 
+// ---------- Vender (crm-11): la app le pide al bot que registre, con sus mismas reglas ----------
+// La app NO escribe en el Sheet: manda lo que la socia escoge al motor del bot (/api/…), que usa
+// las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
+// falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
+// muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
+var VERSION_PANEL = "crm-11";
+var URL_BOT = "https://letras-vinos-bot.onrender.com";
+var llaveBot = null;
+var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
+var venta = restaurarVenta();
+var op = null;
+
+function ventaNueva(tipo) {
+  return { tipo: tipo || "libros", paso: "elegir", datos: {}, libros: [], productos: [], por_volumen: false, cuenta: "",
+           historial: [], pregunta: null, error: "", resumen: null, idem: "", registrando: false, ocupado: false, buscar: "" };
+}
+function restaurarVenta() {
+  var v = leer("venta_borrador", null);
+  if (!v || !v.tipo) return ventaNueva("libros");
+  var n = ventaNueva(v.tipo);
+  ["datos", "libros", "productos", "por_volumen", "cuenta", "historial", "idem"].forEach(function (k) { if (v[k] !== undefined) n[k] = v[k]; });
+  if (v.paso === "datos" || v.paso === "resumen") n.paso = "datos";    // se retoma preguntándole otra vez al bot (nunca se guarda sola)
+  return n;
+}
+function guardarVenta() {
+  var hay = venta.libros.length || venta.productos.length || Object.keys(venta.datos).length;
+  if (!hay) { olvidar("venta_borrador"); return; }
+  guardar("venta_borrador", { tipo: venta.tipo, paso: venta.paso, datos: venta.datos, libros: venta.libros, productos: venta.productos,
+                              por_volumen: venta.por_volumen, cuenta: venta.cuenta, historial: venta.historial.slice(-40), idem: venta.idem });
+}
+function nuevoIdem() { return "app-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); }
+
+// ----- Hablar con el bot -----
+function obtenerLlave(forzar) {
+  if (!forzar && llaveBot && llaveBot.vence - Date.now() > 10 * 60000) return Promise.resolve(llaveBot.llave);
+  return enviar("crm_llave", {}).then(function (r) {
+    if (!r || !r.llave) throw new Error("El Apps Script todavía no da la llave del bot: publicá la versión tarjeta-36 o posterior.");
+    llaveBot = { llave: r.llave, vence: r.vence }; return r.llave;
+  });
+}
+function avisoBot(texto) {
+  Array.prototype.forEach.call(document.querySelectorAll(".aviso-bot"), function (el) { el.textContent = texto; el.classList.toggle("oculto", !texto); });
+}
+function bot(ruta, cuerpo, reintento) {
+  if (DEMO) return Promise.reject(new Error("En la vista previa la app no se conecta con el bot: no se registra nada."));
+  return obtenerLlave(!!reintento).then(function (llave) {
+    var c = {}; Object.keys(cuerpo || {}).forEach(function (k) { c[k] = cuerpo[k]; }); c.llave = llave;
+    var lento = setTimeout(function () { avisoBot("⏳ El bot estaba dormido: despertándolo (puede tardar hasta un minuto)…"); }, 5000);
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var corte = setTimeout(function () { if (ctrl) ctrl.abort(); }, 100000);
+    var fin = function () { clearTimeout(lento); clearTimeout(corte); avisoBot(""); };
+    return fetch(URL_BOT + "/api/" + ruta, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(c), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        fin();
+        if (r && !r.ok && (r.error === "llave_vencida" || r.error === "llave_invalida") && !reintento) { llaveBot = null; return bot(ruta, cuerpo, true); }
+        return r;
+      }, function () {
+        fin();
+        throw new Error("No hubo respuesta del bot. Revisá tu internet y tocá «Reintentar»" +
+          (/registrar|marcar/.test(ruta) ? " (si ya se había guardado, no se duplica)" : "") + ". Mientras tanto, Telegram sigue funcionando.");
+      });
+  });
+}
+function cargarOpciones(forzar) {
+  if (vender.cargandoOpc || (vender.opciones && !forzar)) return;
+  vender.cargandoOpc = true; vender.errorOpc = "";
+  bot("venta/opciones", {}).then(function (r) {
+    vender.cargandoOpc = false;
+    if (r.ok) vender.opciones = r; else vender.errorOpc = r.mensaje || r.error;
+    pintarVender();
+  }, function (e) { vender.cargandoOpc = false; vender.errorOpc = e.message; pintarVender(); });
+}
+function pintarVender() { if (D && estado.vista === "vender") { document.getElementById("contenido").innerHTML = vistaVender(); } }
+
+// ----- Preguntas (las de «falta_dato» del bot y las de la app usan la misma tarjeta) -----
+function preguntaDe(r) {
+  var q = { campo: r.campo || "", pregunta: r.pregunta || r.mensaje || "", tipo: r.tipo || (r.opciones ? "botones" : "texto"),
+            opciones: r.opciones || null, libro: r.libro || null, sugerencia: r.sugerencia, notas: r.notas || [], precio_lista: r.precio_lista, nota: r.nota || "" };
+  if (r.error === "elegir_ejemplar") { q.ejemplar = true; q.tipo = "botones"; }
+  return q;
+}
+function etiquetaOpcion(o, q) {
+  if (o === true) return "Sí";
+  if (o === false) return "No";
+  if (o && typeof o === "object") {
+    if (q.ejemplar) return (o.ubicacion || "Sin ubicación") + " · " + o.disponible + " disp. · " + L(o.precio) + (o.codigo ? " · " + o.codigo : "");
+    return o.nombre || o.codigo || JSON.stringify(o);
+  }
+  if (o === "lyv") return "Cuenta de Letras & Vinos";
+  if (q.campo === "metodo" || q.campo === "metodo_pago") { if (o === "Pendiente") return "⏳ Paga al recibir (Pendiente)"; }
+  return String(o);
+}
+function esFecha(q) { return q.campo === "fecha_venta" || q.campo === "fecha_solicitud" || q.campo === "fecha_pago"; }
+function tarjetaPregunta(q, donde, error, titulo) {
+  var h = '<div class="pregunta">';
+  if (titulo) h += '<div class="pregunta-de">' + esc(titulo) + '</div>';
+  if (error) h += '<div class="error-bot">' + esc(error) + '</div>';
+  h += '<p class="pregunta-texto">' + esc(q.pregunta) + '</p>';
+  if (q.precio_lista) h += '<p class="nota">Precio de lista: ' + L(q.precio_lista) + '</p>';
+  (q.notas || []).forEach(function (n) { h += '<p class="nota">' + esc(n) + '</p>'; });
+  if (q.nota) h += '<p class="nota">' + esc(q.nota) + '</p>';
+  if (q.opciones && q.opciones.length) {
+    h += '<div class="opciones-bot' + (q.opciones.length > 6 ? ' muchas' : '') + '">';
+    q.opciones.forEach(function (o, i) { h += '<button type="button" class="opcion" data-q="' + donde + '" data-resp="' + i + '">' + esc(etiquetaOpcion(o, q)) + '</button>'; });
+    h += '</div>';
+  } else {
+    if (q.sugerencia) h += '<p><button type="button" class="btn claro chico" data-q="' + donde + '" data-sug="1">📌 Usar: ' + esc(q.sugerencia) + '</button></p>';
+    if (esFecha(q)) {
+      h += '<div class="opciones-bot"><button type="button" class="opcion" data-q="' + donde + '" data-texto="hoy">Hoy</button><button type="button" class="opcion" data-q="' + donde + '" data-texto="ayer">Ayer</button>' +
+        (q.campo === "fecha_solicitud" ? '<button type="button" class="opcion" data-q="' + donde + '" data-texto="No aplica">No aplica</button>' : '') + '</div>' +
+        '<form class="responder" data-q="' + donde + '"><input type="date" name="v" aria-label="Otra fecha"><button class="btn" type="submit">Usar esta fecha</button></form>';
+    } else {
+      var tipo = /celular/.test(q.campo) ? 'tel" inputmode="tel' : q.tipo === "numero_decimal" || q.tipo === "numero_entero" ? 'number" step="0.01" min="0" inputmode="decimal' : 'text';
+      h += '<form class="responder" data-q="' + donde + '"><input type="' + tipo + '" name="v" autocomplete="off" aria-label="Respuesta" required><button class="btn" type="submit">Siguiente</button></form>';
+    }
+  }
+  return h + '</div>';
+}
+function leerRespuesta(e, q) {   // devuelve el valor tocado o escrito, o undefined
+  var b = e.target.closest("[data-resp]");
+  if (b) return q.opciones[+b.dataset.resp];
+  var t = e.target.closest("[data-texto]"); if (t) return t.dataset.texto;
+  if (e.target.closest("[data-sug]")) return q.sugerencia;
+  return undefined;
+}
+function valorDeFormulario(form, q) {
+  var v = form.elements.v.value.trim(); if (!v) return undefined;
+  if (form.elements.v.type === "date") { var p = v.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  return v;
+}
+function ponerEn(obj, campo, valor) {
+  var partes = campo.split("."), o = obj;
+  for (var i = 0; i < partes.length - 1; i++) { if (!o[partes[i]] || typeof o[partes[i]] !== "object") o[partes[i]] = {}; o = o[partes[i]]; }
+  o[partes[partes.length - 1]] = valor;
+}
+
+// ----- Venta de libros o de productos literarios -----
+function rutaVenta(paso) { return (venta.tipo === "productos" ? "venta/productos/" : "venta/libros/") + paso; }
+function cuerpoVenta() {
+  var c = { datos: venta.datos };
+  if (venta.tipo === "libros") {
+    c.libros = venta.libros.map(function (l) { var x = {}; Object.keys(l).forEach(function (k) { if (k.charAt(0) !== "_") x[k] = l[k]; }); return x; });
+    if (venta.por_volumen) c.por_volumen = true;
+  }
+  if (venta.productos.length) c.productos = venta.productos.map(function (p) { var x = { codigo: p.codigo, cantidad: p.cantidad }; if (p.descuento && p.descuento.tipo !== "No Aplica") x.descuento = p.descuento; return x; });
+  if (venta.cuenta) c.cuenta = venta.cuenta;
+  return c;
+}
+function avanzarVenta() {
+  venta.ocupado = true; venta.registrando = false; pintarVender();
+  bot(rutaVenta("preparar"), cuerpoVenta()).then(function (r) { venta.ocupado = false; respuestaVenta(r, false); },
+    function (e) { venta.ocupado = false; venta.error = e.message; pintarVender(); });
+}
+function registrarVenta() {
+  if (!venta.idem) venta.idem = nuevoIdem();
+  venta.ocupado = true; venta.registrando = true; venta.error = ""; guardarVenta(); pintarVender();
+  var c = cuerpoVenta(); c.idem = venta.idem;
+  bot(rutaVenta("registrar"), c).then(function (r) { venta.ocupado = false; respuestaVenta(r, true); },
+    function (e) { venta.ocupado = false; venta.error = e.message; pintarVender(); });
+}
+function respuestaVenta(r, registrando) {
+  venta.error = "";
+  if (r.ok) {
+    if (registrando) {
+      vender.ultimo = { r: r, tipo: venta.tipo };
+      var tipo = venta.tipo; venta = ventaNueva(tipo); olvidar("venta_borrador");
+      vender.pedidos = null; vender.cobros = null;
+    } else {
+      venta.paso = "resumen"; venta.resumen = r; venta.pregunta = null;
+      if (!venta.idem) venta.idem = nuevoIdem();
+    }
+  } else if (r.error === "falta_dato" || r.error === "elegir_ejemplar") {
+    venta.paso = "datos"; venta.pregunta = preguntaDe(r); venta.pregunta.error = venta.errorPendiente || ""; venta.errorPendiente = "";
+  } else if ((r.error === "dato_invalido" || r.error === "opcion_invalida") && r.campo && venta.historial.length && !venta.errorPendiente) {
+    // La última respuesta no le sirvió al bot: se quita y se vuelve a preguntar con el motivo.
+    venta.errorPendiente = r.mensaje; deshacerVenta(); avanzarVenta(); return;
+  } else {
+    venta.errorPendiente = "";
+    venta.error = r.mensaje || r.error;
+    if (registrando && venta.paso !== "resumen") venta.paso = "resumen";
+  }
+  guardarVenta(); pintarVender();
+}
+function deshacerVenta() {
+  var s = JSON.parse(venta.historial.pop());
+  venta.datos = s.datos; venta.libros = s.libros; venta.cuenta = s.cuenta; venta.idem = "";
+}
+function responderVenta(valor) {
+  var q = venta.pregunta; if (!q || valor === undefined) return;
+  venta.historial.push(JSON.stringify({ datos: venta.datos, libros: venta.libros, cuenta: venta.cuenta }));
+  if (q.campo === "cuenta") venta.cuenta = valor;
+  else if (q.ejemplar) { var it = venta.libros[q.libro - 1]; it.codigo = valor.codigo; it.ubicacion = valor.ubicacion; delete it.titulo; }
+  else if (q.libro) venta.libros[q.libro - 1][q.campo] = valor;
+  else ponerEn(venta.datos, q.campo, valor);
+  venta.pregunta = null; venta.idem = "";
+  if (venta.registrando) registrarVenta(); else avanzarVenta();
+}
+function pasoAnterior() {
+  venta.error = "";
+  if (!venta.historial.length) { venta.paso = "elegir"; venta.pregunta = null; guardarVenta(); pintarVender(); return; }
+  deshacerVenta(); avanzarVenta();
+}
+
+// ----- Pantalla Vender -----
+var SUB_VENDER = [["libros", "📚 Libros"], ["productos", "🎀 Productos Literarios"], ["pedidos", "🛒 Pedidos Web"], ["cobros", "💰 Cobros"]];
+function vistaVender() {
+  var h = '<h2>Vender</h2><p class="intro">Lo que se registra aquí lo guarda el bot con las mismas reglas de Telegram (precios, descuentos, sellos, inventario y avisos). Telegram sigue funcionando igual.</p>' +
+    '<div class="subnav">' + SUB_VENDER.map(function (s) { return '<button type="button" data-vender-sub="' + s[0] + '" aria-pressed="' + (vender.sub === s[0]) + '">' + s[1] + '</button>'; }).join("") + '</div>' +
+    '<div class="aviso-bot oculto"></div>';
+  if (DEMO) h += '<div class="que-hacer">Esta es la vista previa: podés ver las pantallas, pero no se conecta con el bot ni registra nada.</div>';
+  if (vender.sub === "pedidos") return h + vistaPedidosBot();
+  if (vender.sub === "cobros") return h + vistaCobrosBot();
+  return h + vistaVenta();
+}
+function vistaVenta() {
+  var tipo = vender.sub, h = "";
+  if (vender.ultimo && vender.ultimo.tipo === tipo) {
+    var r = vender.ultimo.r;
+    h += '<div class="tarjeta listo"><h3>✅ Registrado</h3><div class="texto-bot">' + esc(r.texto) + '</div>' +
+      (r.avisos && r.avisos.length ? '<ul class="avisos">' + r.avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join("") + '</ul>' : '') +
+      '<p class="nota">El CRM se pone al día solo en unos minutos; si querés verlo ya, tocá Actualizar.</p>' +
+      '<div class="botones-fila"><button class="btn" type="button" data-venta="otra">Registrar otra</button><button class="btn claro" type="button" data-venta="actualizar">Actualizar el CRM</button></div></div>';
+    return h;
+  }
+  if (venta.tipo !== tipo) {
+    var hay = venta.libros.length || venta.productos.length;
+    if (hay) return '<div class="tarjeta"><p>Tenés una venta de ' + (venta.tipo === "libros" ? "libros" : "productos literarios") + ' a medias.</p><div class="botones-fila">' +
+      '<button class="btn" type="button" data-vender-sub="' + venta.tipo + '">Seguir con esa venta</button><button class="btn claro" type="button" data-venta="descartar" data-tipo="' + tipo + '">Descartarla y empezar esta</button></div></div>';
+    var datosAntes = venta.paso === "elegir" ? venta.datos : {};
+    venta = ventaNueva(tipo); venta.datos = datosAntes;     // el cliente escogido se queda
+  }
+  if (venta.paso === "elegir") return h + vistaElegir();
+  var titulo = venta.tipo === "libros" ? "Venta de libros" : "Venta de productos literarios";
+  h += '<div class="tarjeta venta"><div class="venta-cab"><b>' + titulo + '</b><span>' + resumenCarrito() + '</span></div>';
+  if (venta.error) h += '<div class="error-bot">' + esc(venta.error) + '</div>';
+  if (venta.ocupado) h += '<div class="cargando chico">' + (venta.registrando ? "Guardando en el Sheet…" : "Preguntándole al bot…") + '</div>';
+  else if (venta.paso === "resumen" && venta.resumen) h += vistaResumenVenta(venta.resumen);
+  else if (venta.pregunta) {
+    var q = venta.pregunta, de = q.libro && venta.libros[q.libro - 1] ? "Libro " + q.libro + ": " + titulo_(venta.libros[q.libro - 1]) : (q.campo === "cuenta" ? "Para guardar la venta" : "");
+    h += tarjetaPregunta(q, "venta", q.error, de);
+  } else if (venta.paso === "datos") h += '<p>Seguí con los datos de la venta.</p><button class="btn" type="button" data-venta="seguir">Continuar</button>';
+  h += '<div class="botones-fila pie-venta">' + (venta.ocupado ? '' : '<button class="btn claro chico" type="button" data-venta="atras">‹ Paso anterior</button>') +
+    (venta.error && !venta.ocupado ? '<button class="btn claro chico" type="button" data-venta="' + (venta.registrando ? 'guardar' : 'seguir') + '">Reintentar</button>' : '') +
+    '<button class="btn claro chico" type="button" data-venta="carrito">Cambiar lo que lleva</button><button class="btn claro chico" type="button" data-venta="cancelar">Cancelar la venta</button></div></div>';
+  return h;
+}
+function titulo_(l) { return l._t || l.titulo || l.codigo || ""; }
+function resumenCarrito() {
+  var p = [];
+  if (venta.libros.length) p.push(venta.libros.length + (venta.libros.length === 1 ? " libro" : " libros"));
+  if (venta.productos.length) p.push(venta.productos.reduce(function (s, x) { return s + x.cantidad; }, 0) + " producto(s)");
+  if (venta.datos.cliente) p.push(esc(venta.datos.cliente));
+  return p.join(" · ");
+}
+function vistaResumenVenta(r) {
+  var h = '<div class="texto-bot">' + esc(r.texto) + '</div>';
+  if (r.avisos && r.avisos.length) h += '<ul class="avisos">' + r.avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join("") + '</ul>';
+  if (r.cliente_conocido && r.cliente_conocido.tarjeta && r.cliente_conocido.tarjeta.premios_pendientes && r.cliente_conocido.tarjeta.premios_pendientes.length)
+    h += '<p class="nota">🎁 Premios pendientes del cliente: ' + esc(r.cliente_conocido.tarjeta.premios_pendientes.join(", ")) + '</p>';
+  h += '<div class="total-venta">Total a cobrar: <b>' + L(r.total) + '</b></div>';
+  h += '<div class="botones-fila"><button class="btn" type="button" data-venta="guardar">💾 Guardar la venta</button></div>';
+  return h;
+}
+function fotoProducto(codigo) {
+  var i = ((D.catalogo || {}).insumos || []).filter(function (x) { return x.c && x.c.toUpperCase() === String(codigo).toUpperCase(); })[0];
+  return i ? i.f : "";
+}
+function miniatura(f, alt) { var u = fotoCat(f); return '<span class="mini">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>'; }
+function vistaElegir() {
+  var libros = venta.tipo === "libros", o = vender.opciones, h = '<div class="tarjeta venta">';
+  h += '<div class="venta-cab"><b>' + (libros ? "Venta de libros" : "Venta de productos literarios") + '</b><span>' + resumenCarrito() + '</span></div>';
+  if (venta.datos.cliente || venta.datos.celular) h += '<p class="chip fuerte">Cliente: ' + esc(venta.datos.cliente || "") + (venta.datos.celular ? " · " + esc(venta.datos.celular) : "") + ' <button type="button" class="enlace" data-venta="sin-cliente">quitar</button></p>';
+  if (libros) {
+    h += '<h3>Libros</h3>';
+    if (!venta.libros.length) h += '<p class="nota">Buscá el libro por título, autor o código y tocá «Agregar». Si es una caja con tomos, agregá la caja.</p>';
+    venta.libros.forEach(function (l, i) {
+      h += '<div class="fila-venta">' + miniatura(l._f, "") + '<span class="nombre"><b>' + esc(titulo_(l)) + '</b>' + (l.cita ? '<small>Cita a ciegas</small>' : l._a ? '<small>' + esc(l._a) + '</small>' : '') +
+        (l.ubicacion ? '<small>Sale de: ' + esc(l.ubicacion) + '</small>' : '') + '</span><button type="button" class="btn claro chico" data-quitar-libro="' + i + '" aria-label="Quitar">✕</button></div>';
+    });
+    h += '<input type="search" id="venBuscar" placeholder="Buscar libro por título, autor o código" aria-label="Buscar libro" value="' + esc(venta.buscar) + '">' +
+      '<div id="venResultados">' + resultadosLibros() + '</div>';
+    if (o && venta.libros.length >= (o.minimo_por_volumen || 99)) h += '<label class="cat-check" style="margin-top:10px"><input type="checkbox" id="venVolumen"' + (venta.por_volumen ? ' checked' : '') + '> Compra por volumen (descuento Por volumen)</label>';
+  }
+  h += '<h3 style="margin-top:16px">' + (libros ? "Productos Literarios en la Misma Compra (opcional)" : "Productos Literarios") + '</h3>';
+  if (!o) h += vender.errorOpc ? '<div class="error-bot">' + esc(vender.errorOpc) + ' <button type="button" class="enlace" data-venta="opciones">Reintentar</button></div>' : '<p class="nota">' + (DEMO ? "En la vista previa no se cargan los productos del bot." : "Cargando la lista de productos del bot…") + '</p>';
+  else {
+    venta.productos.forEach(function (p, i) {
+      var info = o.productos.filter(function (x) { return x.codigo === p.codigo; })[0] || { nombre: p.codigo, precio: 0, disponible: 0 };
+      h += '<div class="fila-venta">' + miniatura(fotoProducto(p.codigo), "") + '<span class="nombre"><b>' + esc(info.nombre) + '</b><small>' + L(info.precio) + ' c/u · ' + info.disponible + ' disp.</small>' + editorDescuento(p, i, o) + '</span>' +
+        '<span class="cantidad"><button type="button" class="btn claro chico" data-cant="' + i + '" data-d="-1" aria-label="Uno menos">−</button><b class="num">' + p.cantidad + '</b><button type="button" class="btn claro chico" data-cant="' + i + '" data-d="1" aria-label="Uno más">+</button></span></div>';
+    });
+    h += '<input type="search" id="venBuscarProd" placeholder="Buscar producto literario" aria-label="Buscar producto" value="' + esc(venta.buscarProd || "") + '">' +
+      '<div id="venResultadosProd">' + resultadosProductos() + '</div>';
+  }
+  var listo = libros ? venta.libros.length > 0 : venta.productos.length > 0;
+  h += '<div class="botones-fila pie-venta"><button class="btn" type="button" data-venta="continuar"' + (listo ? '' : ' disabled') + '>Continuar con los datos de la venta</button>' +
+    ((venta.libros.length || venta.productos.length) ? '<button class="btn claro chico" type="button" data-venta="cancelar">Vaciar</button>' : '') + '</div></div>';
+  return h;
+}
+function resultadosLibros() {
+  var q = plano((venta.buscar || "").trim()); if (q.length < 2) return "";
+  var lista = ((D.catalogo || {}).libros || []).filter(function (l) { return l.d > 0 && plano(l.t + " " + l.a + " " + l.cod.join(" ")).indexOf(q) !== -1; }).slice(0, 15);
+  if (!lista.length) return '<p class="nota">No hay libros con existencias que coincidan.</p>';
+  return '<div class="resultados">' + lista.map(function (l) {
+    var i = D.catalogo.libros.indexOf(l), ya = venta.libros.filter(function (x) { return x._k === i; }).length;
+    return '<div class="fila-venta">' + miniatura(l.f, "") + '<span class="nombre"><b>' + esc(l.t) + '</b><small>' + esc(l.a || "") + (l.ci ? " · Cita a ciegas" : "") + '</small><small>' + (l.p ? L(l.p) : "Sin precio") + ' · ' + l.d + ' disp.' + (ya ? ' · ya llevás ' + ya : '') + '</small></span>' +
+      '<button type="button" class="btn chico" data-agregar-libro="' + i + '"' + (ya >= l.d ? ' disabled' : '') + '>Agregar</button></div>';
+  }).join("") + '</div>';
+}
+function resultadosProductos() {
+  var o = vender.opciones; if (!o) return "";
+  var q = plano((venta.buscarProd || "").trim());
+  var lista = o.productos.filter(function (p) { return p.disponible > 0 && (!q || plano(p.nombre + " " + p.codigo).indexOf(q) !== -1); });
+  if (!q && lista.length > 8) return '<p class="nota">' + lista.length + ' productos con existencias: escribí para buscar.</p>';
+  if (!lista.length) return '<p class="nota">No hay productos con existencias que coincidan.</p>';
+  return '<div class="resultados">' + lista.slice(0, 15).map(function (p) {
+    return '<div class="fila-venta">' + miniatura(fotoProducto(p.codigo), "") + '<span class="nombre"><b>' + esc(p.nombre) + '</b><small>' + L(p.precio) + ' · ' + p.disponible + ' disp.</small></span>' +
+      '<button type="button" class="btn chico" data-agregar-prod="' + esc(p.codigo) + '">Agregar</button></div>';
+  }).join("") + '</div>';
+}
+function editorDescuento(p, i, o) {
+  var d = p.descuento || { tipo: "No Aplica" }, ops = o.descuentos_producto || [], sel = ops.filter(function (x) { return x.tipo === d.tipo; })[0] || {};
+  var h = '<span class="descuento-prod"><select data-desc-tipo="' + i + '" aria-label="Descuento">' + ops.map(function (x) {
+    return '<option value="' + esc(x.tipo) + '"' + (x.tipo === d.tipo ? ' selected' : '') + '>' + esc(x.tipo === "No Aplica" ? "Sin descuento" : x.tipo + (x.pct ? " (" + x.pct + "%)" : "")) + '</option>';
+  }).join("") + '</select>';
+  if (sel.pct_opciones) h += '<select data-desc-pct="' + i + '" aria-label="Porcentaje">' + sel.pct_opciones.map(function (v) { return '<option value="' + v + '"' + (+d.pct === +v ? ' selected' : '') + '>' + v + '%</option>'; }).join("") + '</select>';
+  if (sel.pct_o_monto) h += '<input type="number" min="0" step="0.01" inputmode="decimal" data-desc-valor="' + i + '" value="' + esc(d.pct || d.monto || "") + '" aria-label="Valor del descuento" placeholder="Valor">' +
+    '<select data-desc-modo="' + i + '" aria-label="Porcentaje o monto"><option value="pct"' + (d.monto ? '' : ' selected') + '>%</option><option value="monto"' + (d.monto ? ' selected' : '') + '>L. por producto</option></select>';
+  return h + '</span>';
+}
+
+// ----- Pedidos web y cobros (cada registro se confirma en una hoja aparte) -----
+function cargarLista(cual) {
+  vender.cargando = cual; vender.errorLista = ""; pintarVender();
+  bot(cual === "pedidos" ? "pedidos-web/lista" : "cobros/lista", cual === "cobros" && vender.buscarCobro ? { buscar: vender.buscarCobro } : {}).then(function (r) {
+    vender.cargando = "";
+    if (r.ok) vender[cual] = r; else vender.errorLista = r.mensaje || r.error;
+    pintarVender();
+  }, function (e) { vender.cargando = ""; vender.errorLista = e.message; pintarVender(); });
+}
+function cabeceraLista(cual) {
+  var h = '';
+  if (vender.errorLista) h += '<div class="error-bot">' + esc(vender.errorLista) + '</div>';
+  if (vender.cargando === cual) h += '<div class="cargando chico">Leyendo en el bot…</div>';
+  return h;
+}
+function vistaPedidosBot() {
+  var r = vender.pedidos;
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) { setTimeout(function () { cargarLista("pedidos"); }, 0); }
+  var h = '<div class="herramientas"><span class="cuenta">Pedidos del catálogo sin registrar (últimos 10 días)</span><button class="btn claro chico" type="button" data-recargar="pedidos">Volver a leer</button></div>' + cabeceraLista("pedidos");
+  if (!r) return h;
+  if (!r.pedidos.length) return h + '<div class="vacio">No hay pedidos web pendientes de registrar.</div>';
+  h += '<div class="filas">';
+  r.pedidos.forEach(function (p, i) {
+    var e = p.entrega || {}, ent = e.tipo === "recoge" ? "📍 Recoge en " + (e.lugar || "tienda") : e.tipo === "envio" ? "🚚 Envío" + (e.ciudad ? " a " + e.ciudad : "") + (e.envio_catalogo ? " (" + L(e.envio_catalogo) + ")" : "") : e.tipo === "coordinar" ? "🤝 Coordinar la entrega" : "Entrega sin definir";
+    h += '<div class="clienta"><div class="quien"><b>' + esc(p.cliente) + '</b><span class="num">' + esc(p.celular) + ' · ' + esc(p.id) + ' · ' + esc(p.fecha) + '</span></div>' +
+      '<div class="dato">' + p.items.map(function (x) { return esc(x.nombre) + (x.cantidad > 1 ? " ×" + x.cantidad : ""); }).join(", ") + '<br><strong>' + L(p.total) + '</strong>' + (p.cajas ? ' · ' + p.cajas + ' caja(s)' : '') +
+      '<br><small>' + esc(ent) + (p.paga_al_recibir ? ' · 💵 Paga al recibir' : '') + (p.pagado_todopago ? ' · ✅ TodoPago: ' + L(p.pagado_todopago) : '') + '</small>' +
+      '<br><small>' + (p.vendedora ? (p.mio ? 'Lo atendés vos' : 'Lo atiende ' + esc(p.vendedora.split(" ")[0])) : 'Sin socia: si lo registrás queda a tu nombre') + '</small>' +
+      (p.problemas && p.problemas.length ? '<div class="error-bot">Hay que registrarlo a mano en Telegram: ' + esc(p.problemas.join(" · ")) + '</div>' : '') + '</div>' +
+      '<div class="botones">' + (p.problemas && p.problemas.length ? '' : '<button class="btn chico" type="button" data-pedido="' + i + '">Registrar</button>') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function vistaCobrosBot() {
+  var r = vender.cobros;
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) { setTimeout(function () { cargarLista("cobros"); }, 0); }
+  var h = '<form class="herramientas" id="formCobros"><input type="search" name="b" placeholder="Buscar cliente o celular" aria-label="Buscar cobro" value="' + esc(vender.buscarCobro) + '" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--linea);border-radius:9px">' +
+    '<button class="btn claro chico" type="submit">Buscar</button></form>' + cabeceraLista("cobros");
+  if (!r) return h;
+  if (!r.compras.length) return h + '<div class="vacio">No hay compras con el pago pendiente' + (vender.buscarCobro ? ' con esa búsqueda' : '') + '.</div>';
+  h += '<p class="nota" style="margin-bottom:8px">Primero las tuyas. Son las mismas de 💰 Actualizar pagos del bot.</p><div class="filas">';
+  r.compras.forEach(function (c, i) {
+    h += '<div class="clienta"><div class="quien"><b>' + esc(c.cliente) + '</b><span class="num">' + esc(c.celular || "") + ' · ' + esc(c.fecha) + '</span></div>' +
+      '<div class="dato"><strong>' + L(c.total + (c.envio || 0)) + '</strong>' + (c.envio ? ' (envío ' + L(c.envio) + ')' : '') + ' · ' + esc(c.estado_cliente || "") + (c.metodo ? ' · ' + esc(c.metodo) : '') +
+      '<br><small>' + esc((c.productos || []).join(", ")) + '</small><br><small>' + (c.mia ? '<b>Tuya</b>' : 'De ' + esc((c.vendedor || "").split(" ")[0])) + (c.paga_al_recibir ? ' · ⏳ Paga al recibir' : '') + (c.domicilio_pendiente ? ' · 🚚 Domicilio sin pagar al proveedor' : '') + '</small></div>' +
+      '<div class="botones">' + (c.pago_pendiente ? '<button class="btn chico" type="button" data-cobro="' + i + '" data-accion="pagado">💰 Ya pagó</button><button class="btn claro chico" type="button" data-cobro="' + i + '" data-accion="metodo">💳 Método</button>' : '') +
+      (c.domicilio_pendiente ? '<button class="btn claro chico" type="button" data-cobro="' + i + '" data-accion="domicilio">🚚 Domicilio pagado</button>' : '') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function abrirOp(o) { op = o; op.idem = nuevoIdem(); op.historial = []; op.enviado = false; op.error = ""; op.resultado = null; siguienteOp(); }
+function siguienteOp() {
+  op.pregunta = null;
+  for (var i = 0; i < op.pre.length; i++) { var q = op.pre[i]; if (op.cuerpo[q.campo] === undefined && (!q.si || q.si(op.cuerpo))) { op.pregunta = q; break; } }
+  pintarOp();
+}
+function pintarOp() {
+  if (!op) return;
+  var h = '<button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button><h2>' + esc(op.titulo) + '</h2><div class="aviso-bot oculto"></div>' + op.describir(op.cuerpo);
+  if (op.resultado) {
+    h += '<section class="listo"><h3>✅ Listo</h3><div class="texto-bot">' + esc(op.resultado.texto || "Registrado.") + '</div></section><p style="margin-top:14px"><button class="btn" type="button" id="cerrarFicha">Cerrar</button></p>';
+  } else if (op.ocupado) h += '<div class="cargando chico">Guardando en el Sheet…</div>';
+  else {
+    if (op.pregunta) h += '<section>' + tarjetaPregunta(op.pregunta, "op", op.error) + '</section>';
+    else {
+      if (op.error) h += '<div class="error-bot">' + esc(op.error) + '</div>';
+      h += '<p style="margin-top:14px"><button class="btn" type="button" data-op="confirmar">' + (op.enviado ? "Reintentar" : esc(op.boton)) + '</button></p>';
+    }
+    if (op.historial.length && !op.enviado) h += '<p><button class="btn claro chico" type="button" data-op="atras">‹ Paso anterior</button></p>';
+  }
+  var f = document.getElementById("ficha");
+  f.innerHTML = h; f.setAttribute("aria-label", op.titulo);
+  document.getElementById("velo").classList.remove("oculto");
+}
+function responderOp(valor) {
+  var q = op.pregunta; if (!q || valor === undefined) return;
+  op.historial.push(JSON.stringify(op.cuerpo));
+  ponerEn(op.cuerpo, q.campo, valor); op.error = "";
+  if (op.enviado) enviarOp(); else siguienteOp();
+}
+function enviarOp() {
+  op.enviado = true; op.ocupado = true; op.error = ""; pintarOp();
+  var c = JSON.parse(JSON.stringify(op.cuerpo)); c.idem = op.idem;
+  var esta = op;
+  bot(op.ruta, c).then(function (r) {
+    if (op !== esta) return;
+    op.ocupado = false;
+    if (r.ok) { op.resultado = r; vender[op.lista] = null; if (estado.vista === "vender") cargarLista(op.lista); }
+    else if (r.error === "falta_dato" || ((r.error === "opcion_invalida" || r.error === "dato_invalido") && r.campo)) {
+      if (r.error !== "falta_dato") { op.error = r.mensaje; var partes = r.campo.split("."), o = op.cuerpo; while (partes.length > 1 && o) o = o[partes.shift()]; if (o) delete o[partes[0]]; }
+      op.pregunta = preguntaDe(r);
+      if (!op.pregunta.opciones && r.error !== "falta_dato") op.pregunta.pregunta = "Escribilo otra vez:";
+    } else op.error = r.mensaje || r.error;
+    pintarOp();
+  }, function (e) { if (op !== esta) return; op.ocupado = false; op.error = e.message; pintarOp(); });
+}
+function opPedido(p) {
+  var r = vender.pedidos;
+  abrirOp({ titulo: "Registrar el Pedido " + p.id, ruta: "pedidos-web/registrar", lista: "pedidos", boton: "Registrar el pedido",
+    cuerpo: { id: p.id },
+    pre: [{ campo: "metodo", pregunta: "¿Cómo pagó?", tipo: "botones", opciones: r.metodos_pago }],
+    describir: function (c) {
+      return '<div class="sub">' + esc(p.cliente) + ' · ' + esc(p.celular) + '</div><section><ul class="lista-simple">' + p.items.map(function (x) { return '<li>' + esc(x.nombre) + (x.cantidad > 1 ? " ×" + x.cantidad : "") + ' — ' + L(x.precio) + '</li>'; }).join("") + '</ul>' +
+        '<p><b>Total: ' + L(p.total) + '</b>' + (p.paga_al_recibir ? ' · el cliente escogió pagar al recibir' : '') + '</p>' +
+        (c.metodo ? '<p>Pago: <b>' + esc(c.metodo === r.paga_al_recibir ? "⏳ Paga al recibir (Pendiente)" : c.metodo) + '</b></p>' : '') +
+        (c.entrega && c.entrega.ciudad ? '<p>Envío a: ' + esc(c.entrega.ciudad) + '</p>' : '') + (c.envio !== undefined ? '<p>Envío cobrado: ' + L(c.envio) + '</p>' : '') + '</section>';
+    } });
+}
+function opCobro(c, accion) {
+  var r = vender.cobros, tercero = function (x) { return r.metodos_con_cuenta.indexOf(x.metodo) !== -1; };
+  var pre = [];
+  if (accion !== "domicilio") pre.push({ campo: "metodo", pregunta: accion === "pagado" ? "¿Con qué método pagó?" : "¿Cuál es el método correcto?", tipo: "botones", opciones: r.metodos_pago });
+  if (accion === "pagado") pre.push({ campo: "fecha_pago", pregunta: "¿Cuándo pagó?", tipo: "texto" });
+  if (accion !== "domicilio") pre.push({ campo: "cuenta", pregunta: "¿En qué cuenta cayó el dinero?", tipo: "botones", opciones: r.cuentas, si: tercero });
+  abrirOp({ titulo: accion === "pagado" ? "Marcar Pagado" : accion === "metodo" ? "Cambiar el Método de Pago" : "Domicilio Pagado al Proveedor",
+    ruta: "cobros/marcar", lista: "cobros", boton: accion === "pagado" ? "Marcar pagado" : accion === "metodo" ? "Cambiar el método" : "Marcar el domicilio pagado",
+    cuerpo: { id: c.id, accion: accion }, pre: pre,
+    describir: function (x) {
+      return '<div class="sub">' + esc(c.cliente) + ' · compra del ' + esc(c.fecha) + '</div><section><p><b>' + L(c.total + (c.envio || 0)) + '</b> · ' + esc((c.productos || []).join(", ")) + '</p>' +
+        (x.metodo ? '<p>Método: <b>' + esc(x.metodo) + '</b></p>' : '') + (x.fecha_pago ? '<p>Pagó: <b>' + esc(x.fecha_pago) + '</b></p>' : '') +
+        (x.cuenta ? '<p>Cuenta: <b>' + esc(x.cuenta === "lyv" ? "Letras & Vinos" : x.cuenta) + '</b></p>' : '') + '</section>';
+    } });
+}
+
+// ----- Desde la ficha del cliente y desde el catálogo -----
+function venderACliente(numero) {
+  var c = porCel[numero]; if (!c) return;
+  if (venta.paso !== "elegir") venta = ventaNueva(venta.tipo);
+  venta.datos.cliente = c.n; venta.datos.celular = c.c.length === 16 ? c.c.substring(0, 8) : c.c;
+  vender.sub = venta.tipo; vender.ultimo = null; guardarVenta(); irA("vender");
+}
+function agregarLibroAVenta(i) {
+  var l = D.catalogo.libros[i]; if (!l) return false;
+  if (venta.tipo !== "libros") { if (venta.productos.length) return false; venta = ventaNueva("libros"); }
+  if (venta.paso !== "elegir") { venta.paso = "elegir"; venta.pregunta = null; venta.historial = []; }
+  var item = { _k: i, _t: l.t, _a: l.a, _f: l.f };
+  if (l.cod.length === 1) item.codigo = l.cod[0]; else item.titulo = l.t;
+  if (l.ci) item.cita = true;
+  venta.libros.push(item); venta.idem = ""; guardarVenta(); return true;
+}
+function agregarProductoAVenta(codigo) {
+  var ya = venta.productos.filter(function (p) { return p.codigo === codigo; })[0];
+  if (venta.paso !== "elegir") { venta.paso = "elegir"; venta.pregunta = null; venta.historial = []; }
+  if (ya) ya.cantidad++; else venta.productos.push({ codigo: codigo, cantidad: 1, descuento: { tipo: "No Aplica" } });
+  venta.idem = ""; guardarVenta();
+}
+
+// ----- Eventos -----
+document.addEventListener("click", function (e) {
+  var t = e.target, b;
+  if ((b = t.closest("[data-vender-sub]"))) { vender.sub = b.dataset.venderSub; vender.errorLista = ""; if (vender.ultimo && vender.ultimo.tipo !== vender.sub) vender.ultimo = null; pintarVender(); if ((vender.sub === "libros" || vender.sub === "productos") && !vender.opciones) cargarOpciones(); return; }
+  if ((b = t.closest("[data-q]")) && b.tagName !== "FORM") {
+    var donde = b.dataset.q, q = donde === "venta" ? venta.pregunta : op && op.pregunta; if (!q) return;
+    var v = leerRespuesta(e, q); if (v === undefined) return;
+    if (donde === "venta") responderVenta(v); else responderOp(v);
+    return;
+  }
+  if ((b = t.closest("[data-agregar-libro]"))) { agregarLibroAVenta(+b.dataset.agregarLibro); venta.buscar = ""; pintarVender(); var s = document.getElementById("venBuscar"); if (s) s.focus(); return; }
+  if ((b = t.closest("[data-quitar-libro]"))) { venta.libros.splice(+b.dataset.quitarLibro, 1); venta.idem = ""; guardarVenta(); pintarVender(); return; }
+  if ((b = t.closest("[data-agregar-prod]"))) { agregarProductoAVenta(b.dataset.agregarProd); venta.buscarProd = ""; pintarVender(); return; }
+  if ((b = t.closest("[data-cant]"))) {
+    var p = venta.productos[+b.dataset.cant]; p.cantidad += +b.dataset.d;
+    if (p.cantidad <= 0) venta.productos.splice(+b.dataset.cant, 1);
+    venta.idem = ""; guardarVenta(); pintarVender(); return;
+  }
+  if ((b = t.closest("[data-venta]"))) {
+    var a = b.dataset.venta;
+    if (a === "continuar") { venta.paso = "datos"; venta.historial = []; venta.error = ""; avanzarVenta(); }
+    else if (a === "seguir") { venta.error = ""; avanzarVenta(); }
+    else if (a === "guardar") registrarVenta();
+    else if (a === "atras") pasoAnterior();
+    else if (a === "carrito") { venta.paso = "elegir"; venta.pregunta = null; venta.historial = []; venta.error = ""; guardarVenta(); pintarVender(); if (!vender.opciones) cargarOpciones(); }
+    else if (a === "cancelar") { venta = ventaNueva(venta.tipo); olvidar("venta_borrador"); pintarVender(); }
+    else if (a === "descartar") { venta = ventaNueva(b.dataset.tipo); olvidar("venta_borrador"); pintarVender(); }
+    else if (a === "sin-cliente") { delete venta.datos.cliente; delete venta.datos.celular; guardarVenta(); pintarVender(); }
+    else if (a === "otra") { vender.ultimo = null; pintarVender(); }
+    else if (a === "actualizar") { vender.ultimo = null; entrar(true); }
+    else if (a === "opciones") cargarOpciones(true);
+    return;
+  }
+  if ((b = t.closest("[data-recargar]"))) { cargarLista(b.dataset.recargar); return; }
+  if ((b = t.closest("[data-pedido]"))) { opPedido(vender.pedidos.pedidos[+b.dataset.pedido]); return; }
+  if ((b = t.closest("[data-cobro]"))) { opCobro(vender.cobros.compras[+b.dataset.cobro], b.dataset.accion); return; }
+  if ((b = t.closest("[data-op]"))) {
+    if (b.dataset.op === "confirmar") enviarOp();
+    else if (b.dataset.op === "atras" && op.historial.length) { op.cuerpo = JSON.parse(op.historial.pop()); op.error = ""; siguienteOp(); }
+    return;
+  }
+  if ((b = t.closest("[data-vender-cliente]"))) { venderACliente(b.dataset.venderCliente); return; }
+  if ((b = t.closest("[data-vender-libro]"))) {
+    if (!agregarLibroAVenta(+b.dataset.venderLibro)) { alertaSuave("Terminá o vaciá primero la venta de productos literarios que está a medias."); return; }
+    vender.sub = "libros"; vender.ultimo = null; irA("vender"); return;
+  }
+  if ((b = t.closest("[data-vender-prod]"))) {
+    if (venta.tipo === "libros" && !venta.libros.length) venta = ventaNueva("productos");
+    agregarProductoAVenta(b.dataset.venderProd); vender.sub = venta.tipo; vender.ultimo = null; irA("vender"); if (!vender.opciones) cargarOpciones(); return;
+  }
+  if ((b = t.closest("[data-ir-vender]"))) { vender.sub = b.dataset.irVender; irA("vender"); return; }
+});
+function alertaSuave(texto) { var f = document.getElementById("ficha"); f.insertAdjacentHTML("afterbegin", '<div class="error-bot">' + esc(texto) + '</div>'); }
+document.addEventListener("submit", function (e) {
+  var f = e.target;
+  if (f.classList.contains("responder")) {
+    e.preventDefault();
+    var donde = f.dataset.q, q = donde === "venta" ? venta.pregunta : op && op.pregunta; if (!q) return;
+    var v = valorDeFormulario(f, q); if (v === undefined) return;
+    if (donde === "venta") responderVenta(v); else responderOp(v);
+  } else if (f.id === "formCobros") { e.preventDefault(); vender.buscarCobro = f.elements.b.value.trim(); cargarLista("cobros"); }
+});
+document.addEventListener("input", function (e) {
+  if (e.target.id === "venBuscar") { venta.buscar = e.target.value; document.getElementById("venResultados").innerHTML = resultadosLibros(); }
+  else if (e.target.id === "venBuscarProd") { venta.buscarProd = e.target.value; document.getElementById("venResultadosProd").innerHTML = resultadosProductos(); }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target, i, p;
+  if (t.id === "venVolumen") { venta.por_volumen = t.checked; venta.idem = ""; guardarVenta(); return; }
+  if (t.dataset.descTipo !== undefined) {
+    p = venta.productos[+t.dataset.descTipo]; var x = (vender.opciones.descuentos_producto || []).filter(function (y) { return y.tipo === t.value; })[0] || {};
+    p.descuento = { tipo: t.value }; if (x.pct) p.descuento.pct = x.pct; if (x.pct_opciones) p.descuento.pct = x.pct_opciones[0];
+    venta.idem = ""; guardarVenta(); pintarVender(); return;
+  }
+  if (t.dataset.descPct !== undefined) { venta.productos[+t.dataset.descPct].descuento.pct = +t.value; venta.idem = ""; guardarVenta(); return; }
+  if (t.dataset.descValor !== undefined || t.dataset.descModo !== undefined) {
+    i = +(t.dataset.descValor !== undefined ? t.dataset.descValor : t.dataset.descModo); p = venta.productos[i];
+    var fila = t.closest(".descuento-prod"), val = +fila.querySelector("[data-desc-valor]").value || 0, modo = fila.querySelector("[data-desc-modo]").value;
+    p.descuento = { tipo: p.descuento.tipo }; if (val > 0) p.descuento[modo] = val;
+    venta.idem = ""; guardarVenta();
+  }
+});
+
 // ---------- Más (celular): el resto de las secciones, actualizar, salir e instalar ----------
-var SECCIONES_MAS = [["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
+var SECCIONES_MAS = [["segmentos", "🎯", "Grupos (Segmentos)"], ["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
   ["estrategia", "🧭", "Estrategia"], ["calidad", "🧹", "Calidad de Datos"], ["accesos", "🔐", "Accesos"]];
 var avisoInstalar = null;
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); avisoInstalar = e; });
@@ -698,7 +1307,7 @@ function abrirMas() {
       : ios ? 'En Safari: tocá el botón Compartir (el cuadro con la flecha hacia arriba) y después «Agregar a inicio».'
       : 'En Chrome: tocá los tres puntos de arriba a la derecha y después «Instalar app» o «Agregar a la pantalla principal».') + '</div>';
   }
-  h += '<p class="version">' + esc(D && D.yo ? D.yo.n : "") + ' · ' + (D ? 'datos del ' + fecha(D.hoy) + ' · ' + esc(D.crm || "") : "") + '</p></div>';
+  h += '<p class="version">' + esc(D && D.yo ? D.yo.n : "") + ' · ' + (D ? 'datos del ' + fecha(D.hoy) + ' · ' : "") + 'app ' + VERSION_PANEL + '</p></div>';
   var f = document.getElementById("ficha");
   f.innerHTML = h; f.setAttribute("aria-label", "Más secciones");
   document.getElementById("velo").classList.remove("oculto"); f.scrollTop = 0;
@@ -902,7 +1511,7 @@ function abrirFicha(numero) {
   var h = '<button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button><h2>' + esc(c.n) + '</h2>' +
     '<div class="sub num">' + cel(c.c) + (c.m.ciu ? " · " + esc(c.m.ciu) : "") + '</div><div>' +
     c.seg.map(function (k) { return '<span class="chip' + (GRUPOS[0][1].indexOf(k) !== -1 ? " fuerte" : "") + '">' + SEG[k].t + '</span>'; }).join("") + '</div>' +
-    '<p style="margin:12px 0 0"><a class="btn chico" target="_blank" rel="noopener" href="' + enlaceWa(c, "") + '">Abrir WhatsApp</a></p>';
+    '<p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn chico" target="_blank" rel="noopener" href="' + enlaceWa(c, "") + '">Abrir WhatsApp</a><button class="btn claro chico" type="button" data-vender-cliente="' + c.c + '">🛒 Venderle</button></p>';
   h += seccionProximaAccion(c);
 
   h += '<section><h3>Su Historia en Números</h3><div class="rejilla">' +
@@ -1680,7 +2289,7 @@ function bloquePedidosWeb() {
   });
   if (!lista.length) return "";
   var h = '<div class="tarjeta" style="margin-bottom:16px;border-color:var(--oro)"><h3>Pedidos Web sin Cerrar (' + lista.length + ')</h3>' +
-    '<p class="nota" style="margin:0 0 8px">Pedidos del catálogo de los últimos 10 días que todavía no se registran como venta ni se cancelan. Los pagados van primero: solo falta registrarlos en el bot (🛒 Pedidos web). Los que no tienen socia los atiende quien tenga las redes esta semana.</p><div class="filas">';
+    '<p class="nota" style="margin:0 0 8px">Pedidos del catálogo de los últimos 10 días que todavía no se registran como venta ni se cancelan. Los pagados van primero: solo falta registrarlos (aquí en <button type="button" class="enlace" data-ir-vender="pedidos">🛒 Vender → Pedidos Web</button> o en el bot, 🛒 Pedidos web). Los que no tienen socia los atiende quien tenga las redes esta semana.</p><div class="filas">';
   lista.forEach(function (p) {
     var c = p.ficha ? porCel[p.ficha] : null;
     h += '<div class="clienta"><div class="quien"><b>' + esc(p.n) + '</b><span class="num">' + cel(p.c) + ' · ' + esc(p.id) + '</span></div>' +
