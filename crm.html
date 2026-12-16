@@ -260,6 +260,14 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
 .form-guia input,.form-guia select{padding:9px 10px;border:1px solid var(--linea);border-radius:8px;background:var(--crema);width:100%;min-width:0;font-size:15px;color:var(--tinta)}
 .form-guia .check{display:flex;gap:8px;align-items:center;color:var(--tinta);font-size:14px}
 .form-guia .check input{width:auto}
+.subir{display:block;position:relative}
+.subir input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.subir .btn{display:block;width:100%}
+.socia-cuentas h4,.numeros h4,.tarjeta h4{font:700 12px var(--texto);letter-spacing:.06em;text-transform:uppercase;color:var(--arena);margin:12px 0 4px}
+.numeros{margin-top:12px}
+.numeros h3 small{font-family:var(--texto);font-weight:400}
+.herramientas select{padding:8px 10px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco)}
+.reporte{margin-top:14px;border-top:1px solid var(--linea);padding-top:10px}
 @media (max-width:760px){.form-guia{grid-template-columns:1fr}}
 @media (max-width:760px){
   body{font-size:15.5px}
@@ -287,7 +295,7 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
   .ficha .cerrar{float:none;position:sticky;top:0;z-index:2;display:block;width:calc(100% + 32px);margin:0 -16px 10px;border:0;border-bottom:1px solid var(--linea);border-radius:0;background:var(--blanco);text-align:left;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:15px}
   .ficha .cerrar::before{content:"‹  "}
   .rejilla{grid-template-columns:1fr 1fr}
-  .barras div{grid-template-columns:110px 1fr 30px}
+  .barras div{grid-template-columns:110px 1fr 56px}
   /* Tablas → tarjetas: cada fila es una tarjeta y cada dato lleva el nombre de su columna */
   table.simple.tarjetas,table.simple.tarjetas tbody,table.simple.tarjetas tr,table.simple.tarjetas td{display:block;width:100%}
   table.simple.tarjetas tr.enc{display:none}
@@ -747,7 +755,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-12";
+var VERSION_PANEL = "crm-13";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -830,11 +838,14 @@ function preguntaDe(r) {
     q.campo = "ciudad_id"; q.tipo = "botones";
     if (!q.opciones || !q.opciones.length) { q.campo = "ciudad"; q.tipo = "texto"; q.opciones = null; }
   }
-  if (q.campo === "pagado") { q.rapidas = ["todo", "mitad", "0"]; if (r.total) q.pregunta = q.pregunta; }
+  if (q.campo === "pagado") q.rapidas = ["todo", "mitad", "0"];
+  if (r.cambio_sugerido) q.notas = q.notas.concat(["Si se pagan en lempiras, el bot usa el cambio del día (" + r.cambio_sugerido + ")."]);
+  if (q.campo === "dni") q.pregunta = "📷 Foto o PDF del DNI del cliente (descuento de tercera o cuarta edad).";
   if (r.previa) q.notas = q.notas.concat(["📚 Ya compró el libro «" + r.previa.libro + "» el " + r.previa.fecha + " (" + L(r.previa.total) + ")."]);
   return q;
 }
 function etiquetaOpcion(o, q) {
+  if (q.campo === "paga_cliente") return o ? "El cliente, al recibir" : "L&V (se le paga a la empresa)";
   if (o === true) return q.campo === "envio_si" || /envio_si/.test(q.campo) ? "Sí, con envío" : "Sí";
   if (o === false) return q.campo === "envio_si" || /envio_si/.test(q.campo) ? "No, se entrega en persona" : "No";
   if (o && typeof o === "object") {
@@ -845,6 +856,9 @@ function etiquetaOpcion(o, q) {
   }
   if (o === "lyv") return "Cuenta de Letras & Vinos";
   if ((q.campo === "metodo" || q.campo === "metodo_pago") && o === "Pendiente") return "⏳ Paga al recibir (Pendiente)";
+  if (q.campo === "paga_cliente") return o ? "El cliente, al recibir" : "L&V (se le paga a la empresa)";
+  if (q.campo === "pagado_en") return o === "USD" ? "En dólares" : "En lempiras";
+  if (q.campo === "moneda") return o === "USD" ? "Dólares (USD)" : "Lempiras (L.)";
   return String(o);
 }
 var CAMPOS_FECHA = ["fecha_venta", "fecha_solicitud", "fecha_pago", "fecha", "fecha_asignacion", "fecha_cumplimiento", "fecha_real", "recoleccion"];
@@ -873,7 +887,11 @@ function tarjetaPregunta(q, donde, error, titulo) {
   } else {
     if (q.sugerencia) h += '<p><button type="button" class="btn claro chico" data-q="' + donde + '" data-sug="1">📌 Usar: ' + esc(q.sugerencia) + '</button></p>';
     var rapidas = rapidasDe(q);
-    if (rapidas.length) h += '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(ETIQUETA_RAPIDA[r] || r) + '</button>'; }).join("") + '</div>';
+    if (q.tipo === "archivo") {
+      return h + '<label class="subir"><input type="file" accept="image/*,application/pdf" data-archivo="' + donde + '"><span class="btn">📷 Tomar la foto o escoger el archivo</span></label><p class="nota subiendo">Foto (JPG o PNG) o PDF de hasta 8 MB.</p>' +
+        (rapidas.length ? '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(r === "" ? (q.campo === "comprobante" ? "Sin comprobante" : "No tengo, seguir sin archivo") : r) + '</button>'; }).join("") + '</div>' : '') + '</div>';
+    }
+    if (rapidas.length) h += '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(r === "" ? "Sin enlace (seguir)" : ETIQUETA_RAPIDA[r] || r) + '</button>'; }).join("") + '</div>';
     if (esFecha(q)) {
       h += '<form class="responder" data-q="' + donde + '"><input type="date" name="v" aria-label="Fecha"><button class="btn" type="submit">' + (rapidas.length ? "Usar esta fecha" : "Siguiente") + '</button></form>';
     } else {
@@ -912,6 +930,7 @@ function cuerpoVenta() {
   }
   if (venta.productos.length) c.productos = venta.productos.map(function (p) { var x = { codigo: p.codigo, cantidad: p.cantidad }; if (p.descuento && p.descuento.tipo !== "No Aplica") x.descuento = p.descuento; return x; });
   if (venta.cuenta) c.cuenta = venta.cuenta;
+  if (venta.archivoDni) c.datos = Object.assign({}, c.datos, { dni: venta.archivoDni });
   return c;
 }
 function avanzarVenta() {
@@ -952,11 +971,13 @@ function respuestaVenta(r, registrando) {
 function deshacerVenta() {
   var s = JSON.parse(venta.historial.pop());
   venta.datos = s.datos; venta.libros = s.libros; venta.cuenta = s.cuenta; venta.idem = "";
+  if (!s.dni) venta.archivoDni = null;
 }
 function responderVenta(valor) {
   var q = venta.pregunta; if (!q || valor === undefined) return;
-  venta.historial.push(JSON.stringify({ datos: venta.datos, libros: venta.libros, cuenta: venta.cuenta }));
-  if (q.campo === "cuenta") venta.cuenta = valor;
+  venta.historial.push(JSON.stringify({ datos: venta.datos, libros: venta.libros, cuenta: venta.cuenta, dni: !!venta.archivoDni }));
+  if (q.campo === "dni") venta.archivoDni = valor;
+  else if (q.campo === "cuenta") venta.cuenta = valor;
   else if (q.ejemplar) { var it = venta.libros[q.libro - 1]; it.codigo = valor.codigo; it.ubicacion = valor.ubicacion; delete it.titulo; }
   else if (q.libro) venta.libros[q.libro - 1][q.campo] = valor;
   else ponerEn(venta.datos, q.campo, valor);
@@ -1099,7 +1120,7 @@ function editorDescuento(p, i, o) {
 }
 
 // ----- Pedidos web y cobros (cada registro se confirma en una hoja aparte) -----
-var RUTAS_LISTA = { pedidos: "pedidos-web/lista", cobros: "cobros/lista", eventos: "eventos/lista", despachos: "despachos/lista", solicitudes: "solicitudes/lista", compromisos: "compromisos/lista" };
+var RUTAS_LISTA = { cuentas: "cuentas/resumen", cuentasTodas: "cuentas/todas", pedidos: "pedidos-web/lista", cobros: "cobros/lista", eventos: "eventos/lista", despachos: "despachos/lista", solicitudes: "solicitudes/lista", compromisos: "compromisos/lista" };
 function cuerpoLista(cual) {
   if (cual === "cobros") return vender.buscarCobro ? { buscar: vender.buscarCobro } : {};
   if (cual === "solicitudes") return vender.buscarSol ? { filtro: "buscar", buscar: vender.buscarSol } : { filtro: vender.filtroSol || "abiertas" };
@@ -1223,7 +1244,7 @@ function enviarOp() {
   bot(op.ruta, c).then(function (r) {
     if (op !== esta) return;
     op.ocupado = false;
-    if (r.ok) { op.resultado = r; if (op.lista) { vender[op.lista] = null; if (estado.vista === "vender" || estado.vista === "operacion") cargarLista(op.lista); } }
+    if (r.ok) { op.resultado = r; if (op.alTerminar) op.alTerminar(r); if (op.lista) { vender[op.lista] = null; if (estado.vista === "vender" || estado.vista === "operacion") cargarLista(op.lista); } }
     else errorOp(r);
     pintarOp();
   }, function (e) { if (op !== esta) return; op.ocupado = false; op.error = e.message; pintarOp(); });
@@ -1289,15 +1310,17 @@ function opEntrada(e) {
 }
 
 // ----- Pestaña «Despachos y Más» -----
-var SUB_OPER = [["despachos", "📦 Despachos"], ["solicitudes", "📝 Solicitudes"], ["compromisos", "📋 Compromisos"], ["cotizar", "💲 Cotizar Envío"]];
+var SUB_OPER = [["despachos", "📦 Despachos"], ["solicitudes", "📝 Solicitudes"], ["compromisos", "📋 Compromisos"], ["cuentas", "💸 Cuentas"], ["reportes", "📊 Reportes"], ["cotizar", "💲 Cotizar Envío"]];
 function vistaOperacion() {
   var s = vender.subOp || "despachos";
-  var h = '<h2>Despachos y Más</h2><p class="intro">Lo mismo que en el bot: despachos y guías, solicitudes de libros, compromisos y cotizar envíos. Lo guarda el bot con sus reglas y avisa por Telegram igual que siempre.</p>' +
+  var h = '<h2>Despachos y Más</h2><p class="intro">Lo mismo que en el bot: despachos y guías, solicitudes de libros, compromisos, cuentas con L&amp;V, reportes y cotizar envíos. Lo guarda el bot con sus reglas y avisa por Telegram igual que siempre.</p>' +
     '<div class="subnav">' + SUB_OPER.map(function (x) { return '<button type="button" data-oper-sub="' + x[0] + '" aria-pressed="' + (s === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div><div class="aviso-bot oculto"></div>';
   if (DEMO) h += '<div class="que-hacer">Esta es la vista previa: no se conecta con el bot.</div>';
   if (s === "solicitudes") return h + vistaSolicitudesBot();
   if (s === "compromisos") return h + vistaCompromisosBot();
   if (s === "cotizar") return h + vistaCotizar();
+  if (s === "cuentas") return h + vistaCuentasBot();
+  if (s === "reportes") return h + vistaReportesBot();
   return h + vistaDespachosBot();
 }
 function vistaDespachosBot() {
@@ -1325,6 +1348,7 @@ function vistaDespachosBot() {
       '<button class="btn chico" type="button" data-desp="' + i + '" data-accion="entregado">✅ Entregado</button>' +
       '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="entrega">✏️ Datos de entrega</button>' +
       (d.foraneo && !g ? '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="guia">🧾 Guía Boxful</button><button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="sin-guia">🚗 La llevamos</button>' : '') +
+      (d.domicilio && !g ? '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="subir-guia">📎 Subir guía</button>' : '') +
       (d.domicilio ? '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="cotizar">💲 Cotizar</button>' : '') + '</div></div>';
   });
   return h + '</div>';
@@ -1349,6 +1373,7 @@ function opDespacho(d, accion) {
     pre: [{ campo: "quien", pregunta: "¿Quién lo lleva?", tipo: "botones", opciones: socias }],
     describir: function (c) { return describirDespacho(d)() + (c.quien ? '<p>Lo lleva: <b>' + esc(c.quien) + '</b> (la compra pasa a «En domicilio»)</p>' : ''); } });
   else if (accion === "guia") abrirGuia(d);
+  else if (accion === "subir-guia") opSubirGuia(d);
   else if (accion === "cotizar") { vender.subOp = "cotizar"; vender.cot = { cuerpo: { despacho: d.id }, de: d.cliente + " (" + (d.ciudad || "sin ciudad") + ")" }; irA("operacion"); cotizar(); }
 }
 
@@ -1585,6 +1610,199 @@ document.addEventListener("change", function (e) {
   else if (e.target.id === "compMios") { vender.misComp = e.target.checked; cargarLista("compromisos"); }
 });
 
+// ----- Archivos (foto o PDF): DNI, comprobantes y guías -----
+function leerArchivo(file) {
+  return new Promise(function (ok, mal) {
+    if (!file) return mal(new Error("No se escogió ningún archivo."));
+    if (file.type === "application/pdf") {
+      if (file.size > 8 * 1024 * 1024) return mal(new Error("El PDF pesa más de 8 MB: mandá uno más liviano o una foto."));
+      var r = new FileReader();
+      r.onload = function () { ok({ base64: String(r.result).split(",")[1], mime: "application/pdf", nombre: file.name }); };
+      r.onerror = function () { mal(new Error("No pude leer el archivo.")); };
+      r.readAsDataURL(file); return;
+    }
+    if (!/^image\//.test(file.type)) return mal(new Error("Tiene que ser una foto o un PDF."));
+    // Las fotos se achican (máximo 1600 px) para que suban rápido aunque la señal sea mala.
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      ok({ base64: cv.toDataURL("image/jpeg", 0.82).split(",")[1], mime: "image/jpeg", nombre: file.name });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); mal(new Error("No pude abrir esa foto. Tomala de nuevo o mandá un PDF.")); };
+    img.src = url;
+  });
+}
+document.addEventListener("change", function (e) {
+  var t = e.target; if (!t.dataset || t.dataset.archivo === undefined) return;
+  var donde = t.dataset.archivo, q = donde === "venta" ? venta.pregunta : op && op.pregunta; if (!q) return;
+  var aviso = t.closest(".pregunta").querySelector(".subiendo"); if (aviso) aviso.textContent = "Preparando el archivo…";
+  leerArchivo(t.files[0]).then(function (a) { if (donde === "venta") responderVenta(a); else responderOp(a); },
+    function (err) { if (aviso) aviso.textContent = err.message; });
+});
+function esArchivo(v) { return v && typeof v === "object" && v.base64; }
+
+// ----- 💸 Cuentas con L&V -----
+function vistaCuentasBot() {
+  var r = vender.cuentas;
+  if (!r && !vender.cargando && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("cuentas"); }, 0);
+  var h = '<div class="botones-fila" style="margin-bottom:10px"><button class="btn" type="button" data-cuenta-nueva="gasto">➕ Pagué un gasto de L&amp;V</button><button class="btn claro" type="button" data-cuenta-nueva="dinero">➕ Me cayó dinero de L&amp;V</button>' +
+    '<button class="btn claro chico" type="button" data-recargar="cuentas">Volver a leer</button></div>' + cabeceraLista("cuentas");
+  if (!r) return h;
+  var monto = function (x) { return [x.L ? L(x.L) : "", x.USD ? "$ " + Number(x.USD).toFixed(2) : ""].filter(Boolean).join(" + ") || "—"; };
+  h += '<div class="cifras">' + cifra(monto(r.le_debe_lyv), "L&V Te Debe", r.le_debe_lyv.n + " gasto(s) por reembolsar") + cifra(monto(r.tiene_de_lyv), "Tenés de L&V", r.tiene_de_lyv.n + " cobro(s) por transferir") + '</div>';
+  h += '<div class="tarjeta"><h3>Pendientes</h3>' + (r.pendientes.length ? tablaMovs(r.pendientes, false) : '<p class="nota">No tenés movimientos pendientes.</p>') + '</div>';
+  if (r.liquidados.length) h += '<details class="tarjeta" style="margin-top:12px"><summary>Últimos liquidados</summary>' + tablaMovs(r.liquidados, false) + '</details>';
+  if (r.financiera) h += vistaCuentasTodas();
+  return h;
+}
+function tablaMovs(lista, conCasilla, socia) {
+  return '<table class="simple"><tr>' + (conCasilla ? '<th></th>' : '') + '<th>Concepto</th><th>Fecha</th><th>Tipo</th><th class="num">Monto</th><th>Estado</th></tr>' + lista.map(function (m) {
+    var marcada = conCasilla && vender.selLiq && vender.selLiq.socia === socia && vender.selLiq.ids[m.id];
+    return '<tr>' + (conCasilla ? '<td>' + (m.id ? '<input type="checkbox" data-liq="' + esc(m.id) + '" data-socia="' + esc(socia) + '" data-tipo="' + m.tipo + '"' + (marcada ? ' checked' : '') + ' aria-label="Marcar">' : '<small>sin ID</small>') + '</td>' : '') +
+      '<td>' + esc(m.concepto) + (m.proveedor ? '<br><small>' + esc(m.proveedor) + '</small>' : '') + (m.comprobante ? '<br><a href="' + esc(m.comprobante) + '" target="_blank" rel="noopener">comprobante</a>' : '') + '</td>' +
+      '<td>' + esc(m.fecha) + '</td><td>' + (m.tipo === "gasto" ? "Gasto que pagó la socia" : "Dinero de L&V") + '</td><td class="num">' + (m.moneda === "USD" ? "$ " + Number(m.monto).toFixed(2) : L(m.monto)) + '</td><td>' + esc(m.estado) + (m.fecha_pago ? ' ' + esc(m.fecha_pago) : '') + '</td></tr>';
+  }).join("") + '</table>';
+}
+function vistaCuentasTodas() {
+  var r = vender.cuentasTodas;
+  if (!r && vender.cargando !== "cuentasTodas" && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("cuentasTodas"); }, 0);
+  var h = '<div class="tarjeta" style="margin-top:16px"><h3>Pendientes de Todas (Financiera)</h3><p class="nota">Marcá lo que vas a liquidar de una socia y tocá el botón. A ella le llega el aviso por Telegram.</p>' + cabeceraLista("cuentasTodas");
+  if (!r) return h + '</div>';
+  if (!r.socias.length) return h + '<p class="nota">No hay pendientes.</p></div>';
+  var sel = vender.selLiq, n = sel ? Object.keys(sel.ids).length : 0;
+  r.socias.forEach(function (s) {
+    var gastos = s.pendientes.filter(function (m) { return m.tipo === "gasto"; }), dinero = s.pendientes.filter(function (m) { return m.tipo === "dinero"; });
+    h += '<section class="socia-cuentas"><h3>' + esc(s.socia) + '</h3>' + (s.sin_id ? '<p class="nota">' + s.sin_id + ' movimiento(s) sin ID: se liquidan en Telegram.</p>' : '');
+    if (gastos.length) h += '<h4>Gastos por reembolsar</h4>' + tablaMovs(gastos, true, s.socia);
+    if (dinero.length) h += '<h4>Dinero por transferir a L&amp;V</h4>' + tablaMovs(dinero, true, s.socia);
+    if (sel && sel.socia === s.socia && n) h += '<p class="botones-fila" style="margin-top:8px"><button class="btn" type="button" data-liquidar="1">' + (sel.tipo === "gasto" ? "💸 Reembolsar " : "🏦 Marcar transferido ") + n + ' movimiento(s)</button></p>';
+    h += '</section>';
+  });
+  return h + '</div>';
+}
+function opCuenta(tipo) {
+  abrirOp({ titulo: tipo === "gasto" ? "Pagué un Gasto de L&V" : "Me Cayó Dinero de L&V", ruta: "cuentas/registrar", lista: "cuentas", boton: "💾 Guardar en Pagos Pendientes", cuerpo: { tipo: tipo },
+    pre: [{ campo: "concepto", pregunta: tipo === "gasto" ? "📝 ¿Qué pagaste? (concepto)" : "📝 ¿De qué es ese dinero? (concepto)", tipo: "texto" },
+          { campo: "proveedor", pregunta: tipo === "gasto" ? "🏪 ¿A quién le pagaste? (proveedor)" : "🧑 ¿De quién es el pago? (cliente o motivo)", tipo: "texto", rapidas: ["No aplica"] },
+          { campo: "monto", pregunta: "💰 ¿Monto?", tipo: "numero_decimal" },
+          { campo: "moneda", pregunta: "¿En qué moneda?", tipo: "botones", opciones: ["L", "USD"] },
+          { campo: "fecha", pregunta: "📅 ¿Fecha?", tipo: "texto", rapidas: ["hoy"] },
+          { campo: "comprobante", pregunta: "🧾 Foto o PDF del comprobante (opcional)", tipo: "archivo", rapidas: [""] }],
+    describir: function (c) {
+      var filas = [["Concepto", c.concepto], ["Proveedor", c.proveedor], ["Monto", c.monto !== undefined ? (c.moneda === "USD" ? "$ " : "L. ") + Number(c.monto).toFixed(2) : ""], ["Fecha", c.fecha], ["Comprobante", esArchivo(c.comprobante) ? "📎 " + (c.comprobante.nombre || "adjunto") : c.comprobante === "" ? "Sin comprobante" : ""]].filter(function (x) { return x[1]; });
+      return filas.length ? '<section><table class="simple">' + filas.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + esc(x[1]) + '</td></tr>'; }).join("") + '</table></section>' : '';
+    } });
+}
+function opLiquidar() {
+  var sel = vender.selLiq, s = (vender.cuentasTodas.socias || []).filter(function (x) { return x.socia === sel.socia; })[0];
+  var movs = s.pendientes.filter(function (m) { return sel.ids[m.id]; });
+  abrirOp({ titulo: sel.tipo === "gasto" ? "Reembolsar a " + sel.socia : "Depósitos de " + sel.socia, ruta: "cuentas/liquidar", lista: "cuentasTodas", boton: sel.tipo === "gasto" ? "💸 Registrar el reembolso" : "🏦 Marcar como transferido",
+    cuerpo: { socia: sel.socia, tipo: sel.tipo, ids: Object.keys(sel.ids) }, pre: [],
+    describir: function (c) { return '<section><ul class="lista-simple">' + movs.map(function (m) { return '<li>' + esc(m.concepto) + ' — ' + (m.moneda === "USD" ? "$ " + Number(m.monto).toFixed(2) : L(m.monto)) + '</li>'; }).join("") + '</ul>' + (c.pagado_en ? '<p>Se paga en: <b>' + (c.pagado_en === "USD" ? "dólares" : "lempiras") + '</b></p>' : '') + '</section>'; },
+    alTerminar: function () { vender.selLiq = null; vender.cuentas = null; } });
+}
+
+// ----- 📊 Reportes -----
+var MESES_NOMBRE = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+function vistaReportesBot() {
+  var k = vender.rep || (vender.rep = { mes: new Date().getMonth() + 1, anio: new Date().getFullYear(), per: "semana" });
+  if (!k.lista && !k.cargandoLista && !k.error && !DEMO) { k.cargandoLista = true; bot("reportes/lista", {}).then(function (r) { k.cargandoLista = false; if (r.ok) k.lista = r.reportes; else k.error = r.mensaje; pintarVender(); }, function (e) { k.cargandoLista = false; k.error = e.message; pintarVender(); }); }
+  if (!k.num && !k.cargandoNum && !k.errorNum && !DEMO) cargarNumeros();
+  var h = '<div class="tarjeta"><div class="herramientas"><h3 style="margin:0;margin-right:auto">Números de Ventas</h3>' +
+    '<select id="repPer" aria-label="Periodo"><option value="semana"' + (k.per === "semana" ? " selected" : "") + '>Ayer y esta semana</option><option value="mes"' + (k.per === "mes" ? " selected" : "") + '>Un mes</option><option value="anio"' + (k.per === "anio" ? " selected" : "") + '>Un año</option></select>' +
+    (k.per !== "semana" ? selectorPeriodo(k, k.per === "mes") + '<button class="btn claro chico" type="button" data-rep-num="1">Ver</button>' : '') + '</div>';
+  if (k.cargandoNum) h += '<div class="cargando chico">Calculando…</div>';
+  else if (k.errorNum) h += '<div class="error-bot">' + esc(k.errorNum) + '</div>';
+  else if (k.num) h += k.num.periodo ? bloqueNumeros(k.num.periodo, k.num.periodo.etiqueta || "") : bloqueNumeros(k.num.ayer, "Ayer") + bloqueNumeros(k.num.semana, "Esta semana");
+  h += '<p class="nota">Son los mismos números del resumen de ventas del bot: sin envío y sin pérdidas.</p></div>';
+  h += '<div class="tarjeta" style="margin-top:14px"><h3>Reportes del Bot</h3>';
+  if (k.error) h += '<div class="error-bot">' + esc(k.error) + '</div>';
+  if (k.lista) {
+    var grupos = {}; k.lista.forEach(function (x) { (grupos[x.grupo] = grupos[x.grupo] || []).push(x); });
+    var NOMBRE_GRUPO = { ventas: "Ventas", dinero: "Dinero", inventario: "Inventario", clientes: "Clientes", solicitudes: "Solicitudes" };
+    Object.keys(grupos).forEach(function (g) {
+      h += '<h4>' + esc(NOMBRE_GRUPO[g] || g) + '</h4><div class="opciones-bot">' + grupos[g].map(function (x) { return '<button type="button" class="opcion" data-rep="' + esc(x.id) + '"' + (k.sel === x.id ? ' style="background:var(--calido)"' : '') + '>' + esc(x.nombre) + '</button>'; }).join("") + '</div>';
+    });
+  } else if (!DEMO) h += '<div class="cargando chico">Leyendo la lista…</div>';
+  if (k.sel) {
+    var info = (k.lista || []).filter(function (x) { return x.id === k.sel; })[0] || {};
+    h += '<section class="reporte"><h3>' + esc(info.nombre || "") + '</h3>' + (info.periodo ? '<div class="herramientas">' + selectorPeriodo(k, k.sel !== "ventas_mensuales") + '<button class="btn claro chico" type="button" data-rep="' + esc(k.sel) + '">Ver</button></div>' : '');
+    if (k.cargando) h += '<div class="cargando chico">Armando el reporte…</div>';
+    else if (k.texto) h += '<div class="texto-bot">' + esc(k.texto) + '</div><p class="botones-fila" style="margin-top:8px"><button class="btn claro chico" type="button" data-rep-copiar="1">Copiar el texto</button></p>';
+    h += '</section>';
+  }
+  return h + '</div>';
+}
+function selectorPeriodo(k, conMes) {
+  var anio = new Date().getFullYear(), anios = []; for (var a = anio; a >= 2025; a--) anios.push(a);
+  return (conMes ? '<select id="repMes" aria-label="Mes">' + MESES_NOMBRE.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (k.mes === i + 1 ? ' selected' : '') + '>' + m + '</option>'; }).join("") + '</select>' : '') +
+    '<select id="repAnio" aria-label="Año">' + anios.map(function (a) { return '<option' + (k.anio === a ? ' selected' : '') + '>' + a + '</option>'; }).join("") + '</select>';
+}
+function cargarNumeros() {
+  var k = vender.rep; k.cargandoNum = true; k.errorNum = "";
+  var cuerpo = k.per === "mes" ? { mes: k.mes, anio: k.anio } : k.per === "anio" ? { anio: k.anio } : {};
+  bot("reportes/numeros", cuerpo).then(function (r) { k.cargandoNum = false; if (r.ok) k.num = r; else k.errorNum = r.mensaje || r.error; pintarVender(); },
+    function (e) { k.cargandoNum = false; k.errorNum = e.message; pintarVender(); });
+}
+function barrasDe(lista, valor, etiqueta, formato) {
+  if (!lista || !lista.length) return '<p class="nota">Sin datos.</p>';
+  var max = Math.max.apply(null, lista.map(valor)) || 1;
+  return '<div class="barras">' + lista.map(function (x) { return '<div><span>' + esc(etiqueta(x)) + '</span><span><i style="width:' + Math.max(3, Math.round(valor(x) / max * 100)) + '%"></i></span><span class="num">' + formato(valor(x)) + '</span></div>'; }).join("") + '</div>';
+}
+function bloqueNumeros(n, titulo) {
+  if (!n) return '';
+  var lps = function (v) { return Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
+  var h = '<section class="numeros"><h3>' + esc(titulo) + ' <small class="nota">' + esc(n.desde) + (n.hasta !== n.desde ? ' al ' + esc(n.hasta) : '') + '</small></h3><div class="cifras">' +
+    cifra(L(n.total), "Vendido", n.libros + " libros · " + n.experiencias + " experiencias");
+  if (n.pendientes) h += cifra(n.pendientes.por_cobrar, "Por Cobrar", L(n.pendientes.por_cobrar_monto)) + cifra(n.pendientes.sin_entregar, "Sin Entregar", "en preparación o en camino");
+  h += '</div><div class="dos"><div><h4>Por vendedora</h4>' + barrasDe(n.por_vendedor, function (x) { return x.total; }, function (x) { return String(x.nombre).split(" ")[0]; }, lps) + '</div>' +
+    '<div><h4>Por canal</h4>' + barrasDe(n.por_canal, function (x) { return x.total; }, function (x) { return x.nombre; }, lps) + '</div></div>' +
+    '<div class="dos"><div><h4>Por tienda</h4>' + barrasDe(n.por_tienda, function (x) { return x.total; }, function (x) { return x.nombre; }, lps) + '</div>' +
+    '<div><h4>Más vendidos</h4>' + barrasDe(n.mas_vendidos, function (x) { return x.cantidad; }, function (x) { return x.titulo; }, String) + '</div></div>';
+  if (n.por_dia && n.por_dia.length > 1) h += '<h4>Por día</h4>' + barrasDe(n.por_dia, function (x) { return x.total; }, function (x) { return x.fecha.substring(0, 5); }, lps);
+  return h + '</section>';
+}
+function verReporte(id) {
+  var k = vender.rep; k.sel = id; k.cargando = true; k.texto = ""; pintarVender();
+  var info = (k.lista || []).filter(function (x) { return x.id === id; })[0] || {}, cuerpo = { reporte: id };
+  if (info.periodo) { cuerpo.anio = k.anio; if (id !== "ventas_mensuales") cuerpo.mes = k.mes; }
+  bot("reportes/ver", cuerpo).then(function (r) { k.cargando = false; k.texto = r.ok ? r.texto_plano : (r.mensaje || r.error); pintarVender(); },
+    function (e) { k.cargando = false; k.texto = e.message; pintarVender(); });
+}
+function opSubirGuia(d) {
+  abrirOp({ titulo: "Subir la Guía", ruta: "despachos/guia", lista: "despachos", boton: "🧾 Guardar la guía", cuerpo: { id: d.id },
+    pre: [{ campo: "empresa", pregunta: "🚚 ¿Con qué empresa va?", tipo: "texto" },
+          { campo: "numero", pregunta: "🔢 ¿Número de guía?", tipo: "texto" },
+          { campo: "paga_cliente", pregunta: "💵 ¿Quién le paga el envío a la empresa?", tipo: "botones", opciones: [false, true] },
+          { campo: "enlace", pregunta: "🔗 Enlace de rastreo (opcional; si la empresa ya es conocida, el bot lo arma solo)", tipo: "texto", rapidas: [""] },
+          { campo: "archivo", pregunta: "📷 Foto o PDF de la guía (opcional)", tipo: "archivo", rapidas: [""] }],
+    describir: function (c) {
+      return describirDespacho(d)() + (c.empresa ? '<p>Guía: <b>' + esc(c.empresa) + (c.numero ? ' ' + esc(c.numero) : '') + '</b>' + (c.paga_cliente !== undefined ? (c.paga_cliente ? ' · el cliente le paga a la empresa al recibir' : ' · el envío lo paga L&V') : '') + (esArchivo(c.archivo) ? ' · 📎 ' + esc(c.archivo.nombre || "archivo") : '') + '</p>' : '');
+    } });
+}
+document.addEventListener("click", function (e) {
+  var t = e.target, b;
+  if ((b = t.closest("[data-cuenta-nueva]"))) { guia = null; opCuenta(b.dataset.cuentaNueva); return; }
+  if ((b = t.closest("[data-liquidar]"))) { guia = null; opLiquidar(); return; }
+  if ((b = t.closest("[data-rep]"))) { verReporte(b.dataset.rep); return; }
+  if ((b = t.closest("[data-rep-num]"))) { cargarNumeros(); pintarVender(); return; }
+  if ((b = t.closest("[data-rep-copiar]"))) { try { navigator.clipboard.writeText(vender.rep.texto); b.textContent = "Copiado ✓"; } catch (err) {} return; }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target, k = vender.rep;
+  if (t.dataset && t.dataset.liq !== undefined) {
+    var s = vender.selLiq;
+    if (!s || s.socia !== t.dataset.socia || s.tipo !== t.dataset.tipo) s = vender.selLiq = { socia: t.dataset.socia, tipo: t.dataset.tipo, ids: {} };
+    if (t.checked) s.ids[t.dataset.liq] = 1; else delete s.ids[t.dataset.liq];
+    pintarVender(); return;
+  }
+  if (t.id === "repPer") { k.per = t.value; if (k.per === "semana") cargarNumeros(); pintarVender(); }
+  else if (t.id === "repMes") k.mes = +t.value;
+  else if (t.id === "repAnio") k.anio = +t.value;
+});
+
 // ----- Desde la ficha del cliente y desde el catálogo -----
 function venderACliente(numero) {
   var c = porCel[numero]; if (!c) return;
@@ -1694,7 +1912,7 @@ document.addEventListener("change", function (e) {
 });
 
 // ---------- Más (celular): el resto de las secciones, actualizar, salir e instalar ----------
-var SECCIONES_MAS = [["operacion", "📦", "Despachos, Solicitudes y Compromisos"], ["segmentos", "🎯", "Grupos (Segmentos)"], ["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
+var SECCIONES_MAS = [["operacion", "📦", "Despachos, Cuentas y Reportes"], ["segmentos", "🎯", "Grupos (Segmentos)"], ["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
   ["estrategia", "🧭", "Estrategia"], ["calidad", "🧹", "Calidad de Datos"], ["accesos", "🔐", "Accesos"]];
 var avisoInstalar = null;
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); avisoInstalar = e; });
