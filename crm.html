@@ -2,9 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3D0A14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Letras & Vinos">
+<link rel="manifest" href="crm-manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="crm-icono-192.png">
+<link rel="apple-touch-icon" href="crm-icono-180.png">
 <meta name="robots" content="noindex, nofollow">
-<title>CRM · Letras & Vinos</title>
+<title>Letras & Vinos · App de las Socias</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -163,6 +171,80 @@ details.tarjeta summary{font-size:15px}
 .subnav button[aria-pressed=true]{border-color:var(--borgona);color:var(--borgona)}
 .mapa{height:380px;border-radius:10px;border:1px solid var(--linea);margin-bottom:12px;z-index:0}
 table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
+
+/* ===== App (crm-10): barra de abajo, Más, catálogo y tablas como tarjetas en el celular ===== */
+.barra-abajo{display:none}
+.hoja-mas .opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.hoja-mas .opciones button{display:flex;gap:10px;align-items:center;border:1px solid var(--linea);background:var(--blanco);border-radius:12px;padding:14px 12px;font-weight:700;color:var(--vino);text-align:left;min-height:52px}
+.hoja-mas .opciones button[aria-current=true]{border-color:var(--borgona);box-shadow:inset 0 0 0 1px var(--borgona)}
+.hoja-mas .opciones span{font-size:20px;line-height:1}
+.hoja-mas .pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hoja-mas .version{font-size:12px;color:var(--arena);margin-top:14px}
+.instalar{background:var(--calido);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
+.instalar b{color:var(--vino)}
+/* Catálogo */
+.cat-herr{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:8px;margin-bottom:10px}
+.cat-herr input,.cat-herr select{padding:9px 11px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco);width:100%;min-width:0}
+.cat-tipo{display:flex;gap:6px;margin:0 0 12px}
+.cat-tipo button{border:1px solid var(--linea);background:var(--blanco);border-radius:20px;padding:8px 16px;font-weight:700;color:var(--suave);min-height:40px}
+.cat-tipo button[aria-pressed=true]{border-color:var(--borgona);color:#fff;background:var(--borgona)}
+.cat-check{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--suave);white-space:nowrap}
+.rejilla-cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.libro{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;text-align:left;padding:0;cursor:pointer;color:inherit}
+.libro:hover{border-color:var(--rosa)}
+.libro .portada{aspect-ratio:3/4;background:var(--calido);display:grid;place-items:center;overflow:hidden;position:relative}
+.libro.insumo .portada{aspect-ratio:1/1}
+.libro .portada img{width:100%;height:100%;object-fit:cover;display:block}
+.libro .portada .sin-foto{font-family:var(--titulo);color:var(--arena);font-size:15px;padding:10px;text-align:center}
+.libro .marca{position:absolute;top:8px;left:8px;background:var(--vino);color:#fff;font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px}
+.libro .marca.agotado{background:var(--arena)}
+.libro .datos{padding:9px 10px 11px;display:grid;gap:2px}
+.libro .datos b{font-size:13.5px;color:var(--vino);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.libro .datos small{font-size:12px;color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libro .datos .pie-libro{display:flex;justify-content:space-between;gap:6px;font-size:13px;margin-top:3px}
+.libro .datos .pie-libro span:first-child{font-weight:700;color:var(--tinta)}
+.libro .datos .pie-libro span:last-child{color:var(--suave)}
+.detalle-foto{width:100%;max-height:360px;object-fit:contain;background:var(--calido);border-radius:12px;display:block}
+.detalle-foto.vacia{height:180px;display:grid;place-items:center;font-family:var(--titulo);color:var(--arena)}
+.sinopsis{font-size:14.5px;line-height:1.6;white-space:pre-line}
+
+@media (max-width:760px){
+  body{font-size:15.5px}
+  header.barra{padding-top:env(safe-area-inset-top)}
+  nav.pestanas{display:none}
+  .barra .acciones .btn{display:none}
+  .barra .acciones .btn.siempre{display:inline-block}
+  main{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+  h2{font-size:22px}
+  .barra-abajo{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--blanco);border-top:1px solid var(--linea);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(61,10,20,.06)}
+  .barra-abajo button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11.5px;font-weight:700;color:var(--suave);min-height:54px;border-radius:10px}
+  .barra-abajo button span{font-size:21px;line-height:1.1}
+  .barra-abajo button[aria-current=true]{color:var(--borgona);background:var(--calido)}
+  .btn{min-height:44px;padding:11px 16px}
+  .btn.chico{min-height:40px;padding:9px 13px;font-size:13.5px}
+  .filtros input,.filtros select,.cat-herr input,.cat-herr select{min-height:44px;font-size:16px}
+  .cat-herr{grid-template-columns:1fr 1fr}
+  .cat-herr input{grid-column:1/-1}
+  .rejilla-cat{grid-template-columns:repeat(2,1fr);gap:10px}
+  .velo{justify-content:stretch}
+  .ficha{width:100%;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+  .ficha .cerrar{float:none;position:sticky;top:0;z-index:2;display:block;width:calc(100% + 32px);margin:0 -16px 10px;border:0;border-bottom:1px solid var(--linea);border-radius:0;background:var(--blanco);text-align:left;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:15px}
+  .ficha .cerrar::before{content:"‹  "}
+  .rejilla{grid-template-columns:1fr 1fr}
+  .barras div{grid-template-columns:110px 1fr 30px}
+  /* Tablas → tarjetas: cada fila es una tarjeta y cada dato lleva el nombre de su columna */
+  table.simple.tarjetas,table.simple.tarjetas tbody,table.simple.tarjetas tr,table.simple.tarjetas td{display:block;width:100%}
+  table.simple.tarjetas tr.enc{display:none}
+  table.simple.tarjetas tr{border:1px solid var(--linea);border-radius:10px;padding:6px 10px;margin-bottom:8px;background:var(--blanco)}
+  table.simple.tarjetas td{border:0;padding:4px 0;display:flex;justify-content:space-between;gap:12px;text-align:right!important;white-space:normal!important}
+  table.simple.tarjetas td::before{content:attr(data-etiqueta);color:var(--suave);font-size:12.5px;font-weight:700;text-align:left;flex-shrink:0;max-width:48%}
+  table.simple.tarjetas td:first-child{display:block;text-align:left!important;font-weight:700;color:var(--vino);border-bottom:1px solid var(--linea);padding-bottom:6px;margin-bottom:2px}
+  table.simple.tarjetas td:first-child::before{content:none}
+  table.simple.tarjetas td[data-etiqueta=""]::before{content:none}
+  table.simple.tarjetas td:empty{display:none}
+  table.simple.tarjetas td .valor{display:block;text-align:right}
+  table.simple.tarjetas td:first-child .valor{text-align:left}
+}
 </style>
 </head>
 <body>
@@ -186,7 +268,7 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
       <img id="logoApp" alt="Letras & Vinos">
       <div class="rotulo">CRM de Clientes<small id="actualizado"></small></div>
       <div class="acciones">
-        <button class="btn claro chico" id="btnActualizar" type="button">Actualizar</button>
+        <button class="btn claro chico siempre" id="btnActualizar" type="button" aria-label="Actualizar los datos">Actualizar</button>
         <button class="btn claro chico" id="btnSalir" type="button">Salir</button>
       </div>
     </div>
@@ -195,6 +277,7 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
       <button role="tab" data-vista="resumen" aria-selected="false">Resumen</button>
       <button role="tab" data-vista="segmentos" aria-selected="false">Segmentos</button>
       <button role="tab" data-vista="clientas" aria-selected="false">Clientes</button>
+      <button role="tab" data-vista="catalogo" aria-selected="false">Catálogo</button>
       <button role="tab" data-vista="seguimiento" aria-selected="false">Seguimiento</button>
       <button role="tab" data-vista="tiendas" aria-selected="false">Tiendas</button>
       <button role="tab" data-vista="estrategia" aria-selected="false">Estrategia</button>
@@ -203,6 +286,13 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
     </nav>
   </header>
   <main id="contenido"><div class="cargando">Leyendo el Sheet…</div></main>
+  <nav class="barra-abajo" id="barraAbajo" aria-label="Secciones">
+    <button type="button" data-vista="hoy" aria-current="true"><span aria-hidden="true">☀️</span>Hoy</button>
+    <button type="button" data-vista="clientas"><span aria-hidden="true">👥</span>Clientes</button>
+    <button type="button" data-vista="catalogo"><span aria-hidden="true">📚</span>Catálogo</button>
+    <button type="button" data-vista="segmentos"><span aria-hidden="true">🎯</span>Grupos</button>
+    <button type="button" data-vista="mas"><span aria-hidden="true">☰</span>Más</button>
+  </nav>
 </div>
 
 <div class="velo oculto" id="velo"><aside class="ficha" id="ficha" role="dialog" aria-modal="true" aria-label="Ficha del cliente"></aside></div>
@@ -404,9 +494,230 @@ function pintar() {
   Array.prototype.forEach.call(document.querySelectorAll("#pestanas button"), function (b) {
     b.setAttribute("aria-selected", b.dataset.vista === estado.vista ? "true" : "false");
   });
+  var enBarra = ["hoy", "clientas", "catalogo", "segmentos"];
+  Array.prototype.forEach.call(document.querySelectorAll("#barraAbajo button"), function (b) {
+    var activo = b.dataset.vista === estado.vista || (b.dataset.vista === "mas" && enBarra.indexOf(estado.vista) === -1);
+    b.setAttribute("aria-current", activo ? "true" : "false");
+  });
   var c = document.getElementById("contenido");
-  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy })[estado.vista]();
+  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo })[estado.vista]();
+  tarjetizar(c);
 }
+
+// En el celular, cada tabla se lee como tarjetas: cada dato lleva el nombre de su columna.
+// Solo cambia la vista; la tabla es la misma y en la computadora se ve igual que antes.
+function tarjetizar(raiz) {
+  Array.prototype.forEach.call(raiz.querySelectorAll("table.simple:not(.tarjetas)"), function (t) {
+    var filas = t.rows; if (!filas.length) return;
+    var enc = filas[0].querySelectorAll("th");
+    if (!enc.length || enc.length !== filas[0].cells.length || filas.length < 2) return;
+    var nombres = Array.prototype.map.call(enc, function (th) { return th.textContent.trim(); });
+    filas[0].classList.add("enc");
+    for (var i = 1; i < filas.length; i++) {
+      var celdas = filas[i].cells, col = 0;
+      for (var j = 0; j < celdas.length; j++) {
+        var td = celdas[j];
+        td.setAttribute("data-etiqueta", nombres[col] || ""); col += td.colSpan || 1;
+        if (td.childNodes.length > 1) {   // el valor y sus notas van juntos a la derecha de la etiqueta
+          var envol = document.createElement("span"); envol.className = "valor";
+          while (td.firstChild) envol.appendChild(td.firstChild);
+          td.appendChild(envol);
+        }
+      }
+    }
+    t.classList.add("tarjetas");
+  });
+}
+
+// ---------- Catálogo (crm-10): libros e insumos literarios con foto, existencias por ubicación ----------
+// Viene en los datos del CRM (D.catalogo), sin costos ni proveedores. Incluye los ejemplares de
+// cita a ciegas con su título (solo lo ven las socias) y los insumos que no se muestran en el catálogo web.
+// La sinopsis se lee del catálogo publicado la primera vez que se abre un libro.
+var URL_CSV_CATALOGO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjjfjTYsQEQ7rEAPX8I7VRqsS0lksYUPAJl_Zdv7JG9Geeq5si-yqmKXAx-2P_t7qglB2TBkJj0RpM/pub?gid=15425874&single=true&output=csv";
+var cat = { tipo: "libros", buscar: "", gen: "", ubi: "", disp: true, orden: "reciente", limite: 40 };
+function fotoCat(f) {
+  if (!f) return "";
+  if (/^(https?:|data:)/i.test(f)) return f;
+  return URL_CATALOGO + String(f).replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+}
+function imgCat(f, alt) {
+  var u = fotoCat(f);
+  return u ? '<img src="' + esc(u) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" onerror="this.outerHTML=\'<div class=&quot;sin-foto&quot;>Sin foto</div>\'">'
+           : '<div class="sin-foto">' + esc(alt) + '</div>';
+}
+function vistaCatalogo() {
+  var C = D.catalogo || { libros: [], insumos: [] };
+  if (!C.libros.length && !C.insumos.length) return '<h2>Catálogo</h2><div class="vacio">El Apps Script todavía no manda el catálogo. Publicá la versión tarjeta-36 o posterior.</div>';
+  var h = '<h2>Catálogo</h2><p class="intro">Lo que hay en inventario, con su foto y dónde está cada ejemplar. Tocá un libro o insumo para ver el detalle.</p>' +
+    '<div class="cat-tipo"><button type="button" data-cat-tipo="libros" aria-pressed="' + (cat.tipo === "libros") + '">Libros (' + C.libros.length + ')</button>' +
+    '<button type="button" data-cat-tipo="insumos" aria-pressed="' + (cat.tipo === "insumos") + '">Insumos Literarios (' + C.insumos.length + ')</button></div>';
+  h += '<div class="cat-herr"><input type="search" id="catBuscar" placeholder="' + (cat.tipo === "libros" ? 'Buscar por título, autor o código' : 'Buscar por nombre o código') + '" aria-label="Buscar en el catálogo" value="' + esc(cat.buscar) + '">';
+  if (cat.tipo === "libros") {
+    var gens = {}, ubis = {};
+    C.libros.forEach(function (l) { if (l.g) gens[l.g] = 1; Object.keys(l.ub).forEach(function (u) { ubis[u] = 1; }); });
+    h += '<select id="catGen" aria-label="Género"><option value="">Todos los géneros</option>' + Object.keys(gens).sort().map(function (g) { return '<option' + (cat.gen === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join("") + '</select>' +
+      '<select id="catUbi" aria-label="Ubicación"><option value="">Todas las ubicaciones</option>' + Object.keys(ubis).sort().map(function (u) { return '<option' + (cat.ubi === u ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join("") + '</select>' +
+      '<select id="catOrden" aria-label="Ordenar"><option value="reciente"' + (cat.orden === "reciente" ? " selected" : "") + '>Los que entraron últimos</option><option value="vendido"' + (cat.orden === "vendido" ? " selected" : "") + '>Más vendidos</option><option value="az"' + (cat.orden === "az" ? " selected" : "") + '>Por título (A-Z)</option><option value="exist"' + (cat.orden === "exist" ? " selected" : "") + '>Más existencias</option></select>';
+  } else {
+    h += '<select id="catOrden" aria-label="Ordenar"><option value="az"' + (cat.orden !== "exist" ? " selected" : "") + '>Por nombre (A-Z)</option><option value="exist"' + (cat.orden === "exist" ? " selected" : "") + '>Más existencias</option></select>';
+  }
+  h += '<label class="cat-check"><input type="checkbox" id="catDisp"' + (cat.disp ? ' checked' : '') + '> Solo con existencias</label></div>';
+  return h + '<div id="catResultado">' + resultadoCatalogo() + '</div>';
+}
+function filtradoCatalogo() {
+  var C = D.catalogo, q = plano(cat.buscar.trim());
+  if (cat.tipo === "insumos") {
+    var li = C.insumos.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) {
+      if (cat.disp && o.x.d <= 0) return false;
+      return !q || plano(o.x.n + " " + o.x.c).indexOf(q) !== -1;
+    });
+    li.sort(cat.orden === "exist" ? function (a, b) { return b.x.d - a.x.d; } : function (a, b) { return a.x.n.localeCompare(b.x.n, "es"); });
+    return li;
+  }
+  var ll = C.libros.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) {
+    var l = o.x;
+    if (cat.gen && l.g !== cat.gen) return false;
+    if (cat.ubi) { if (!(cat.ubi in l.ub)) return false; if (cat.disp && !(l.ub[cat.ubi] > 0)) return false; }
+    else if (cat.disp && l.d <= 0) return false;
+    return !q || plano(l.t + " " + l.a + " " + l.cod.join(" ")).indexOf(q) !== -1;
+  });
+  var ord = { reciente: function (a, b) { return (b.x.in || "").localeCompare(a.x.in || "") || a.x.t.localeCompare(b.x.t, "es"); },
+              vendido: function (a, b) { return b.x.vd - a.x.vd; }, exist: function (a, b) { return b.x.d - a.x.d; },
+              az: function (a, b) { return a.x.t.localeCompare(b.x.t, "es"); } };
+  ll.sort(ord[cat.orden] || ord.reciente);
+  return ll;
+}
+function resultadoCatalogo() {
+  var lista = filtradoCatalogo(), ins = cat.tipo === "insumos";
+  if (!lista.length) return '<div class="vacio">No hay ' + (ins ? 'insumos' : 'libros') + ' con esos filtros.</div>';
+  var unidades = lista.reduce(function (s, o) { return s + (cat.ubi && !ins ? (o.x.ub[cat.ubi] || 0) : o.x.d); }, 0);
+  var h = '<div class="herramientas"><span class="cuenta">' + lista.length + (ins ? ' insumos' : lista.length === 1 ? ' título' : ' títulos') + ' · ' + unidades + ' disponibles' + (cat.ubi && !ins ? ' en ' + esc(cat.ubi) : '') + '</span></div><div class="rejilla-cat">';
+  lista.slice(0, cat.limite).forEach(function (o) {
+    var x = o.x, disp = ins ? x.d : cat.ubi ? (x.ub[cat.ubi] || 0) : x.d;
+    var marca = disp <= 0 ? '<span class="marca agotado">Agotado</span>' : !ins && x.ci ? '<span class="marca">Cita a ciegas</span>' : ins && !x.m ? '<span class="marca agotado">Solo interno</span>' : '';
+    h += '<button type="button" class="libro' + (ins ? ' insumo' : '') + '" data-cat="' + (ins ? 'i' : 'l') + o.i + '"><div class="portada">' + imgCat(x.f, ins ? x.n : x.t) + marca + '</div>' +
+      '<div class="datos"><b>' + esc(ins ? x.n : x.t) + '</b><small>' + esc(ins ? (x.c || x.u || "Insumo") : (x.a || "Autor sin registrar")) + '</small>' +
+      '<div class="pie-libro"><span class="num">' + (x.p ? L(x.p) : "Sin precio") + '</span><span class="num">' + disp + ' disp.</span></div></div></button>';
+  });
+  h += '</div>';
+  if (lista.length > cat.limite) h += '<button class="btn claro mas" type="button" id="catMas">Ver ' + Math.min(40, lista.length - cat.limite) + ' más (quedan ' + (lista.length - cat.limite) + ')</button>';
+  return h;
+}
+var SINOPSIS = null, sinopsisPedida = null;
+function cargarSinopsis() {
+  if (sinopsisPedida) return sinopsisPedida;
+  sinopsisPedida = fetch(URL_CSV_CATALOGO).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (texto) {
+    var filas = leerCSV(texto), enc = (filas[0] || []).map(function (x) { return plano(x.trim()); });
+    var iN = enc.indexOf("nombre"), iS = enc.indexOf("sinopsis"), mapa = {};
+    if (iN === -1 || iS === -1) return (SINOPSIS = mapa);
+    for (var i = 1; i < filas.length; i++) {
+      var t = plano((filas[i][iN] || "").trim().replace(/\s+/g, " ")), sn = (filas[i][iS] || "").trim();
+      if (t && sn && !mapa[t]) mapa[t] = sn;
+    }
+    return (SINOPSIS = mapa);
+  }).catch(function () { sinopsisPedida = null; return null; });
+  return sinopsisPedida;
+}
+function leerCSV(texto) {
+  var filas = [], fila = [], campo = "", com = false;
+  for (var i = 0; i < texto.length; i++) {
+    var c = texto[i];
+    if (com) { if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else com = false; } else campo += c; }
+    else if (c === '"') com = true;
+    else if (c === ",") { fila.push(campo); campo = ""; }
+    else if (c === "\n") { fila.push(campo); filas.push(fila); fila = []; campo = ""; }
+    else if (c !== "\r") campo += c;
+  }
+  if (campo !== "" || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+function abrirArticulo(ref) {
+  var ins = ref.charAt(0) === "i", x = (ins ? D.catalogo.insumos : D.catalogo.libros)[+ref.substring(1)]; if (!x) return;
+  var nombre = ins ? x.n : x.t, foto = fotoCat(x.f);
+  var h = '<button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button>' +
+    (foto ? '<img class="detalle-foto" src="' + esc(foto) + '" alt="' + esc(nombre) + '" onerror="this.outerHTML=\'<div class=&quot;detalle-foto vacia&quot;>Sin foto</div>\'">' : '<div class="detalle-foto vacia">Sin foto</div>') +
+    '<h2 style="margin-top:12px">' + esc(nombre) + '</h2><div class="sub">' + esc(ins ? (x.u ? "Unidad: " + x.u : "Insumo literario") : (x.a || "Autor sin registrar")) + '</div><div>';
+  if (ins) h += x.m ? '<span class="chip fuerte">Se muestra en el catálogo web</span>' : '<span class="chip">Solo interno (no sale en el catálogo web)</span>';
+  else h += (x.g ? '<span class="chip">' + esc(x.g) + '</span>' : '') + (x.tp ? '<span class="chip">' + esc(x.tp) + '</span>' : '') + (x.id ? '<span class="chip">' + esc(x.id) + '</span>' : '') +
+    (x.ci ? '<span class="chip fuerte">Cita a ciegas: el título no sale en el catálogo público</span>' : '');
+  h += '</div><section><div class="rejilla">' + par("Precio", x.p ? L(x.p) : "Sin precio") + par("Disponibles", x.d) +
+    (ins ? par("Código", x.c || "—") : par("Vendidos", x.vd) + par("Último Ingreso", x.in ? fecha(x.in) : "—") + par("Código" + (x.cod.length > 1 ? "s" : ""), x.cod.join(", ") || "—")) + '</div></section>';
+  if (!ins) {
+    var ubs = Object.keys(x.ub).sort(function (a, b) { return x.ub[b] - x.ub[a]; });
+    h += '<section><h3>Dónde Está</h3><table class="simple"><tr><th>Ubicación</th><th class="num">Disponibles</th></tr>' +
+      ubs.map(function (u) { return '<tr><td>' + esc(u) + '</td><td class="num">' + x.ub[u] + '</td></tr>'; }).join("") + '</table></section>';
+    h += '<section><h3>Sinopsis</h3><div class="sinopsis" id="sinopsis">' + (x.ci ? 'Es un ejemplar de cita a ciegas.' : 'Cargando…') + '</div></section>';
+    if (!x.ci && x.d > 0) {
+      var texto = "📚 " + nombre + (x.a ? " — " + x.a : "") + (x.p ? "\n💰 " + L(x.p) : "") + "\nLo encontrás en nuestro catálogo: " + URL_CATALOGO;
+      h += '<p style="margin-top:14px"><a class="btn chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texto) + '">Compartir por WhatsApp</a></p>';
+    }
+  }
+  var f = document.getElementById("ficha");
+  f.innerHTML = h; f.setAttribute("aria-label", "Detalle del " + (ins ? "insumo" : "libro"));
+  document.getElementById("velo").classList.remove("oculto"); f.scrollTop = 0;
+  if (!ins && !x.ci) cargarSinopsis().then(function (m) {
+    var el = document.getElementById("sinopsis"); if (!el || f.dataset.abierto !== ref) return;
+    var sn = m ? m[plano(x.t.trim().replace(/\s+/g, " "))] : null;
+    el.textContent = sn || (m ? "Este libro todavía no tiene sinopsis en el catálogo." : "No se pudo leer la sinopsis (revisá la conexión).");
+  });
+  f.dataset.abierto = ref;
+}
+document.addEventListener("click", function (e) {
+  var a = e.target.closest("[data-cat]"); if (a) { abrirArticulo(a.dataset.cat); return; }
+  var t = e.target.closest("[data-cat-tipo]");
+  if (t) { cat.tipo = t.dataset.catTipo; cat.buscar = ""; cat.gen = ""; cat.ubi = ""; cat.limite = 40; cat.orden = cat.tipo === "libros" ? "reciente" : "az"; pintar(); return; }
+  if (e.target.id === "catMas") { cat.limite += 40; document.getElementById("catResultado").innerHTML = resultadoCatalogo(); }
+});
+document.addEventListener("input", function (e) {
+  if (e.target.id === "catBuscar") { cat.buscar = e.target.value; cat.limite = 40; document.getElementById("catResultado").innerHTML = resultadoCatalogo(); }
+});
+document.addEventListener("change", function (e) {
+  var id = e.target.id;
+  if (id === "catGen" || id === "catUbi" || id === "catOrden" || id === "catDisp") {
+    if (id === "catGen") cat.gen = e.target.value; else if (id === "catUbi") cat.ubi = e.target.value;
+    else if (id === "catOrden") cat.orden = e.target.value; else cat.disp = e.target.checked;
+    cat.limite = 40; document.getElementById("catResultado").innerHTML = resultadoCatalogo();
+  }
+});
+
+// ---------- Más (celular): el resto de las secciones, actualizar, salir e instalar ----------
+var SECCIONES_MAS = [["resumen", "📊", "Resumen"], ["seguimiento", "📞", "Seguimiento"], ["tiendas", "🏪", "Tiendas"],
+  ["estrategia", "🧭", "Estrategia"], ["calidad", "🧹", "Calidad de Datos"], ["accesos", "🔐", "Accesos"]];
+var avisoInstalar = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); avisoInstalar = e; });
+function enApp() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true; }
+function abrirMas() {
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var h = '<div class="hoja-mas"><button class="btn claro chico cerrar" type="button" id="cerrarFicha">Cerrar</button><h2>Más</h2><div class="opciones">';
+  SECCIONES_MAS.forEach(function (s) {
+    h += '<button type="button" data-ir-vista="' + s[0] + '"' + (estado.vista === s[0] ? ' aria-current="true"' : '') + '><span aria-hidden="true">' + s[1] + '</span>' + s[2] + '</button>';
+  });
+  h += '</div><div class="pie"><button class="btn claro" type="button" data-accion-mas="actualizar">Actualizar datos</button><button class="btn claro" type="button" data-accion-mas="salir">Salir</button></div>';
+  if (!enApp()) {
+    h += '<div class="instalar"><b>Tener la app en el celular.</b> ' + (avisoInstalar ? 'Tocá el botón y queda el ícono de Letras &amp; Vinos en tu pantalla de inicio.<p style="margin:10px 0 0"><button class="btn" type="button" data-accion-mas="instalar">Instalar la App</button></p>'
+      : ios ? 'En Safari: tocá el botón Compartir (el cuadro con la flecha hacia arriba) y después «Agregar a inicio».'
+      : 'En Chrome: tocá los tres puntos de arriba a la derecha y después «Instalar app» o «Agregar a la pantalla principal».') + '</div>';
+  }
+  h += '<p class="version">' + esc(D && D.yo ? D.yo.n : "") + ' · ' + (D ? 'datos del ' + fecha(D.hoy) + ' · ' + esc(D.crm || "") : "") + '</p></div>';
+  var f = document.getElementById("ficha");
+  f.innerHTML = h; f.setAttribute("aria-label", "Más secciones");
+  document.getElementById("velo").classList.remove("oculto"); f.scrollTop = 0;
+}
+function irA(vista) {
+  if (!D) return;
+  if (vista === "mas") { abrirMas(); return; }
+  estado.vista = vista; estado.limite = 60; cerrarFicha(); pintar(); window.scrollTo(0, 0);
+}
+document.getElementById("barraAbajo").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (b) irA(b.dataset.vista);
+});
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-ir-vista]"); if (b) { irA(b.dataset.irVista); return; }
+  var a = e.target.closest("[data-accion-mas]"); if (!a) return;
+  if (a.dataset.accionMas === "actualizar") { cerrarFicha(); entrar(true); }
+  else if (a.dataset.accionMas === "salir") { cerrarFicha(); olvidar("clave"); clave = ""; salir(""); }
+  else if (a.dataset.accionMas === "instalar" && avisoInstalar) { avisoInstalar.prompt(); avisoInstalar = null; cerrarFicha(); }
+});
 
 function vistaResumen() {
   var r = D.resumen, pct = function (n) { return r.clientas ? Math.round(n / r.clientas * 100) + "%" : "0%"; };
@@ -654,7 +965,18 @@ function abrirFicha(numero) {
   document.getElementById("cerrarFicha").focus();
 }
 function par(t, v) { return '<div><span>' + t + '</span><b class="num">' + esc(v) + '</b></div>'; }
-function cerrarFicha() { document.getElementById("velo").classList.add("oculto"); }
+function cerrarFicha() { document.getElementById("velo").classList.add("oculto"); document.getElementById("ficha").setAttribute("aria-label", "Ficha del cliente"); }
+// Lo que se dibuja en la ficha también se lee como tarjetas en el celular.
+new MutationObserver(function () { tarjetizar(document.getElementById("ficha")); }).observe(document.getElementById("ficha"), { childList: true, subtree: true });
+new MutationObserver(function () { tarjetizar(document.getElementById("contenido")); }).observe(document.getElementById("contenido"), { childList: true, subtree: true });
+// En el celular, el botón o gesto de «atrás» cierra la ficha en vez de salirse de la app.
+var fichaEnHistoria = false, velo = document.getElementById("velo");
+new MutationObserver(function () {
+  var abierto = !velo.classList.contains("oculto");
+  if (abierto && !fichaEnHistoria) { try { history.pushState({ lyvFicha: 1 }, ""); fichaEnHistoria = true; } catch (e) {} }
+  else if (!abierto && fichaEnHistoria) { fichaEnHistoria = false; try { history.back(); } catch (e) {} }
+}).observe(velo, { attributes: true, attributeFilter: ["class"] });
+window.addEventListener("popstate", function () { if (fichaEnHistoria) { fichaEnHistoria = false; velo.classList.add("oculto"); } });
 
 // ---------- Eventos ----------
 document.getElementById("formClave").addEventListener("submit", function (e) {
@@ -1338,6 +1660,17 @@ function mensajePedido(p) {
   return "¡Hola " + primerNombre(p.n) + "! Te escribimos de Letras & Vinos 🍷📚 Recibimos tu pedido " + p.id + " del catálogo por " + L(p.tot) +
     ". ¿Te ayudamos a completarlo? Con gusto te enviamos el enlace de pago o coordinamos la entrega.";
 }
+// Cómo pidió el cliente que se le entregue y cómo va a pagar (lo que escogió en el catálogo).
+function entregaPedido(p) {
+  var partes = [];
+  if (p.ent === "recoge") partes.push("📍 Recoge en " + (p.lug ? esc(p.lug) : "tienda"));
+  else if (p.ent === "coordinar") partes.push("🤝 Coordinar la entrega con L&V");
+  else if (p.ent) partes.push("🚚 Envío" + (p.lug ? " a " + esc(p.lug) : ""));
+  if (p.pag === "contra_entrega") partes.push("💵 Paga al recibir");
+  else if (p.pag === "anticipado") partes.push("💳 Paga antes");
+  return partes.length ? '<br><small>' + partes.join(" · ") + '</small>' : "";
+}
+
 // Pedidos abiertos (ni registrados ni cancelados, de los últimos 10 días), con o sin ficha.
 function bloquePedidosWeb() {
   var lista = (D.pedidosWeb || []).filter(function (p) {
@@ -1353,7 +1686,7 @@ function bloquePedidosWeb() {
     h += '<div class="clienta"><div class="quien"><b>' + esc(p.n) + '</b><span class="num">' + cel(p.c) + ' · ' + esc(p.id) + '</span></div>' +
       '<div class="dato"><span class="chip' + (p.est === "pagado" ? " fuerte" : "") + '">' + esc(ESTADO_PEDIDO[p.est] || p.est) + '</span><br>' +
       L(p.tot) + ' · ' + p.arts + (p.arts === 1 ? ' artículo' : ' artículos') + ' · ' + fechaCorta(p.f) + ' ' + esc(p.h) + (p.d ? ' (' + hace(p.d) + ')' : ' (hoy)') +
-      '<br><small style="color:var(--suave)">' + esc(p.tit.join(", ")) + '</small><br><small>' + (p.v ? 'Lo atiende ' + esc(p.v.split(" ")[0]) : '<b>Sin socia asignada</b>') + (p.enl ? ' · entró por el enlace de ' + esc(p.enl.split(" ")[0]) : '') + (p.pago ? ' · TodoPago: ' + L(p.pago) : '') + '</small></div><div class="botones">' +
+      '<br><small style="color:var(--suave)">' + esc(p.tit.join(", ")) + '</small><br><small>' + (p.v ? 'Lo atiende ' + esc(p.v.split(" ")[0]) : '<b>Sin socia asignada</b>') + (p.enl ? ' · entró por el enlace de ' + esc(p.enl.split(" ")[0]) : '') + (p.pago ? ' · TodoPago: ' + L(p.pago) : '') + '</small>' + entregaPedido(p) + '</div><div class="botones">' +
       (p.est === "pagado" ? '' : '<a class="btn chico" target="_blank" rel="noopener" href="' + esc("https://wa.me/" + numeroWa(p.c) + "?text=" + encodeURIComponent(mensajePedido(p))) + '">WhatsApp</a>') +
       (c ? '<button class="btn claro chico" type="button" data-ficha="' + c.c + '">Ver Ficha</button>' : '<span class="chip">Cliente nuevo</span>') + '</div></div>';
   });
@@ -1465,6 +1798,10 @@ document.addEventListener("change", function (e) {
   else clave = leer("clave", "");
   if (clave) entrar(false);
 })();
+// App instalable: el service worker solo controla esta página (crm.html), no el catálogo público.
+if ("serviceWorker" in navigator && location.protocol === "https:" && !DEMO) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("crm-sw.js", { scope: "./crm.html" }).catch(function () {}); });
+}
 </script>
 </body>
 </html>
