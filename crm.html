@@ -268,6 +268,9 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
 .numeros h3 small{font-family:var(--texto);font-weight:400}
 .herramientas select{padding:8px 10px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco)}
 .reporte{margin-top:14px;border-top:1px solid var(--linea);padding-top:10px}
+.opcion[aria-pressed=true]{background:var(--vino);border-color:var(--vino);color:#F6F0E6}
+.total-guia{margin-top:12px;padding:12px 14px;border-radius:12px;background:#F1E6DC;font-size:15px}
+.total-guia b{font-family:var(--titulo);font-size:19px;color:var(--vino)}
 @media (max-width:760px){.form-guia{grid-template-columns:1fr}}
 @media (max-width:760px){
   body{font-size:15.5px}
@@ -893,7 +896,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-14";
+var VERSION_PANEL = "crm-15";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -1544,6 +1547,8 @@ function respuestaGuia(r, generando) {
   else if (r.error === "elegir_ciudad") { guia.ciudades = r.opciones || []; guia.error = r.mensaje; }
   else if (r.error === "ya_tiene_guia") { guia.yaTiene = true; guia.error = r.mensaje; }
   else if (r.error === "falta_dato" && r.campo === "ciudad") { guia.ciudades = []; guia.error = r.mensaje; }
+  else if (r.error === "opcion_invalida" && r.campo === "empresa_id" && !generando) { delete guia.cuerpo.empresa_id; prepararGuia(); return; }
+  else if (r.error === "falta_dato" && r.campo === "pago") guia.error = "Escogé quién paga la guía antes de generarla.";
   else guia.error = r.mensaje || r.error;
   pintarGuia();
 }
@@ -1554,6 +1559,7 @@ function pintarGuia() {
     var g = guia.resultado.guia || {};
     h += '<section class="listo"><h3>✅ Guía creada</h3><div class="texto-bot">' + esc(guia.resultado.texto || "") + '</div><p class="botones-fila" style="margin-top:10px">' +
       (g.etiqueta ? '<a class="btn" href="' + esc(g.etiqueta) + '" target="_blank" rel="noopener">🖨️ Etiqueta para imprimir</a>' : '') + (g.enlace ? '<a class="btn claro" href="' + esc(g.enlace) + '" target="_blank" rel="noopener">Rastreo</a>' : '') + '</p>' +
+      (g.pago ? '<p class="nota" style="margin-top:8px">' + (g.pago === "cliente" ? 'La guía la paga el cliente al recibir.' : 'La guía la paga Letras &amp; Vinos.') + ' ' + (g.cobra_al_entregar > 0 ? 'La empresa cobra ' + L(g.cobra_al_entregar) + ' al entregar.' : 'La empresa no cobra nada al entregar.') + '</p>' : '') +
       (guia.resultado.aviso_guardado ? '<div class="error-bot">La guía SÍ se creó en Boxful. No generes otra.</div>' : '') + '</section>';
   } else if (guia.ocupado) h += '<div class="cargando chico">' + (guia.generando ? "Creando la guía en Boxful…" : "Cotizando en Boxful…") + '</div>';
   else {
@@ -1574,22 +1580,41 @@ function pintarGuia() {
         '<label>Contenido<input name="contenido" value="' + esc(dt.contenido || "") + '"></label><label>Valor declarado (L.)<input name="valor" type="number" step="0.01" min="0" value="' + esc(dt.valor || "") + '"></label>' +
         '<label>Paquete<select name="paquete">' + (p.paquetes || []).map(function (n) { return '<option' + (n === pk.nombre ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select></label>' +
         '<label>Bultos<input name="bultos" type="number" min="1" max="10" value="' + esc(pk.bultos || 1) + '"></label>' +
-        '<label class="check ancho"><input type="checkbox" name="cod"' + (p.contra_entrega ? ' checked' : '') + '> Contra entrega (la empresa cobra al cliente)</label>' +
-        '<label>Cobrar al cliente (L.)<input name="cobrar" type="number" step="0.01" min="0" value="' + esc(p.cobrar || 0) + '"></label>' +
         '<label>Recolección<input name="recoleccion" type="date" value="' + esc(String(p.recoleccion || "").split("/").reverse().join("-")) + '"></label>' +
         ((p.origenes || []).length ? '<label class="ancho">Sale de<select name="origen_id"><option value="">' + esc(p.origen || "La de siempre") + '</option>' + p.origenes.map(function (o) { return '<option value="' + esc(o.id) + '"' + (String(guia.cuerpo.origen_id) === String(o.id) ? ' selected' : '') + '>' + esc(o.direccion) + '</option>'; }).join("") + '</select></label>' : '') +
         '<p class="ancho"><button class="btn claro" type="submit">Volver a cotizar con estos datos</button></p></form>' +
         (p.envio_paga_cliente ? '<p class="nota">El envío lo paga el cliente a la empresa al recibir.</p>' : '') + '</section>';
+      h += seccionCobroGuia(p);
       h += '<section><h3>Empresa</h3>' + (p.empresas.length ? '<div class="empresas">' + p.empresas.map(function (e) {
         return '<label><input type="radio" name="empresa" data-guia-empresa="' + esc(e.id) + '"' + (String(guia.cuerpo.empresa_id) === String(e.id) ? ' checked' : '') + '><span><b>' + esc(e.nombre) + '</b><small>' + esc([e.entrega, e.llega ? "llega " + e.llega : "", e.promocion ? "promoción" : ""].filter(Boolean).join(" · ")) + '</small></span><b class="num">' + esc(p.moneda || "L.") + ' ' + Number(e.precio).toFixed(2) + '</b></label>';
       }).join("") + '</div>' : '<p class="nota">Boxful no dio empresas para este envío.</p>') + (p.exacta === false ? '<p class="nota">Cotización aproximada.</p>' : '') + '</section>';
       if (p.falta && p.falta.length) h += '<div class="error-bot">Falta: ' + esc(p.falta.join(", ")) + '</div>';
-      h += '<p style="margin-top:14px"><button class="btn" type="button" data-guia="generar"' + ((p.falta && p.falta.length) || !guia.cuerpo.empresa_id ? ' disabled' : '') + '>🧾 Generar la guía</button></p>';
+      if (!guia.cuerpo.pago) h += '<p class="nota" style="margin-top:12px">Para generar la guía, escogé arriba quién paga la guía.</p>';
+      h += '<p style="margin-top:14px"><button class="btn" type="button" data-guia="generar"' + ((p.falta && p.falta.length) || !guia.cuerpo.empresa_id || !guia.cuerpo.pago ? ' disabled' : '') + '>🧾 Generar la guía</button></p>';
     } else if (!guia.ciudades && !guia.yaTiene) h += '<p><button class="btn claro" type="button" data-guia="preparar">Reintentar</button></p>';
   }
   var f = document.getElementById("ficha");
   f.innerHTML = h; f.setAttribute("aria-label", "Guía de Boxful");
   document.getElementById("velo").classList.remove("oculto");
+}
+// Quién paga la guía (el envío) y si la empresa cobra el pedido al entregar son dos cosas aparte (motor-2c.2).
+function seccionCobroGuia(p) {
+  var sel = guia.cuerpo.pago || "", cobra = guia.cuerpo.cobrar_pedido !== undefined ? guia.cuerpo.cobrar_pedido : p.cobrar_pedido;
+  var h = '<section><h3>Cobro</h3><p class="pregunta-texto" style="font-size:18px;margin:0 0 8px">¿Quién paga la guía?</p><div class="opciones-bot">' +
+    (p.pagos || []).map(function (x) { return '<button type="button" class="opcion" data-guia-pago="' + esc(x.id) + '" aria-pressed="' + (sel === x.id) + '">' + esc(x.nombre) + (x.id === p.pago_sugerido ? ' ⭐' : '') + '</button>'; }).join("") + '</div>' +
+    (p.pago_sugerido && !sel ? '<p class="nota">⭐ es lo que sugiere el bot para esta compra.</p>' : '') +
+    '<label class="check" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="guiaCobrarPedido"' + (cobra ? ' checked' : '') + '> La empresa cobra el pedido al entregar</label>' +
+    '<p class="nota" style="margin:4px 0 0">' + (p.pedido_pagado ? 'El pedido ya está pagado.' : 'El pedido está pendiente de pago.') + '</p>';
+  if (cobra) h += '<div class="form-guia" style="margin-top:8px"><label>Monto del pedido (L.)<input id="guiaMontoPedido" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(guia.cuerpo.cobrar !== undefined ? guia.cuerpo.cobrar : (p.monto_pedido || 0)) + '"></label>' +
+    '<p style="align-self:end;margin:0"><button class="btn claro chico" type="button" data-guia="recotizar">Usar este monto</button></p></div>';
+  h += '<div class="total-guia">' + (p.contra_entrega && p.cobrar > 0 ? 'Al entregar, la empresa le cobra al cliente <b>' + L(p.cobrar) + '</b>' + (p.paga_cliente ? ' (incluye el envío)' : '') + '.' : 'Al entregar, la empresa no le cobra nada al cliente.') + '</div>';
+  return h + '</section>';
+}
+function leerCobroGuia() {
+  var c = guia.cuerpo, ch = document.getElementById("guiaCobrarPedido"), m = document.getElementById("guiaMontoPedido");
+  delete c.cod;
+  if (ch) c.cobrar_pedido = ch.checked;
+  if (m && m.value !== "") c.cobrar = +m.value;
 }
 function leerFormGuia(f) {
   var c = guia.cuerpo, v = function (n) { return f.elements[n] ? f.elements[n].value.trim() : ""; };
@@ -1598,7 +1623,7 @@ function leerFormGuia(f) {
   c.datos = { nombre: v("nombre"), celular: v("celular"), direccion: v("direccion"), referencia: v("referencia"), contenido: v("contenido") };
   if (v("valor")) c.datos.valor = +v("valor");
   c.paquete = { nombre: v("paquete"), bultos: +v("bultos") || 1 };
-  c.cod = f.elements.cod.checked; c.cobrar = +v("cobrar") || 0;
+  leerCobroGuia();
   if (v("recoleccion")) c.recoleccion = v("recoleccion").split("-").reverse().join("/");
   if (f.elements.origen_id) { if (v("origen_id")) c.origen_id = v("origen_id"); else delete c.origen_id; }
 }
@@ -1610,7 +1635,8 @@ function vistaCotizar() {
     '<form class="form-guia" id="formCotizar"><label class="ancho">Ciudad<input name="ciudad" value="' + esc(k.cuerpo.ciudad || (r && r.ciudad ? r.ciudad.nombre : "")) + '" placeholder="Ej. San Pedro Sula"' + (k.de ? '' : ' required') + '></label>' +
     '<label>Paquete<select name="paquete"><option value="">El de siempre</option>' + ((r && r.paquetes) || []).map(function (n) { return '<option' + (k.cuerpo.paquete && k.cuerpo.paquete.nombre === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select></label>' +
     '<label>Bultos<input name="bultos" type="number" min="1" max="10" value="' + esc((k.cuerpo.paquete && k.cuerpo.paquete.bultos) || 1) + '"></label>' +
-    '<label class="check ancho"><input type="checkbox" name="cod"' + (k.cuerpo.cod ? ' checked' : '') + '> Contra entrega</label>' +
+    '<label>¿Quién paga la guía?<select name="pago"><option value="lyv"' + (k.cuerpo.pago !== "cliente" ? ' selected' : '') + '>Nosotras (L&amp;V)</option><option value="cliente"' + (k.cuerpo.pago === "cliente" ? ' selected' : '') + '>El cliente, al recibir</option></select></label>' +
+    '<label class="check"><input type="checkbox" name="cobrar_pedido"' + (k.cuerpo.cobrar_pedido ? ' checked' : '') + '> La empresa cobra el pedido al entregar</label>' +
     '<label>Valor declarado (L.)<input name="valor" type="number" min="0" step="0.01" value="' + esc(k.cuerpo.valor || "") + '"></label>' +
     '<p class="ancho"><button class="btn" type="submit">💲 Cotizar</button></p></form>';
   if (k.ocupado) h += '<div class="cargando chico">Cotizando en Boxful…</div>';
@@ -1619,7 +1645,7 @@ function vistaCotizar() {
   if (r && !k.ocupado) {
     h += '<h3 style="margin-top:14px">' + esc(r.ciudad.nombre) + (r.ciudad.estado ? ' (' + esc(r.ciudad.estado) + ')' : '') + '</h3><div class="empresas">' + r.empresas.map(function (e) {
       return '<label><span>' + (e.contra_entrega ? '' : '⛔') + '</span><span><b>' + esc(e.nombre) + '</b><small>' + esc([e.entrega, e.llega ? "llega " + e.llega : "", e.promocion ? "promoción" : "", e.contra_entrega ? "" : "no acepta contra entrega"].filter(Boolean).join(" · ")) + '</small></span><b class="num">' + esc(r.moneda || "L.") + ' ' + Number(e.precio).toFixed(2) + '</b></label>';
-    }).join("") + '</div><p class="nota">Paquete: ' + esc(r.paquete && r.paquete.nombre || "") + (r.contra_entrega ? ' · contra entrega' : '') + (r.exacta === false ? ' · cotización aproximada' : '') + ' · sale de ' + esc(r.origen || "") + '</p>';
+    }).join("") + '</div><p class="nota">Paquete: ' + esc(r.paquete && r.paquete.nombre || "") + (r.contra_entrega ? ' · la empresa cobra al entregar' : '') + (r.exacta === false ? ' · cotización aproximada' : '') + ' · sale de ' + esc(r.origen || "") + '</p>';
   }
   return h + '</div>';
 }
@@ -1627,7 +1653,7 @@ function cotizar() {
   var k = vender.cot; k.ocupado = true; k.error = ""; k.ciudades = null; pintarVender();
   bot("envio/cotizar", k.cuerpo).then(function (r) {
     k.ocupado = false;
-    if (r.ok) { k.r = r; delete k.cuerpo.ciudad_id; k.cuerpo.ciudad = r.ciudad.nombre; }
+    if (r.ok) { k.r = r; k.cuerpo.ciudad_id = r.ciudad.id; k.cuerpo.ciudad = r.ciudad.nombre; }
     else if (r.error === "elegir_ciudad") { k.ciudades = r.opciones || []; k.error = r.mensaje; }
     else k.error = r.mensaje || r.error;
     pintarVender();
@@ -1727,12 +1753,14 @@ document.addEventListener("click", function (e) {
     var a = b.dataset.guia;
     if (a === "generar") generarGuia();
     else if (a === "preparar") prepararGuia();
+    else if (a === "recotizar") { leerCobroGuia(); prepararGuia(); }
     else if (a === "otra") { guia.cuerpo.otra_guia = true; prepararGuia(); }
     else if (a === "ultimo") { guia.cuerpo.usar_ultimo = true; delete guia.cuerpo.datos; delete guia.cuerpo.ciudad; delete guia.cuerpo.ciudad_id; prepararGuia(); }
     return;
   }
   if ((b = t.closest("[data-guia-ciudad]")) && guia) { delete guia.cuerpo.ciudad; guia.cuerpo.ciudad_id = guia.ciudades[+b.dataset.guiaCiudad].id; prepararGuia(); return; }
   if ((b = t.closest("[data-guia-empresa]")) && guia) { guia.cuerpo.empresa_id = b.dataset.guiaEmpresa; pintarGuia(); return; }
+  if ((b = t.closest("[data-guia-pago]")) && guia) { leerCobroGuia(); guia.cuerpo.pago = b.dataset.guiaPago; prepararGuia(); return; }
   if ((b = t.closest("[data-cot-ciudad]"))) { var k = vender.cot; delete k.cuerpo.ciudad; k.cuerpo.ciudad_id = k.ciudades[+b.dataset.cotCiudad].id; cotizar(); return; }
   if ((b = t.closest("[data-cot]"))) { vender.cot = { cuerpo: {} }; pintarVender(); return; }
 });
@@ -1746,12 +1774,13 @@ document.addEventListener("submit", function (e) {
     var k = vender.cot, v = function (n) { return f.elements[n].value.trim(); };
     if (v("ciudad") && v("ciudad") !== k.cuerpo.ciudad) { delete k.cuerpo.ciudad_id; k.cuerpo.ciudad = v("ciudad"); }
     if (v("paquete")) k.cuerpo.paquete = { nombre: v("paquete"), bultos: +v("bultos") || 1 }; else if (+v("bultos") > 1) k.cuerpo.paquete = { bultos: +v("bultos") }; else delete k.cuerpo.paquete;
-    k.cuerpo.cod = f.elements.cod.checked; if (v("valor")) k.cuerpo.valor = +v("valor"); else delete k.cuerpo.valor;
+    delete k.cuerpo.cod; k.cuerpo.pago = v("pago"); k.cuerpo.cobrar_pedido = f.elements.cobrar_pedido.checked; if (v("valor")) k.cuerpo.valor = +v("valor"); else delete k.cuerpo.valor;
     cotizar();
   }
 });
 document.addEventListener("change", function (e) {
   if (e.target.id === "desMios") { vender.desMios = e.target.checked; pintarVender(); }
+  else if (e.target.id === "guiaCobrarPedido" && guia) { leerCobroGuia(); prepararGuia(); }
   else if (e.target.id === "compMios") { vender.misComp = e.target.checked; cargarLista("compromisos"); }
 });
 
