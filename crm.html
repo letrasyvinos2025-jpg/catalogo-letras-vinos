@@ -269,6 +269,22 @@ table.simple td.num,table.simple th.num{text-align:right;white-space:nowrap}
 .herramientas select{padding:8px 10px;border:1px solid var(--linea);border-radius:9px;background:var(--blanco)}
 .reporte{margin-top:14px;border-top:1px solid var(--linea);padding-top:10px}
 .opcion[aria-pressed=true]{background:var(--vino);border-color:var(--vino);color:#F6F0E6}
+.cq-origen{display:grid!important;place-items:center;font:700 12px var(--texto);color:var(--borgona);height:44px!important}
+.alerta-txt{color:#A1301F!important}
+.cq-fila{grid-template-columns:44px 1fr}
+.cq-fila .cantidad{grid-column:2}
+.cq-fila .descuento-prod input{width:120px}
+.enlace-socia{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.enlace-socia .qr img{border-radius:12px;background:#fff;padding:6px;border:1px solid var(--borde)}
+.enlace-url{font-size:16px;word-break:break-all;margin:0 0 6px}
+.params{display:grid;gap:10px;margin-top:12px}
+.param{border-top:1px solid var(--linea);padding-top:10px;display:grid;gap:6px}
+.param small{display:block;color:var(--suave);font-size:12.5px}
+.param-valor .num{font-family:var(--titulo);font-size:18px;color:var(--vino)}
+details.tarjeta summary{cursor:pointer;list-style:none}
+details.tarjeta summary::-webkit-details-marker{display:none}
+button.chip{cursor:pointer;font:inherit}
+@media (max-width:560px){.enlace-socia{grid-template-columns:1fr;justify-items:start}}
 .total-guia{margin-top:12px;padding:12px 14px;border-radius:12px;background:#F1E6DC;font-size:15px}
 .total-guia b{font-family:var(--titulo);font-size:19px;color:var(--vino)}
 @media (max-width:760px){.form-guia{grid-template-columns:1fr}}
@@ -896,7 +912,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-15";
+var VERSION_PANEL = "crm-16";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -905,13 +921,13 @@ var op = null;
 
 function ventaNueva(tipo) {
   return { tipo: tipo || "libros", paso: "elegir", datos: {}, libros: [], productos: [], por_volumen: false, cuenta: "",
-           historial: [], pregunta: null, error: "", resumen: null, idem: "", registrando: false, ocupado: false, buscar: "" };
+           historial: [], pregunta: null, error: "", resumen: null, idem: "", registrando: false, ocupado: false, buscar: "", tienda: "", traslado: false, regalo: "" };
 }
 function restaurarVenta() {
   var v = leer("venta_borrador", null);
   if (!v || !v.tipo) return ventaNueva("libros");
   var n = ventaNueva(v.tipo);
-  ["datos", "libros", "productos", "por_volumen", "cuenta", "historial", "idem"].forEach(function (k) { if (v[k] !== undefined) n[k] = v[k]; });
+  ["datos", "libros", "productos", "por_volumen", "cuenta", "historial", "idem", "tienda", "traslado"].forEach(function (k) { if (v[k] !== undefined) n[k] = v[k]; });
   if (v.paso === "datos" || v.paso === "resumen") n.paso = "datos";    // se retoma preguntándole otra vez al bot (nunca se guarda sola)
   return n;
 }
@@ -919,7 +935,7 @@ function guardarVenta() {
   var hay = venta.libros.length || venta.productos.length || Object.keys(venta.datos).length;
   if (!hay) { olvidar("venta_borrador"); return; }
   guardar("venta_borrador", { tipo: venta.tipo, paso: venta.paso, datos: venta.datos, libros: venta.libros, productos: venta.productos,
-                              por_volumen: venta.por_volumen, cuenta: venta.cuenta, historial: venta.historial.slice(-40), idem: venta.idem });
+                              por_volumen: venta.por_volumen, cuenta: venta.cuenta, historial: venta.historial.slice(-40), idem: venta.idem, tienda: venta.tienda, traslado: venta.traslado });
 }
 function nuevoIdem() { return "app-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); }
 
@@ -1071,6 +1087,7 @@ function cuerpoVenta() {
   }
   if (venta.productos.length) c.productos = venta.productos.map(function (p) { var x = { codigo: p.codigo, cantidad: p.cantidad }; if (p.descuento && p.descuento.tipo !== "No Aplica") x.descuento = p.descuento; return x; });
   if (venta.cuenta) c.cuenta = venta.cuenta;
+  if (venta.tienda) { c.tienda = venta.tienda; if (venta.tipo === "libros" && venta.traslado) c.traslado = true; if (venta.regalo) c.regalo = venta.regalo; }
   if (venta.archivoDni) c.datos = Object.assign({}, c.datos, { dni: venta.archivoDni });
   return c;
 }
@@ -1118,6 +1135,8 @@ function responderVenta(valor) {
   var q = venta.pregunta; if (!q || valor === undefined) return;
   venta.historial.push(JSON.stringify({ datos: venta.datos, libros: venta.libros, cuenta: venta.cuenta, dni: !!venta.archivoDni }));
   if (q.campo === "dni") venta.archivoDni = valor;
+  else if (q.campo === "regalo") venta.regalo = valor && typeof valor === "object" ? valor.codigo : valor;
+  else if (q.campo === "tienda") venta.tienda = valor;
   else if (q.campo === "cuenta") venta.cuenta = valor;
   else if (q.ejemplar) { var it = venta.libros[q.libro - 1]; it.codigo = valor.codigo; it.ubicacion = valor.ubicacion; delete it.titulo; }
   else if (q.libro) venta.libros[q.libro - 1][q.campo] = valor;
@@ -1184,7 +1203,8 @@ function resumenCarrito() {
   return p.join(" · ");
 }
 function vistaResumenVenta(r) {
-  var h = '<div class="texto-bot">' + esc(r.texto) + '</div>';
+  var h = (r.tienda ? '<p class="chip fuerte">🏪 Venta de ' + esc(r.tienda) + '</p>' : '') + '<div class="texto-bot">' + esc(r.texto) + '</div>';
+  if (r.regalia) h += '<p class="nota">🎁 ' + esc(r.regalia.cliente || "El cliente") + ' llegó al sello ' + esc(r.regalia.sellos) + ' y le toca su ' + esc(r.regalia.extra) + ': al guardar se escoge el regalo.</p>';
   if (r.avisos && r.avisos.length) h += '<ul class="avisos">' + r.avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join("") + '</ul>';
   if (r.cliente_conocido && r.cliente_conocido.tarjeta && r.cliente_conocido.tarjeta.premios_pendientes && r.cliente_conocido.tarjeta.premios_pendientes.length)
     h += '<p class="nota">🎁 Premios pendientes del cliente: ' + esc(r.cliente_conocido.tarjeta.premios_pendientes.join(", ")) + '</p>';
@@ -1200,6 +1220,12 @@ function miniatura(f, alt) { var u = fotoCat(f); return '<span class="mini">' + 
 function vistaElegir() {
   var libros = venta.tipo === "libros", o = vender.opciones, h = '<div class="tarjeta venta">';
   h += '<div class="venta-cab"><b>' + (libros ? "Venta de libros" : "Venta de productos literarios") + '</b><span>' + resumenCarrito() + '</span></div>';
+  if (o && o.tiendas && o.tiendas.length) {
+    h += '<div class="form-guia" style="margin:0"><label class="ancho">¿Quién vende?<select id="venTienda"><option value="">' + esc(D && D.yo ? D.yo.n : "Yo") + '</option>' +
+      o.tiendas.map(function (t) { return '<option value="' + esc(t.nombre) + '"' + (venta.tienda === t.nombre ? ' selected' : '') + '>🏪 ' + esc(t.nombre) + '</option>'; }).join("") + '</select></label>' +
+      (venta.tienda && libros ? '<label class="check ancho"><input type="checkbox" id="venTraslado"' + (venta.traslado ? ' checked' : '') + '> Traer libros de otras ubicaciones (traslado)</label>' : '') + '</div>' +
+      (venta.tienda ? '<p class="nota">Venta a nombre de ' + esc(venta.tienda) + ': precio de lista, sin descuentos ni caja, pagada y entregada; cuenta para su comisión y rebaja su inventario.</p>' : '');
+  }
   if (venta.datos.cliente || venta.datos.celular) h += '<p class="chip fuerte">Cliente: ' + esc(venta.datos.cliente || "") + (venta.datos.celular ? " · " + esc(venta.datos.celular) : "") + ' <button type="button" class="enlace" data-venta="sin-cliente">quitar</button></p>';
   if (libros) {
     h += '<h3>Libros</h3>';
@@ -1353,6 +1379,10 @@ function responderOp(valor) {
   var q = op.pregunta; if (!q || valor === undefined) return;
   op.historial.push(JSON.stringify(op.cuerpo));
   if (valor && typeof valor === "object" && valor.id !== undefined && /_id$/.test(q.campo)) valor = valor.id;
+  if (valor && typeof valor === "object" && valor.codigo !== undefined && (q.campo === "codigo" || q.campo === "regalo")) {
+    if (op.especial && op.especial(valor.codigo)) { op.historial.pop(); return; }
+    valor = valor.codigo;
+  }
   if (q.campo === "ciudad_id") quitarEn(op.cuerpo, "ciudad");
   ponerEn(op.cuerpo, q.campo, valor); op.error = ""; op.pregunta = null;
   if (op.confirmado) enviarOp();
@@ -1385,7 +1415,7 @@ function enviarOp() {
   bot(op.ruta, c).then(function (r) {
     if (op !== esta) return;
     op.ocupado = false;
-    if (r.ok) { op.resultado = r; if (op.alTerminar) op.alTerminar(r); if (op.lista) { vender[op.lista] = null; if (estado.vista === "vender" || estado.vista === "operacion") cargarLista(op.lista); } }
+    if (r.ok) { op.resultado = r; if (op.alTerminar) { op.alTerminar(r); pintarVender(); } if (op.lista) { vender[op.lista] = null; if (estado.vista === "vender" || estado.vista === "operacion") cargarLista(op.lista); } }
     else errorOp(r);
     pintarOp();
   }, function (e) { if (op !== esta) return; op.ocupado = false; op.error = e.message; pintarOp(); });
@@ -1458,15 +1488,25 @@ var TITULOS_OPER = {
   compromisos: ["Compromisos", "Lo que quedó acordado entre las socias, con su responsable y su fecha."],
   cuentas: ["Cuentas con L&V", "Lo que cada socia pagó por la casa y el dinero de la casa que cayó en su cuenta."],
   reportes: ["Reportes", "Los números de ventas y los mismos reportes que manda el bot."],
-  cotizar: ["Cotizar un Envío", "Cuánto cobra cada empresa de Boxful. No crea guía."]
+  cotizar: ["Cotizar un Envío", "Cuánto cobra cada empresa de Boxful. No crea guía."],
+  cotizacion: ["Cotizar Libros", "El precio de libros del proveedor de México o de Amazon, con el cambio del día. Al registrarla, se le respeta el precio al cliente y sale el PDF para mandarle."],
+  inventario: ["Inventario", "Lo que hay que reabastecer, lo agotado, lo que acaba de entrar y el catálogo en PDF."],
+  redes: ["Redes", "El turno de redes, tu enlace del catálogo y las lecturas que salen en «Quiénes somos»."],
+  regalias: ["Regalías Pendientes", "Clientes que llegaron a un sello con regalo físico y todavía no se les escogió."],
+  parametros: ["Parámetros", "Los precios y reglas con que calcula el bot."]
 };
 function vistaOperacion() {
   var s = vender.subOp || "despachos", t = TITULOS_OPER[s] || TITULOS_OPER.despachos;
-  var h = '<h2>' + esc(t[0]) + '</h2><p class="intro">' + esc(t[1]) + '</p>' + (s === "cotizar" ? '<p><button type="button" class="enlace" data-oper-sub="despachos">‹ Volver a Despachos</button></p>' : '') + '<div class="aviso-bot oculto"></div>';
+  var h = '<h2>' + esc(t[0]) + '</h2><p class="intro">' + esc(t[1]) + '</p>' + (s === "cotizar" || s === "regalias" ? '<p><button type="button" class="enlace" data-oper-sub="despachos">‹ Volver a Despachos</button></p>' : '') + '<div class="aviso-bot oculto"></div>';
   if (DEMO) h += '<div class="que-hacer">Esta es la vista previa: no se conecta con el bot.</div>';
   if (s === "solicitudes") return h + vistaSolicitudesBot();
   if (s === "compromisos") return h + vistaCompromisosBot();
   if (s === "cotizar") return h + vistaCotizar();
+  if (s === "cotizacion") return h + vistaCotizacion();
+  if (s === "inventario") return h + vistaInventarioBot();
+  if (s === "redes") return h + vistaRedesBot();
+  if (s === "regalias") return h + vistaRegaliasBot();
+  if (s === "parametros") return h + vistaParametrosBot();
   if (s === "cuentas") return h + vistaCuentasBot();
   if (s === "reportes") return h + vistaReportesBot();
   return h + vistaDespachosBot();
@@ -1475,7 +1515,7 @@ function vistaDespachosBot() {
   var r = vender.despachos;
   if (!r && !vender.cargando && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("despachos"); }, 0);
   var h = '<div class="herramientas"><span class="cuenta">' + (r ? r.despachos.length + ' compras sin entregar' + (r.quien_prepara ? ' · prepara ' + esc(String(r.quien_prepara).split(" ")[0]) : '') : 'Compras sin entregar') + '</span>' +
-    '<label class="cat-check"><input type="checkbox" id="desMios"' + (vender.desMios ? ' checked' : '') + '> Solo las mías</label><button class="btn claro chico" type="button" data-oper-sub="cotizar">Cotizar un envío</button><button class="btn claro chico" type="button" data-recargar="despachos">Volver a leer</button></div>' + cabeceraLista("despachos");
+    '<label class="cat-check"><input type="checkbox" id="desMios"' + (vender.desMios ? ' checked' : '') + '> Solo las mías</label><button class="btn claro chico" type="button" data-oper-sub="cotizar">Cotizar un envío</button><button class="btn claro chico" type="button" data-oper-sub="regalias">🎁 Regalías</button><button class="btn claro chico" type="button" data-recargar="despachos">Volver a leer</button></div>' + cabeceraLista("despachos");
   if (!r) return h;
   var lista = r.despachos.map(function (d, i) { return { d: d, i: i }; }).filter(function (o) { return !vender.desMios || o.d.mia; });
   if (!lista.length) return h + '<div class="vacio">No hay compras pendientes de entregar.</div>';
@@ -1489,7 +1529,7 @@ function vistaDespachosBot() {
       '<div class="dato">' + esc(lleva) + (caja ? '<br><small>📦 ' + esc(caja) + '</small>' : '') + (d.vinos.length ? '<br><small>🍷 ' + esc(d.vinos.join(", ")) + '</small>' : '') + (d.tarjetas ? '<br><small>💌 ' + d.tarjetas + ' tarjeta(s)</small>' : '') +
       '<br><small>' + (d.domicilio ? '🚚 ' + esc(d.ciudad || "") + (d.direccion ? ' · ' + esc(d.direccion) : '') + (d.recibe ? ' · recibe ' + esc(d.recibe) : '') : '🤝 Se entrega en persona') + '</small>' +
       '<br><small>' + (d.en_camino ? '<span class="chip fuerte">En camino</span> ' : '<span class="chip">Por preparar</span> ') + (d.sin_pago ? '<span class="chip alerta">💵 Cobrar ' + L(d.por_cobrar) + '</span> ' : '') +
-      (d.viejo ? '<span class="chip alerta">Más de 2 meses</span> ' : '') + (d.regalias && d.regalias.length ? '<span class="chip">🎁 Regalía pendiente (en Telegram)</span> ' : '') + (d.evento ? '<span class="chip">🎟️ Evento</span>' : '') + '</small>' +
+      (d.viejo ? '<span class="chip alerta">Más de 2 meses</span> ' : '') + (d.regalias && d.regalias.length ? '<button type="button" class="chip" data-oper-sub="regalias">🎁 Regalía pendiente</button> ' : '') + (d.evento ? '<span class="chip">🎟️ Evento</span>' : '') + '</small>' +
       (g ? '<br><small>🧾 ' + (g.sin_guia ? 'La lleva ' + esc(g.sin_guia) : esc(g.empresa) + ' ' + esc(g.numero)) + (g.enlace ? ' · <a href="' + esc(g.enlace) + '" target="_blank" rel="noopener">rastreo</a>' : '') + (g.etiqueta ? ' · <a href="' + esc(g.etiqueta) + '" target="_blank" rel="noopener">etiqueta</a>' : '') + '</small>' : '') +
       '<details><summary>Ver el detalle del bot</summary><div class="texto-bot" style="margin-top:6px">' + esc(d.texto) + '</div></details></div>' +
       '<div class="botones">' + (d.en_camino ? '' : '<button class="btn claro chico" type="button" data-desp="' + i + '" data-accion="salio">🚚 Ya salió</button>') +
@@ -1977,6 +2017,363 @@ document.addEventListener("change", function (e) {
   else if (t.id === "repAnio") k.anio = +t.value;
 });
 
+// ====================== Fase 2d (crm-16): lo que solo estaba en Telegram ======================
+// Cotizar con el proveedor, inventario (reabastecimiento, agotados, catálogo PDF), redes (turno, mi enlace,
+// lecturas), regalías pendientes y parámetros. Todo lo calcula y lo guarda el bot (motor-2d).
+var d2 = {};   // d2[clave] = { cargando, error, r }
+function cargarD2(clave, ruta, cuerpo) {
+  var e = d2[clave] = d2[clave] || {};
+  e.cargando = true; e.error = ""; pintarVender();
+  return bot(ruta, cuerpo || {}).then(function (r) {
+    e.cargando = false; if (r.ok) e.r = r; else { e.error = r.mensaje || r.error; e.falta = r.error === "falta_dato" ? r : null; }
+    pintarVender(); return r;
+  }, function (err) { e.cargando = false; e.error = err.message; pintarVender(); });
+}
+function estadoD2(clave, ruta, cuerpo) {
+  var e = d2[clave];
+  if (!e && !DEMO) { setTimeout(function () { cargarD2(clave, ruta, cuerpo); }, 0); return '<div class="cargando chico">Leyendo en el bot…</div>'; }
+  if (!e) return '';
+  if (e.cargando) return '<div class="cargando chico">Leyendo en el bot…</div>';
+  if (e.error && !e.falta) return '<div class="error-bot">' + esc(e.error) + ' <button type="button" class="enlace" data-d2-recargar="' + clave + '">Reintentar</button></div>';
+  return '';
+}
+var RUTAS_D2 = { reab: "inventario/reabastecimiento", agot: "inventario/agotados", turno: "redes/turno", enlace: "catalogo/mi-enlace", lecturas: "catalogo/lecturas", regalias: "regalias/lista", params: "parametros/lista" };
+function escribirBot(ruta, cuerpo) { var c = JSON.parse(JSON.stringify(cuerpo)); c.idem = nuevoIdem(); return bot(ruta, c); }
+function enlaceArchivo(a, texto, principal) {
+  if (!a || !a.url) return '';
+  return '<a class="btn' + (principal ? '' : ' claro') + ' chico" href="' + esc(a.url) + '" target="_blank" rel="noopener" download="' + esc(a.nombre || "") + '">' + esc(texto || a.nombre) + '</a>';
+}
+function subnavD2(lista, actual, attr) {
+  return '<div class="subnav">' + lista.map(function (x) { return '<button type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (actual === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div>';
+}
+
+// ----- 🧮 Cotizar con el proveedor -----
+var cq = { tipo: "detalle", cliente: "", items: [], prep: null, ocupado: false, error: "", modo: "proveedor", busq: "", res: null, buscando: false, errorBusq: "", amz: null, reg: null, id: "", idem: "" };
+function vistaCotizacion() {
+  var h = '<div class="tarjeta"><div class="cat-tipo" style="margin-bottom:12px"><button type="button" data-cq-tipo="detalle" aria-pressed="' + (cq.tipo === "detalle") + '">Cliente al detalle</button><button type="button" data-cq-tipo="mayorista" aria-pressed="' + (cq.tipo === "mayorista") + '">Mayorista (reventa)</button></div>' +
+    '<div class="form-guia"><label class="ancho">Cliente (celular o nombre, opcional: para respetarle el precio)<input id="cqCliente" value="' + esc(cq.cliente) + '" autocomplete="off"></label></div></div>';
+  // libros
+  h += '<div class="tarjeta" style="margin-top:12px"><h3>Libros</h3>';
+  if (!cq.items.length) h += '<p class="nota">Agregá los libros abajo: del proveedor (pesos mexicanos), de Amazon (dólares) o escritos a mano.</p>';
+  var lineas = cq.prep ? cq.prep.lineas : [];
+  cq.items.forEach(function (it, i) {
+    var l = lineas[i], base = it.origen === "amazon" ? "US$ " + Number(it.precio_usd).toFixed(2) + (it.peso_lb ? " · " + it.peso_lb + " lb" : "") : "MX$ " + Number(it.precio_mx).toFixed(2);
+    h += '<div class="fila-venta cq-fila"><span class="mini cq-origen">' + (it.origen === "amazon" ? "US" : "MX") + '</span><span class="nombre"><b>' + esc(l ? l.titulo_cliente : it.titulo) + '</b><small>' + esc(base) + (it.origen === "amazon" ? " · Amazon" : " · Proveedor") + '</small>';
+    if (l) {
+      h += '<small><b class="num">' + L(cq.tipo === "mayorista" ? l.mayoreo : l.precio) + '</b> c/u' + (l.cantidad > 1 ? ' · total ' + L(cq.tipo === "mayorista" ? l.total_mayoreo : l.total) : '') + (l.manual ? ' · precio a mano' : '') + '</small>';
+      if (l.respetado) h += '<small>📌 Se le respeta ' + L(l.respetado.precio) + ' (cotizado el ' + esc(l.respetado.fecha) + ')</small>';
+      if (l.en_inventario) h += '<small>📚 Ya lo tenemos: ' + l.en_inventario.disponible + ' disp. a ' + L(l.en_inventario.precio) + '</small>';
+      else if (l.precio_catalogo) h += '<small>En nuestro catálogo a ' + L(l.precio_catalogo) + (l.catalogo_nombre ? ' (' + esc(l.catalogo_nombre) + ')' : '') + '</small>';
+      if (l.precio_bajo_costo || l.mayoreo_bajo_costo) h += '<small class="alerta-txt">⚠️ Queda por debajo del costo (' + L(cq.tipo === "mayorista" ? l.costo_mayorista : l.costo_unitario) + ')</small>';
+      if (l.peso_estimado) h += '<small>Peso estimado: revisalo si lo sabés.</small>';
+      h += '<span class="descuento-prod"><input type="number" min="0" step="1" inputmode="decimal" data-cq-manual="' + i + '" placeholder="Precio L." value="' + esc((cq.tipo === "mayorista" ? it.mayoreo_manual : it.precio_manual) || "") + '" aria-label="Precio a mano"><button type="button" class="btn claro chico" data-cq-usar="' + i + '">Usar</button></span>';
+    }
+    h += '</span><span class="cantidad"><button type="button" class="btn claro chico" data-cq-cant="' + i + '" data-d="-1" aria-label="Uno menos">−</button><b class="num">' + it.cantidad + '</b><button type="button" class="btn claro chico" data-cq-cant="' + i + '" data-d="1" aria-label="Uno más">+</button></span></div>';
+  });
+  // agregar
+  h += '<h3 style="margin-top:16px">Agregar un Libro</h3><div class="cat-tipo"><button type="button" data-cq-modo="proveedor" aria-pressed="' + (cq.modo === "proveedor") + '">Del proveedor</button><button type="button" data-cq-modo="amazon" aria-pressed="' + (cq.modo === "amazon") + '">De Amazon</button><button type="button" data-cq-modo="mano" aria-pressed="' + (cq.modo === "mano") + '">Escribirlo a mano</button></div>';
+  if (cq.modo === "proveedor") {
+    h += '<form class="responder" id="cqBuscar"><input name="v" placeholder="Título (no tiene que ser exacto) o enlace del proveedor" value="' + esc(cq.busq) + '" required><button class="btn" type="submit">Buscar</button></form>';
+    if (cq.buscando) h += '<div class="cargando chico">Buscando en el proveedor…</div>';
+    if (cq.errorBusq) h += '<div class="error-bot">' + esc(cq.errorBusq) + '</div>';
+    if (cq.res) {
+      h += '<p class="nota">' + esc(cq.res.texto) + '</p><div class="resultados">' + cq.res.opciones.map(function (o, i) {
+        return '<div class="fila-venta"><span class="mini cq-origen">MX</span><span class="nombre"><b>' + esc(o.titulo_cliente || o.titulo) + '</b><small>' + (o.precio_mx != null ? 'MX$ ' + Number(o.precio_mx).toFixed(2) : 'Sin precio: escribilo') + (o.codigo ? ' · ' + esc(o.codigo) : '') + '</small>' +
+          (o.precio_mx == null ? '<span class="descuento-prod"><input type="number" min="0" step="0.01" inputmode="decimal" data-cq-precio-op="' + i + '" placeholder="Precio en pesos MX" aria-label="Precio en pesos mexicanos"></span>' : '') + '</span>' +
+          '<button type="button" class="btn chico" data-cq-agregar="' + i + '">Agregar</button></div>';
+      }).join("") + '</div>';
+    }
+  } else if (cq.modo === "amazon") {
+    h += '<form class="responder" id="cqAmazon"><input name="v" placeholder="Enlace de Amazon (https://…)" required><button class="btn" type="submit">Leer</button></form>';
+    if (cq.buscando) h += '<div class="cargando chico">Leyendo Amazon…</div>';
+    if (cq.errorBusq) h += '<div class="error-bot">' + esc(cq.errorBusq) + '</div>';
+    if (cq.amz) {
+      var a = cq.amz;
+      h += '<p class="nota">' + esc(a.texto) + '</p><form class="form-guia" id="cqAmazonAgregar"><label class="ancho">Título<input name="titulo" value="' + esc(a.titulo) + '" required></label>' +
+        '<label>Precio en Amazon (US$)<input name="precio_usd" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(a.precio_usd != null ? a.precio_usd : "") + '" required></label>' +
+        '<label>Peso (lb)' + (a.peso_estimado ? ' — estimado' : '') + '<input name="peso_lb" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(a.peso_lb) + '"></label>' +
+        '<label class="check"><input type="checkbox" name="pasta_dura"' + (a.pasta_dura ? ' checked' : '') + '> Pasta dura</label>' +
+        '<label>Cantidad<input name="cantidad" type="number" min="1" value="1"></label><p class="ancho"><button class="btn" type="submit">Agregar a la cotización</button></p></form>';
+    }
+  } else {
+    h += '<form class="form-guia" id="cqMano"><label class="ancho">Título<input name="titulo" required></label><label>Precio del proveedor (MX$)<input name="precio_mx" type="number" min="0" step="0.01" inputmode="decimal" required></label>' +
+      '<label>Cantidad<input name="cantidad" type="number" min="1" value="1"></label><p class="ancho"><button class="btn" type="submit">Agregar a la cotización</button></p></form>';
+  }
+  h += '</div>';
+  // resultado
+  if (cq.ocupado) h += '<div class="cargando chico">Calculando con el cambio del día…</div>';
+  if (cq.error) h += '<div class="error-bot">' + esc(cq.error) + '</div>';
+  var p = cq.reg || cq.prep;
+  if (p && cq.items.length && !cq.ocupado) {
+    h += '<div class="tarjeta" style="margin-top:12px"><h3>' + (cq.reg ? 'Cotización ' + esc(cq.reg.numero || "") + ' Registrada' : 'Lo que Verá el Cliente') + '</h3>' +
+      '<div class="cifras">' + cifra(L(cq.tipo === "mayorista" ? p.total_mayoreo : p.total_detalle), cq.tipo === "mayorista" ? "Total mayorista" : "Total", "") +
+      cifra(L(cq.tipo === "mayorista" ? p.margen_mayoreo : p.margen_detalle), "Ganancia", "") + '</div>' +
+      '<p class="nota">Cambio: MX$ ' + esc(p.cambio.mx) + (p.cambio.origen_mx ? ' (' + esc(p.cambio.origen_mx) + ')' : '') + (p.cambio.usd ? ' · US$ ' + esc(p.cambio.usd) : '') + (p.respetados ? ' · ' + p.respetados + ' precio(s) respetado(s)' : '') + '</p>' +
+      (cq.prep && cq.prep.cotizado_antes ? '<p class="nota">📌 Este cliente tiene ' + cq.prep.cotizado_antes + ' cotización(es) vigente(s).</p>' : '') +
+      '<div class="texto-bot">' + esc(p.texto_cliente) + '</div><p class="botones-fila" style="margin-top:10px"><button class="btn claro chico" type="button" data-cq="copiar">Copiar el texto</button></p>';
+    if (cq.reg) {
+      h += '<p class="botones-fila">' + (cq.reg.archivos || []).map(function (a) { return enlaceArchivo(a, a.uso === "cliente" ? "📄 PDF para el cliente" : "📊 Excel interno", a.uso === "cliente"); }).join("") + '</p>' +
+        ((cq.reg.avisos || []).length ? '<ul class="avisos">' + cq.reg.avisos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : '') +
+        '<p class="nota">Los archivos duran 24 horas: descargalos o mandalos ya. Si cambiás algo, tocá «Volver a registrar» y se corrige la misma cotización.</p>';
+    }
+    h += '<p class="botones-fila" style="margin-top:10px"><button class="btn" type="button" data-cq="registrar">' + (cq.id ? '💾 Volver a registrar con los cambios' : '💾 Registrar y armar el PDF') + '</button><button class="btn claro" type="button" data-cq="nueva">Nueva cotización</button></p></div>';
+  }
+  return h;
+}
+var cqTimer = null;
+function cqItemsApi() { return cq.items.map(function (it) { var x = {}; Object.keys(it).forEach(function (k) { if (it[k] !== "" && it[k] != null) x[k] = it[k]; }); return x; }); }
+function cqPreparar() {
+  clearTimeout(cqTimer); cq.reg = null;
+  if (!cq.items.length) { cq.prep = null; pintarVender(); return; }
+  cqTimer = setTimeout(function () {
+    cq.ocupado = true; cq.error = ""; pintarVender();
+    bot("cotizacion/preparar", { items: cqItemsApi(), tipo: cq.tipo, cliente: cq.cliente }).then(function (r) {
+      cq.ocupado = false; if (r.ok) cq.prep = r; else cq.error = r.mensaje || r.error; pintarVender();
+    }, function (e) { cq.ocupado = false; cq.error = e.message; pintarVender(); });
+  }, 250);
+}
+function cqRegistrar() {
+  if (!cq.idem) cq.idem = nuevoIdem();
+  cq.ocupado = true; cq.error = ""; pintarVender();
+  var c = { items: cqItemsApi(), tipo: cq.tipo, cliente: cq.cliente, idem: cq.idem }; if (cq.id) c.id = cq.id;
+  bot("cotizacion/registrar", c).then(function (r) {
+    cq.ocupado = false;
+    if (r.ok) { cq.reg = r; cq.prep = r; cq.id = r.id; cq.idem = ""; } else cq.error = r.mensaje || r.error;
+    pintarVender();
+  }, function (e) { cq.ocupado = false; cq.error = e.message; pintarVender(); });
+}
+
+// ----- 📦 Inventario -----
+function vistaInventarioBot() {
+  var s = vender.subInv || "reab", h = subnavD2([["reab", "Reabastecimiento"], ["agot", "Agotados y nuevos"], ["pdf", "Catálogo PDF"]], s, "data-inv-sub");
+  if (s === "pdf") {
+    var e = d2.pdf || {};
+    h += '<div class="tarjeta"><p>Arma el catálogo en PDF con todos los libros disponibles, listo para mandar o imprimir. La primera vez puede tardar hasta un minuto.</p>' +
+      (e.cargando ? '<div class="cargando chico">Armando el catálogo…</div>' : '<p><button class="btn" type="button" data-inv-pdf="1">📄 Armar el catálogo</button></p>') +
+      (e.error ? '<div class="error-bot">' + esc(e.error) + '</div>' : '') +
+      (e.r && !e.cargando ? '<p>' + esc(e.r.texto) + '</p><p class="botones-fila">' + enlaceArchivo(e.r.archivo, "Abrir el catálogo PDF", true) + '</p><p class="nota">El enlace dura 24 horas.</p>' : '') + '</div>';
+    return h;
+  }
+  if (s === "agot") {
+    h += estadoD2("agot", RUTAS_D2.agot); var r = (d2.agot || {}).r;
+    if (!r) return h;
+    h += '<div class="tarjeta"><h3>Agotados (' + r.agotados.length + ')</h3>' + tablaLibrosD2(r.agotados) + '</div>' +
+      '<div class="tarjeta" style="margin-top:12px"><h3>Nuevos de los Últimos 7 Días (' + r.nuevos.length + ')</h3>' +
+      (r.nuevos.length ? '<table class="simple"><tr><th>Libro</th><th>Código</th><th>Entró</th></tr>' + r.nuevos.map(function (x) { return '<tr><td>' + esc(x.titulo) + '</td><td>' + esc(x.codigo) + '</td><td>' + esc(x.fecha) + '</td></tr>'; }).join("") + '</table>' : '<p class="nota">No hay ingresos registrados esta semana.</p>') +
+      '<p class="nota">' + esc(r.nota_nuevos) + '</p></div>';
+    return h;
+  }
+  var ubi = vender.ubiReab || "";
+  h += estadoD2("reab", RUTAS_D2.reab, ubi ? { ubicacion: ubi } : {}); var rr = (d2.reab || {}).r;
+  if (!rr) return h;
+  h += '<div class="herramientas"><select id="invUbi" aria-label="Ubicación"><option value="">Todas las ubicaciones</option>' + rr.ubicaciones.map(function (u) { return '<option' + (u === rr.ubicacion ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join("") + '</select><span class="cuenta">' + rr.total + ' títulos con 0 o 1</span></div>';
+  if (rr.por_genero.length) h += '<p>' + rr.por_genero.map(function (g) { return '<span class="chip">' + esc(g.genero) + ': ' + g.cantidad + '</span>'; }).join(" ") + '</p>';
+  var grupos = {}; rr.libros.forEach(function (l) { (grupos[l.genero] = grupos[l.genero] || []).push(l); });
+  Object.keys(grupos).forEach(function (g) { h += '<div class="tarjeta" style="margin-top:12px"><h3>' + esc(g) + '</h3>' + tablaLibrosD2(grupos[g]) + '</div>'; });
+  return h;
+}
+function tablaLibrosD2(lista) {
+  if (!lista.length) return '<p class="nota">Ninguno.</p>';
+  return '<table class="simple"><tr><th>Libro</th><th>Autor</th><th class="num">Disp.</th><th class="num">Precio</th></tr>' + lista.map(function (l) {
+    return '<tr><td>' + esc(l.titulo) + '</td><td>' + esc(l.autor) + '</td><td class="num">' + l.disponible + '</td><td class="num">' + (l.precio ? L(l.precio) : '—') + '</td></tr>';
+  }).join("") + '</table>';
+}
+
+// ----- 📱 Redes: turno, mi enlace y lecturas -----
+function vistaRedesBot() {
+  var s = vender.subRedes || "turno", h = subnavD2([["turno", "Turno de redes"], ["enlace", "Mi enlace del catálogo"], ["lecturas", "Lecturas del catálogo"]], s, "data-redes-sub");
+  if (s === "enlace") {
+    h += estadoD2("enlace", RUTAS_D2.enlace); var e = d2.enlace || {}, r = e.r;
+    if (e.falta || vender.editarWa) {
+      h += '<div class="tarjeta"><p>' + esc(e.falta ? e.falta.mensaje : "Escribí tu número de WhatsApp: a ese número te escriben los clientes que entran por tu enlace.") + '</p>' +
+        '<form class="responder" id="formWa"><input name="v" type="tel" inputmode="tel" placeholder="9999-8888" value="' + esc(r && vender.editarWa ? r.whatsapp : "") + '" required><button class="btn" type="submit">Guardar</button></form>' +
+        (vender.errorWa ? '<div class="error-bot">' + esc(vender.errorWa) + '</div>' : '') + '</div>';
+      return h;
+    }
+    if (!r) return h;
+    var msg = "📚🍷 Mirá el catálogo de Letras & Vinos y pedí desde aquí: " + r.enlace;
+    h += '<div class="tarjeta enlace-socia"><div class="qr">' + (r.qr && r.qr.url ? '<img src="' + esc(r.qr.url) + '" alt="Código QR de tu enlace" width="180" height="180">' : '') + '</div><div>' +
+      '<p class="enlace-url"><a href="' + esc(r.enlace) + '" target="_blank" rel="noopener">' + esc(r.enlace) + '</a></p>' +
+      '<p class="nota">' + esc(r.texto) + '</p><p class="botones-fila"><button class="btn" type="button" data-copiar="' + esc(r.enlace) + '">Copiar el enlace</button>' +
+      '<a class="btn claro" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Compartir por WhatsApp</a>' + (r.qr ? enlaceArchivo(r.qr, "Descargar el QR") : '') + '</p>' +
+      '<p>Tu WhatsApp: <b class="num">+' + esc(r.whatsapp) + '</b> <button type="button" class="enlace" data-wa-editar="1">cambiar</button></p></div></div>';
+    return h;
+  }
+  if (s === "lecturas") {
+    h += estadoD2("lecturas", RUTAS_D2.lecturas); var lr = (d2.lecturas || {}).r;
+    if (!lr) return h;
+    h += '<p class="nota">Lo que sale en «Quiénes somos» del catálogo. Se escribe tal como debe salir.</p><datalist id="titulosLect">' + lr.titulos.map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + '</datalist><div class="filas">';
+    lr.socias.forEach(function (s2) {
+      h += '<div class="clienta"><div class="quien"><b>' + esc(s2.nombre) + '</b></div><div class="dato">';
+      ["lee", "rec"].forEach(function (campo) {
+        var ed = vender.editLect === s2.fila + ":" + campo;
+        h += '<p style="margin:4px 0"><small>' + esc(lr.campos[campo]) + '</small><br>' + (ed ? '<form class="responder form-lect" data-fila="' + s2.fila + '" data-campo="' + campo + '"><input name="v" list="titulosLect" value="' + esc(s2[campo] || "") + '" required><button class="btn chico" type="submit">Guardar</button></form>'
+          : '<strong>' + esc(s2[campo] || "—") + '</strong> <button type="button" class="enlace" data-lect="' + s2.fila + ':' + campo + '">cambiar</button>') + '</p>';
+      });
+      h += '</div></div>';
+    });
+    return h + '</div>' + (vender.avisoLect ? '<p class="nota">' + esc(vender.avisoLect) + '</p>' : '');
+  }
+  h += estadoD2("turno", RUTAS_D2.turno); var t = (d2.turno || {}).r;
+  if (!t) return h;
+  var es = t.esta_semana;
+  h += '<div class="cifras">' + cifra(esc(es.corto), "Esta semana", es.lunes.substring(0, 5) + " al " + es.hasta.substring(0, 5)) + '</div><div class="filas" style="margin-top:12px">';
+  t.semanas.forEach(function (w, i) {
+    h += '<div class="clienta"><div class="quien"><b>' + esc(w.socia) + '</b><span>Semana del ' + esc(w.lunes.substring(0, 5)) + ' al ' + esc(w.hasta.substring(0, 5)) + '</span></div>' +
+      '<div class="dato">' + (w.cambio ? '<small>🔁 Cambió: le tocaba a ' + esc(String(w.le_tocaba).split(" ")[0]) + '</small>' : '') + '</div>' +
+      '<div class="botones"><button class="btn claro chico" type="button" data-turno="' + i + '">Cambiar</button></div></div>';
+  });
+  return h + '</div>';
+}
+function opTurno(w) {
+  var t = d2.turno.r;
+  abrirOp({ titulo: "Cambiar el Turno de Redes", ruta: "redes/cambiar", boton: "🔁 Cambiar el turno", cuerpo: { lunes: w.lunes },
+    pre: [{ campo: "socia", pregunta: "Semana del " + w.lunes.substring(0, 5) + ": la tiene " + w.corto + ". ¿Quién la cubre?", tipo: "botones", opciones: t.orden.filter(function (x) { return x !== w.socia; }) }],
+    describir: function (c) { return '<section><p>Semana del ' + esc(w.lunes) + ' al ' + esc(w.hasta) + '</p><p class="nota">Ahora: ' + esc(w.socia) + (c.socia ? ' → <b>' + esc(c.socia) + '</b>' : '') + (c.intercambio !== undefined ? (c.intercambio ? ' (intercambian)' : ' (solo esta semana)') : '') + '</p><p class="nota">El bot les avisa a las demás.</p></section>'; },
+    alTerminar: function (r) { if (r.semanas && d2.turno && d2.turno.r) d2.turno.r.semanas = r.semanas; } });
+}
+
+// ----- 🎁 Regalías pendientes -----
+function vistaRegaliasBot() {
+  var h = estadoD2("regalias", RUTAS_D2.regalias), r = (d2.regalias || {}).r;
+  if (!r) return h;
+  if (!r.regalias.length) return h + '<div class="vacio">No hay regalías pendientes.</div>';
+  h += '<div class="filas">';
+  r.regalias.forEach(function (x, i) {
+    h += '<div class="clienta"><div class="quien"><b>' + esc(x.cliente) + '</b><span class="num">' + esc(x.celular) + '</span></div>' +
+      '<div class="dato">🎁 ' + esc(x.extra) + ' · sello ' + esc(x.sellos) + '<br><small>Regalo de ' + L(x.min) + ' a ' + L(x.max) + '</small><br><small>Con ' + esc(x.libro) + ' · ' + esc(x.fecha_venta) + ' · ' + esc(String(x.vendedor).split(" ")[0]) + '</small></div>' +
+      '<div class="botones"><button class="btn chico" type="button" data-regalia="' + i + '">Escoger regalo</button></div></div>';
+  });
+  return h + '</div>';
+}
+function opRegalia(x, todos) {
+  guia = null;
+  var abrir = function (r) {
+    var ops = (r.opciones || []).concat(todos ? [] : [{ codigo: "__todos", nombre: "Ver regalos de cualquier precio" }]).concat([{ codigo: "__resuelta", nombre: "⏭️ Ya se resolvió (no registrar regalo)" }]);
+    abrirOp({ titulo: "Regalía de " + x.cliente, ruta: "regalias/registrar", lista: null, boton: "🎁 Registrar la regalía", cuerpo: { id: x.id },
+      pre: [{ campo: "codigo", pregunta: "¿Qué regalo le das? (" + (todos ? "cualquier precio" : "de " + L(x.min) + " a " + L(x.max)) + ")", tipo: "botones", opciones: ops,
+              si: function (c) { return !c.resuelta; } }],
+      describir: function (c) {
+        var el = ops.filter(function (o) { return o.codigo === c.codigo; })[0];
+        return '<section><p>' + esc(x.extra) + ' · sello ' + esc(x.sellos) + '</p>' + (el ? '<p>Regalo: <b>' + esc(el.nombre) + '</b> (' + L(el.precio) + ')</p>' : '') + (c.resuelta ? '<p><b>Se marca como resuelta</b>, sin registrar insumo.</p>' : '') + '<p class="nota">Baja del inventario y le avisa a quien prepara.</p></section>';
+      },
+      alTerminar: function () { delete d2.regalias; },
+      especial: function (cod) {
+        if (cod === "__todos") { opRegalia(x, true); return true; }
+        if (cod === "__resuelta") { op.historial.push(JSON.stringify(op.cuerpo)); op.cuerpo.resuelta = true; siguienteOp(); return true; }
+        return false;
+      } });
+  };
+  bot("regalias/opciones", { id: x.id, todos: !!todos }).then(function (r) { if (r.ok) abrir(r); else { delete d2.regalias; pintarVender(); alertaSuave(r.mensaje || r.error); } }, function (e) { alertaSuave(e.message); });
+}
+
+// ----- ⚙️ Parámetros -----
+function vistaParametrosBot() {
+  var h = estadoD2("params", RUTAS_D2.params), r = (d2.params || {}).r;
+  if (!r) return h;
+  h += '<p class="nota">Lo mismo que ⚙️ Parámetros del bot. Al cambiar uno, el bot les avisa a las demás. Los kits de cita, los paquetes de Boxful y las empresas de envío siguen en Telegram.</p>';
+  r.grupos.forEach(function (g) {
+    h += '<details class="tarjeta" style="margin-top:12px"' + (vender.grupoParam === g.id ? ' open' : '') + '><summary><b>' + esc(g.titulo) + '</b><br><small class="nota">' + esc(g.texto) + '</small></summary><div class="params">';
+    g.parametros.forEach(function (p) {
+      var ed = vender.editParam === p.clave;
+      h += '<div class="param"><div><b>' + esc(p.etiqueta) + '</b><small>' + esc(p.descripcion) + '</small></div>' +
+        (ed ? '<form class="responder form-param" data-clave="' + esc(p.clave) + '" data-grupo="' + esc(g.id) + '"><input name="v" value="' + esc(Array.isArray(p.valor) ? p.valor.join(",") : p.valor) + '" required><button class="btn chico" type="submit">Guardar</button></form><small>' + esc(p.ayuda) + '</small>'
+          : '<div class="param-valor"><span class="num">' + esc(p.texto) + '</span> <button type="button" class="enlace" data-param="' + esc(p.clave) + '" data-grupo="' + esc(g.id) + '">cambiar</button></div>') +
+        (vender.avisoParam && vender.avisoParam.clave === p.clave ? '<p class="' + (vender.avisoParam.error ? 'error-bot' : 'nota') + '">' + esc(vender.avisoParam.texto) + '</p>' : '') + '</div>';
+    });
+    h += '</div></details>';
+  });
+  return h;
+}
+
+// ----- Eventos -----
+document.addEventListener("click", function (e) {
+  var t = e.target, b;
+  if ((b = t.closest("[data-d2-recargar]"))) { var k = b.dataset.d2Recargar; delete d2[k]; pintarVender(); return; }
+  if ((b = t.closest("[data-cq-tipo]"))) { cq.tipo = b.dataset.cqTipo; cqPreparar(); return; }
+  if ((b = t.closest("[data-cq-modo]"))) { cq.modo = b.dataset.cqModo; cq.errorBusq = ""; pintarVender(); return; }
+  if ((b = t.closest("[data-cq-agregar]"))) {
+    var o = cq.res.opciones[+b.dataset.cqAgregar], precio = o.precio_mx;
+    if (precio == null) { var inp = document.querySelector('[data-cq-precio-op="' + b.dataset.cqAgregar + '"]'); precio = inp && inp.value !== "" ? +inp.value : null; if (precio == null) { if (inp) inp.focus(); return; } }
+    cq.items.push({ titulo: o.titulo, origen: "proveedor", precio_mx: precio, cantidad: 1, codigo: o.codigo, url: o.url });
+    cq.res = null; cq.busq = ""; cqPreparar(); return;
+  }
+  if ((b = t.closest("[data-cq-cant]"))) {
+    var it = cq.items[+b.dataset.cqCant]; it.cantidad += +b.dataset.d;
+    if (it.cantidad <= 0) cq.items.splice(+b.dataset.cqCant, 1);
+    cqPreparar(); return;
+  }
+  if ((b = t.closest("[data-cq-usar]"))) {
+    var i = +b.dataset.cqUsar, v = document.querySelector('[data-cq-manual="' + i + '"]').value;
+    cq.items[i][cq.tipo === "mayorista" ? "mayoreo_manual" : "precio_manual"] = v === "" ? "" : +v; cqPreparar(); return;
+  }
+  if ((b = t.closest("[data-cq]"))) {
+    var a = b.dataset.cq;
+    if (a === "registrar") cqRegistrar();
+    else if (a === "nueva") { cq.items = []; cq.prep = null; cq.reg = null; cq.id = ""; cq.idem = ""; cq.cliente = ""; cq.res = null; pintarVender(); }
+    else if (a === "copiar") { try { navigator.clipboard.writeText((cq.reg || cq.prep).texto_cliente); b.textContent = "Copiado ✓"; } catch (err) {} }
+    return;
+  }
+  if ((b = t.closest("[data-copiar]"))) { try { navigator.clipboard.writeText(b.dataset.copiar); b.textContent = "Copiado ✓"; } catch (err) {} return; }
+  if ((b = t.closest("[data-inv-sub]"))) { vender.subInv = b.dataset.invSub; pintarVender(); return; }
+  if ((b = t.closest("[data-inv-pdf]"))) { cargarD2("pdf", "inventario/catalogo-pdf", {}); return; }
+  if ((b = t.closest("[data-redes-sub]"))) { vender.subRedes = b.dataset.redesSub; pintarVender(); return; }
+  if ((b = t.closest("[data-wa-editar]"))) { vender.editarWa = true; pintarVender(); return; }
+  if ((b = t.closest("[data-lect]"))) { vender.editLect = b.dataset.lect; vender.avisoLect = ""; pintarVender(); return; }
+  if ((b = t.closest("[data-turno]"))) { guia = null; opTurno(d2.turno.r.semanas[+b.dataset.turno]); return; }
+  if ((b = t.closest("[data-regalia]"))) { opRegalia(d2.regalias.r.regalias[+b.dataset.regalia], false); return; }
+  if ((b = t.closest("[data-param]"))) { vender.editParam = b.dataset.param; vender.grupoParam = b.dataset.grupo; vender.avisoParam = null; pintarVender(); return; }
+});
+document.addEventListener("submit", function (e) {
+  var f = e.target, v;
+  if (f.id === "cqBuscar") {
+    e.preventDefault(); cq.busq = f.elements.v.value.trim(); var esEnlace = /^https?:/i.test(cq.busq);
+    cq.buscando = true; cq.errorBusq = ""; cq.res = null; pintarVender();
+    bot("cotizacion/buscar", esEnlace ? { enlace: cq.busq } : { titulo: cq.busq }).then(function (r) { cq.buscando = false; if (r.ok) cq.res = r; else cq.errorBusq = r.mensaje || r.error; pintarVender(); },
+      function (err) { cq.buscando = false; cq.errorBusq = err.message; pintarVender(); });
+  } else if (f.id === "cqAmazon") {
+    e.preventDefault(); cq.buscando = true; cq.errorBusq = ""; cq.amz = null; pintarVender();
+    bot("cotizacion/amazon", { enlace: f.elements.v.value.trim() }).then(function (r) { cq.buscando = false; if (r.ok) cq.amz = r; else cq.errorBusq = r.mensaje || r.error; pintarVender(); },
+      function (err) { cq.buscando = false; cq.errorBusq = err.message; pintarVender(); });
+  } else if (f.id === "cqAmazonAgregar") {
+    e.preventDefault(); v = function (n) { return f.elements[n].value.trim(); };
+    cq.items.push({ titulo: v("titulo"), origen: "amazon", precio_usd: +v("precio_usd"), peso_lb: v("peso_lb") === "" ? "" : +v("peso_lb"), peso_estimado: !!(cq.amz && cq.amz.peso_estimado && +v("peso_lb") === +cq.amz.peso_lb),
+      pasta_dura: f.elements.pasta_dura.checked, cantidad: Math.max(1, +v("cantidad") || 1), url: cq.amz ? cq.amz.url : "" });
+    cq.amz = null; cqPreparar();
+  } else if (f.id === "cqMano") {
+    e.preventDefault(); v = function (n) { return f.elements[n].value.trim(); };
+    cq.items.push({ titulo: v("titulo"), origen: "proveedor", precio_mx: +v("precio_mx"), cantidad: Math.max(1, +v("cantidad") || 1) }); cqPreparar();
+  } else if (f.id === "formWa") {
+    e.preventDefault(); vender.errorWa = "";
+    escribirBot("catalogo/mi-enlace/guardar", { whatsapp: f.elements.v.value.trim() }).then(function (r) {
+      if (r.ok) { d2.enlace = { r: r }; vender.editarWa = false; } else vender.errorWa = r.mensaje || r.error; pintarVender();
+    }, function (err) { vender.errorWa = err.message; pintarVender(); });
+  } else if (f.classList.contains("form-lect")) {
+    e.preventDefault();
+    escribirBot("catalogo/lecturas/guardar", { fila: +f.dataset.fila, campo: f.dataset.campo, titulo: f.elements.v.value.trim() }).then(function (r) {
+      vender.avisoLect = r.ok ? r.texto : (r.mensaje || r.error);
+      if (r.ok) { vender.editLect = ""; var s3 = d2.lecturas.r.socias.filter(function (x) { return String(x.fila) === String(r.fila); })[0]; if (s3) s3[r.campo] = r.titulo; }
+      pintarVender();
+    }, function (err) { vender.avisoLect = err.message; pintarVender(); });
+  } else if (f.classList.contains("form-param")) {
+    e.preventDefault(); var clave = f.dataset.clave;
+    escribirBot("parametros/guardar", { clave: clave, valor: f.elements.v.value.trim() }).then(function (r) {
+      if (r.ok) {
+        vender.editParam = ""; vender.avisoParam = { clave: clave, texto: r.aviso || "Guardado." };
+        d2.params.r.grupos.forEach(function (g) { g.parametros.forEach(function (p) { if (p.clave === clave) { p.valor = r.valor; p.texto = r.texto; } }); });
+      } else vender.avisoParam = { clave: clave, texto: r.mensaje || r.error, error: true };
+      pintarVender();
+    }, function (err) { vender.avisoParam = { clave: clave, texto: err.message, error: true }; pintarVender(); });
+  }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target;
+  if (t.id === "cqCliente") { cq.cliente = t.value.trim(); cqPreparar(); }
+  else if (t.id === "invUbi") { vender.ubiReab = t.value; cargarD2("reab", RUTAS_D2.reab, t.value ? { ubicacion: t.value } : {}); }
+  else if (t.id === "venTienda") { venta.tienda = t.value; if (!t.value) venta.traslado = false; venta.idem = ""; guardarVenta(); pintarVender(); }
+  else if (t.id === "venTraslado") { venta.traslado = t.checked; venta.idem = ""; guardarVenta(); }
+});
+
 // ----- Desde la ficha del cliente y desde el catálogo -----
 function venderACliente(numero) {
   var c = porCel[numero]; if (!c) return;
@@ -2089,18 +2486,18 @@ document.addEventListener("change", function (e) {
 // Cada módulo apunta a una vista del panel (y, en las del bot, a su sección). En el celular la carta va
 // abajo y se desliza de lado; en la computadora es la columna de la izquierda. También se puede pasar al
 // módulo de al lado deslizando el contenido con el dedo.
-var ICONOS = {"hoy": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6\"/>", "vender": "<path d=\"M5.5 8h13l-1.1 12.5h-10.8z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/>", "despachos": "<path d=\"M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z\"/><path d=\"M3.5 7.5 12 11.3l8.5-3.8M12 11.3v8.9\"/>", "catalogo": "<path d=\"M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z\"/><path d=\"M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6\"/>", "clientas": "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"/><path d=\"M3 19.5c.4-3.3 2.9-5.3 6-5.3s5.6 2 6 5.3\"/><path d=\"M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.9.7 3.1 2.4 3.4 4.9\"/>", "seguimiento": "<path d=\"M4 5h16v11H10l-4.5 3.5V16H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>", "solicitudes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4M9 12h7M9 16h4.5\"/>", "segmentos": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "compromisos": "<path d=\"M10 6.5h10M10 12h10M10 17.5h10\"/><path d=\"m4 6.5 1.3 1.3L7.7 5.4M4 12l1.3 1.3 2.4-2.4M4 17.5l1.3 1.3 2.4-2.4\"/>", "cuentas": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.2\"/><path d=\"M3 10h18\"/><circle cx=\"16.3\" cy=\"14.5\" r=\"1.2\"/>", "reportes": "<path d=\"M4.5 20V11M10 20V5M15.5 20v-7.5M21 20v-4M3 20h19\"/>", "tiendas": "<path d=\"M4.5 10.5V20h15v-9.5M3 10.5 5 4h14l2 6.5\"/><path d=\"M3 10.5c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4M9.5 20v-5h5v5\"/>", "resumen": "<path d=\"M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z\"/><path d=\"M14.5 3.8a8.5 8.5 0 0 1 5.7 5.7h-5.7z\"/>", "estrategia": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z\"/>", "calidad": "<path d=\"M12 3 19 6v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V6z\"/><path d=\"m9 12 2.1 2.1L15.2 10\"/>", "accesos": "<circle cx=\"8\" cy=\"15.5\" r=\"4\"/><path d=\"m10.9 12.6 8.6-8.6M16.7 6.8l2.6 2.6M14.4 9.1l1.9 1.9\"/>", "actualizar": "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.8 4v4h-4\"/>", "salir": "<path d=\"M14 4h5v16h-5\"/><path d=\"m10 8-4 4 4 4M6 12h10\"/>", "instalar": "<path d=\"M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 20.5h14\"/>"};
+var ICONOS = {"parametros": "<path d=\"M4 7h9.5M18 7h2M4 17h2.5M11 17h9\"/><circle cx=\"15.8\" cy=\"7\" r=\"2.2\"/><circle cx=\"8.8\" cy=\"17\" r=\"2.2\"/>", "redes": "<circle cx=\"6.5\" cy=\"12\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"6\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"18\" r=\"2.5\"/><path d=\"m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6\"/>", "inventario": "<path d=\"M3.5 20.5h17M5.5 20.5V6h3v14.5M8.5 20.5V4h3.5v16.5M13.2 20.3 15.6 5.7l3.3.6-2.4 14.5\"/>", "cotizacion": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5\"/>", "hoy": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6\"/>", "vender": "<path d=\"M5.5 8h13l-1.1 12.5h-10.8z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/>", "despachos": "<path d=\"M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z\"/><path d=\"M3.5 7.5 12 11.3l8.5-3.8M12 11.3v8.9\"/>", "catalogo": "<path d=\"M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z\"/><path d=\"M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6\"/>", "clientas": "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"/><path d=\"M3 19.5c.4-3.3 2.9-5.3 6-5.3s5.6 2 6 5.3\"/><path d=\"M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.9.7 3.1 2.4 3.4 4.9\"/>", "seguimiento": "<path d=\"M4 5h16v11H10l-4.5 3.5V16H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>", "solicitudes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4M9 12h7M9 16h4.5\"/>", "segmentos": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "compromisos": "<path d=\"M10 6.5h10M10 12h10M10 17.5h10\"/><path d=\"m4 6.5 1.3 1.3L7.7 5.4M4 12l1.3 1.3 2.4-2.4M4 17.5l1.3 1.3 2.4-2.4\"/>", "cuentas": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.2\"/><path d=\"M3 10h18\"/><circle cx=\"16.3\" cy=\"14.5\" r=\"1.2\"/>", "reportes": "<path d=\"M4.5 20V11M10 20V5M15.5 20v-7.5M21 20v-4M3 20h19\"/>", "tiendas": "<path d=\"M4.5 10.5V20h15v-9.5M3 10.5 5 4h14l2 6.5\"/><path d=\"M3 10.5c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4M9.5 20v-5h5v5\"/>", "resumen": "<path d=\"M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z\"/><path d=\"M14.5 3.8a8.5 8.5 0 0 1 5.7 5.7h-5.7z\"/>", "estrategia": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z\"/>", "calidad": "<path d=\"M12 3 19 6v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V6z\"/><path d=\"m9 12 2.1 2.1L15.2 10\"/>", "accesos": "<circle cx=\"8\" cy=\"15.5\" r=\"4\"/><path d=\"m10.9 12.6 8.6-8.6M16.7 6.8l2.6 2.6M14.4 9.1l1.9 1.9\"/>", "actualizar": "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.8 4v4h-4\"/>", "salir": "<path d=\"M14 4h5v16h-5\"/><path d=\"m10 8-4 4 4 4M6 12h10\"/>", "instalar": "<path d=\"M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 20.5h14\"/>"};
 function icono(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONOS[k] || "") + '</svg>'; }
 var MODULOS = [
   { g: "Del día", m: [["hoy", "Hoy", "hoy"], ["vender", "Vender", "vender"], ["despachos", "Despachos", "operacion", "despachos"], ["catalogo", "Catálogo", "catalogo"]] },
-  { g: "Clientes", m: [["clientas", "Clientes", "clientas"], ["seguimiento", "Seguimiento", "seguimiento"], ["solicitudes", "Solicitudes", "operacion", "solicitudes"], ["segmentos", "Grupos", "segmentos"]] },
-  { g: "La casa", m: [["compromisos", "Compromisos", "operacion", "compromisos"], ["cuentas", "Cuentas", "operacion", "cuentas"], ["reportes", "Reportes", "operacion", "reportes"], ["tiendas", "Tiendas", "tiendas"]] },
-  { g: "Análisis", m: [["resumen", "Resumen", "resumen"], ["estrategia", "Estrategia", "estrategia"], ["calidad", "Calidad de datos", "calidad"], ["accesos", "Accesos", "accesos"]] }
+  { g: "Clientes", m: [["clientas", "Clientes", "clientas"], ["seguimiento", "Seguimiento", "seguimiento"], ["solicitudes", "Solicitudes", "operacion", "solicitudes"], ["cotizacion", "Cotizar libros", "operacion", "cotizacion"], ["segmentos", "Grupos", "segmentos"]] },
+  { g: "La casa", m: [["inventario", "Inventario", "operacion", "inventario"], ["compromisos", "Compromisos", "operacion", "compromisos"], ["cuentas", "Cuentas", "operacion", "cuentas"], ["reportes", "Reportes", "operacion", "reportes"], ["redes", "Redes", "operacion", "redes"], ["tiendas", "Tiendas", "tiendas"]] },
+  { g: "Análisis", m: [["resumen", "Resumen", "resumen"], ["estrategia", "Estrategia", "estrategia"], ["calidad", "Calidad de datos", "calidad"], ["parametros", "Parámetros", "operacion", "parametros"], ["accesos", "Accesos", "accesos"]] }
 ];
 var ORDEN_MODULOS = [];
 MODULOS.forEach(function (g) { g.m.forEach(function (m) { ORDEN_MODULOS.push(m); }); });
 function moduloActual() {
-  if (estado.vista === "operacion") { var s = vender.subOp || "despachos"; return s === "cotizar" ? "despachos" : s; }
+  if (estado.vista === "operacion") { var s = vender.subOp || "despachos"; return s === "cotizar" || s === "regalias" ? "despachos" : s; }
   return estado.vista;
 }
 function pintarCarta() {
