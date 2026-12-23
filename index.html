@@ -1273,7 +1273,7 @@ function precioCajaExperiencia(){
 }
 // Las cajas FÍSICAS son las mismas para las dos presentaciones y se distinguen por
 // color: filas de Inventario de Insumos «CAJA BLANCA», «CAJA CRAFT»… (cualquier
-// «CAJA …» que no sea una presentación). De ellas salen las existencias; las filas
+// «CAJA <color>», sin «de», «para» ni «con», que no sea una presentación). De ellas salen las existencias; las filas
 // «CAJA LITERARIA» y «CAJA EXPERIENCIA…» solo dan el precio y la foto.
 let COLORES_CAJA = [];          // [{ nombre: "Blanca", disponible, foto }]
 const CLAVE_COLOR_CAJA = "lvColorCaja";
@@ -2332,8 +2332,9 @@ function procesarInsumos(filas){
       CAJA_EXP_INFO = sumarLoteCaja(CAJA_EXP_INFO, precio, foto, disponible);
       continue;
     }
-    if(normalizarPlano(nombre).indexOf("caja ") === 0 && normalizarPlano(nombre) !== "caja literaria"){
-      // Cualquier otra «CAJA …» es una caja física de un color (CAJA BLANCA, CAJA CRAFT…).
+    if(/^caja /.test(normalizarPlano(nombre)) && normalizarPlano(nombre) !== "caja literaria" && !/^caja .*\b(de|del|para|con)\b/.test(normalizarPlano(nombre))){
+      // Una «CAJA <color>» es una caja física (CAJA BLANCA, CAJA CRAFT…). Un producto que se llama así
+      // («Caja de madera para almacenamiento de separadores») no es un color: se vende como los demás. Igual que el bot.
       const color = capitalizar(nombre.replace(/^caja\s+/i, ""));
       const c = colores.get(color) || { nombre: color, disponible: 0, foto: "" };
       c.disponible += disponible; if(!c.foto && foto) c.foto = foto;
