@@ -286,6 +286,23 @@ details.tarjeta summary{cursor:pointer;list-style:none}
 .marcar-sol span{font-size:12.5px;color:var(--suave);margin-right:2px}
 .marcar-sol button{font:inherit;font-size:12.5px;background:transparent;border:1px solid var(--linea);border-radius:999px;padding:5px 10px;color:var(--vino);cursor:pointer}
 .marcar-sol button:hover{background:var(--calido)}
+.lista-insumos{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;padding-right:2px}
+.fila-insumo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--linea);border-radius:10px;background:#FFFCF7}
+.fila-insumo.con{border-color:var(--vino);background:#FBF3EC}
+.fila-insumo span:first-child{display:flex;flex-direction:column;min-width:0}
+.fila-insumo small{color:var(--suave);font-size:12.5px}
+.contador{display:flex;align-items:center;gap:8px;flex:none}
+.contador button{width:34px;height:34px;border-radius:50%;border:1px solid var(--vino);background:transparent;color:var(--vino);font-size:19px;line-height:1;cursor:pointer}
+.contador button:disabled{opacity:.3;cursor:default}
+.contador b{min-width:18px;text-align:center}
+.grupos-ins{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.grupo-ins{border:1px solid var(--linea);border-radius:14px;background:#FFFCF7;overflow:hidden}
+.grupo-ins.abierto{border-color:var(--vino)}
+.cab-grupo{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:transparent;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.cab-grupo span:first-child{display:flex;flex-direction:column}
+.cab-grupo small{color:var(--suave);font-size:13px;margin-top:2px}
+.cab-grupo .num{color:var(--vino);font-weight:700;white-space:nowrap}
+.grupo-ins .filas{padding:0 10px 10px}
 .clienta.tachada .quien b,.clienta.tachada .dato{opacity:.5;text-decoration:line-through}
 .enfoques-rb{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
 .enfoques-rb .cat-check,.tarjeta .cat-check{display:flex;gap:8px;align-items:center;margin:4px 0}
@@ -919,7 +936,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-17";
+var VERSION_PANEL = "crm-19";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -928,13 +945,13 @@ var op = null;
 
 function ventaNueva(tipo) {
   return { tipo: tipo || "libros", paso: "elegir", datos: {}, libros: [], productos: [], por_volumen: false, cuenta: "",
-           historial: [], pregunta: null, error: "", resumen: null, idem: "", registrando: false, ocupado: false, buscar: "", tienda: "", traslado: false, regalo: "" };
+           historial: [], pregunta: null, error: "", resumen: null, idem: "", registrando: false, ocupado: false, buscar: "", tienda: "", traslado: false, regalo: "", sorteo: false };
 }
 function restaurarVenta() {
   var v = leer("venta_borrador", null);
   if (!v || !v.tipo) return ventaNueva("libros");
   var n = ventaNueva(v.tipo);
-  ["datos", "libros", "productos", "por_volumen", "cuenta", "historial", "idem", "tienda", "traslado"].forEach(function (k) { if (v[k] !== undefined) n[k] = v[k]; });
+  ["datos", "libros", "productos", "por_volumen", "cuenta", "historial", "idem", "tienda", "traslado", "sorteo"].forEach(function (k) { if (v[k] !== undefined) n[k] = v[k]; });
   if (v.paso === "datos" || v.paso === "resumen") n.paso = "datos";    // se retoma preguntándole otra vez al bot (nunca se guarda sola)
   return n;
 }
@@ -942,7 +959,7 @@ function guardarVenta() {
   var hay = venta.libros.length || venta.productos.length || Object.keys(venta.datos).length;
   if (!hay) { olvidar("venta_borrador"); return; }
   guardar("venta_borrador", { tipo: venta.tipo, paso: venta.paso, datos: venta.datos, libros: venta.libros, productos: venta.productos,
-                              por_volumen: venta.por_volumen, cuenta: venta.cuenta, historial: venta.historial.slice(-40), idem: venta.idem, tienda: venta.tienda, traslado: venta.traslado });
+                              por_volumen: venta.por_volumen, cuenta: venta.cuenta, historial: venta.historial.slice(-40), idem: venta.idem, tienda: venta.tienda, traslado: venta.traslado, sorteo: venta.sorteo });
 }
 function nuevoIdem() { return "app-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); }
 
@@ -1095,6 +1112,7 @@ function cuerpoVenta() {
   if (venta.productos.length) c.productos = venta.productos.map(function (p) { var x = { codigo: p.codigo, cantidad: p.cantidad }; if (p.descuento && p.descuento.tipo !== "No Aplica") x.descuento = p.descuento; return x; });
   if (venta.cuenta) c.cuenta = venta.cuenta;
   if (venta.tienda) { c.tienda = venta.tienda; if (venta.tipo === "libros" && venta.traslado) c.traslado = true; if (venta.regalo) c.regalo = venta.regalo; }
+  else if (venta.sorteo) c.regalia = true;     // 🎁 sorteo o regalo: no se cobra ni suma sello (motor-2f)
   if (venta.archivoDni) c.datos = Object.assign({}, c.datos, { dni: venta.archivoDni });
   return c;
 }
@@ -1123,6 +1141,7 @@ function respuestaVenta(r, registrando) {
     }
   } else if (r.error === "falta_dato" || r.error === "elegir_ejemplar") {
     venta.paso = "datos"; venta.pregunta = preguntaDe(r); venta.pregunta.error = venta.errorPendiente || ""; venta.errorPendiente = "";
+    if (!esElegirInsumos(venta.pregunta)) venta.unoPorUno = false;
   } else if ((r.error === "dato_invalido" || r.error === "opcion_invalida") && r.campo && venta.historial.length && !venta.errorPendiente) {
     // La última respuesta no le sirvió al bot: se quita y se vuelve a preguntar con el motivo.
     venta.errorPendiente = r.mensaje; deshacerVenta(); avanzarVenta(); return;
@@ -1140,6 +1159,7 @@ function deshacerVenta() {
 }
 function responderVenta(valor) {
   var q = venta.pregunta; if (!q || valor === undefined) return;
+  venta.selInsumos = null; venta.buscarInsumo = "";
   venta.historial.push(JSON.stringify({ datos: venta.datos, libros: venta.libros, cuenta: venta.cuenta, dni: !!venta.archivoDni }));
   if (q.campo === "dni") venta.archivoDni = valor;
   else if (q.campo === "regalo") venta.regalo = valor && typeof valor === "object" ? valor.codigo : valor;
@@ -1194,7 +1214,7 @@ function vistaVenta() {
   else if (venta.paso === "resumen" && venta.resumen) h += vistaResumenVenta(venta.resumen);
   else if (venta.pregunta) {
     var q = venta.pregunta, de = q.libro && venta.libros[q.libro - 1] ? "Libro " + q.libro + ": " + titulo_(venta.libros[q.libro - 1]) : (q.campo === "cuenta" ? "Para guardar la venta" : "");
-    h += tarjetaPregunta(q, "venta", q.error, de);
+    h += esElegirInsumos(q) && !venta.unoPorUno ? pantallaInsumos(q, de) : tarjetaPregunta(q, "venta", q.error, de);
   } else if (venta.paso === "datos") h += '<p>Seguí con los datos de la venta.</p><button class="btn" type="button" data-venta="seguir">Continuar</button>';
   h += '<div class="botones-fila pie-venta">' + (venta.ocupado ? '' : '<button class="btn claro chico" type="button" data-venta="atras">‹ Paso anterior</button>') +
     (venta.error && !venta.ocupado ? '<button class="btn claro chico" type="button" data-venta="' + (venta.registrando ? 'guardar' : 'seguir') + '">Reintentar</button>' : '') +
@@ -1202,6 +1222,39 @@ function vistaVenta() {
   return h;
 }
 function titulo_(l) { return l._t || l.titulo || l.codigo || ""; }
+// El bot pregunta los accesorios de la cita a ciegas y los insumos de la Caja Literaria de a uno («accesorio_1», «insumo_caja_1»…).
+// Aquí se escogen todos de una vez con + / − y se manda {código: cantidad} en «accesorios» o «insumos_caja».
+function esElegirInsumos(q) { return q && q.libro && /^(accesorio|insumo_caja)_\d+$/.test(q.campo) && (q.opciones || []).some(function (o) { return o && typeof o === "object"; }); }
+function pantallaInsumos(q, de) {
+  var sel = venta.selInsumos || (venta.selInsumos = {}), b = (venta.buscarInsumo || "").toLowerCase(), caja = /^insumo_caja/.test(q.campo);
+  var ops = q.opciones.filter(function (o) { return o && typeof o === "object"; });
+  var total = 0, piezas = 0; ops.forEach(function (o) { var n = sel[o.codigo] || 0; total += n * (o.precio || 0); piezas += n; });
+  var vis = ops.filter(function (o) { return !b || (o.nombre + " " + o.codigo).toLowerCase().indexOf(b) !== -1; });
+  var h = '<div class="pregunta">' + (de ? '<div class="de">' + esc(de) + '</div>' : '') + '<p class="pregunta-texto">' + (caja ? '🎁 ¿Qué insumos lleva esta Caja Literaria?' : '🎀 ¿Qué accesorios lleva esta cita a ciegas?') + '</p>' +
+    (q.notas && q.notas.length && !/^Lleva:/.test(q.notas[0]) ? '<p class="nota">' + q.notas.map(esc).join("<br>") + '</p>' : '') +
+    (q.error ? '<div class="error-bot">' + esc(q.error) + '</div>' : '') +
+    '<input type="search" id="buscaInsumo" placeholder="Buscar por nombre o código" aria-label="Buscar insumo" value="' + esc(venta.buscarInsumo || "") + '" style="width:100%;padding:9px 11px;border:1px solid var(--linea);border-radius:9px;margin:4px 0 10px">' +
+    '<div class="lista-insumos">' + (vis.length ? vis.map(function (o) {
+      var n = sel[o.codigo] || 0;
+      return '<div class="fila-insumo' + (n ? ' con' : '') + '"><span><b>' + esc(o.nombre) + '</b><small>' + esc(o.codigo) + ' · ' + L(o.precio) + ' · quedan ' + esc(o.disponible) + '</small></span>' +
+        '<span class="contador"><button type="button" aria-label="Quitar uno" data-ins-menos="' + esc(o.codigo) + '"' + (n ? '' : ' disabled') + '>−</button><b class="num">' + n + '</b><button type="button" aria-label="Agregar uno" data-ins-mas="' + esc(o.codigo) + '"' + (n >= (o.disponible || 0) ? ' disabled' : '') + '>+</button></span></div>';
+    }).join("") : '<p class="nota">Nada con esa búsqueda.</p>') + '</div>' +
+    '<div class="total-venta">' + (piezas ? piezas + ' en total · ' + L(total) : (caja ? 'Solo la caja, sin insumos' : 'Sin accesorios (solo la mano de obra)')) + '</div>' +
+    '<p class="botones-fila"><button class="btn" type="button" data-ins-listo="1">' + (piezas ? '✅ Listo' : (caja ? 'Solo la caja, sin insumos' : 'Sin accesorios')) + '</button>' +
+    '<button class="btn claro chico" type="button" data-ins-unoauno="1">Escoger de a uno</button></p></div>';
+  return h;
+}
+function listoInsumos() {
+  var q = venta.pregunta; if (!q) return;
+  var campo = /^insumo_caja/.test(q.campo) ? "insumos_caja" : "accesorios", sel = {};
+  Object.keys(venta.selInsumos || {}).forEach(function (k) { if (venta.selInsumos[k] > 0) sel[k] = venta.selInsumos[k]; });
+  venta.historial.push(JSON.stringify({ datos: venta.datos, libros: venta.libros, cuenta: venta.cuenta, dni: !!venta.archivoDni }));
+  var it = venta.libros[q.libro - 1], pref = campo === "accesorios" ? "accesorio_" : "insumo_caja_";
+  Object.keys(it).forEach(function (k) { if (k.indexOf(pref) === 0) delete it[k]; });
+  it[campo] = sel;
+  venta.pregunta = null; venta.idem = ""; venta.selInsumos = null; venta.buscarInsumo = "";
+  if (venta.registrando) registrarVenta(); else avanzarVenta();
+}
 function resumenCarrito() {
   var p = [];
   if (venta.libros.length) p.push(venta.libros.length + (venta.libros.length === 1 ? " libro" : " libros"));
@@ -1211,11 +1264,12 @@ function resumenCarrito() {
 }
 function vistaResumenVenta(r) {
   var h = (r.tienda ? '<p class="chip fuerte">🏪 Venta de ' + esc(r.tienda) + '</p>' : '') + '<div class="texto-bot">' + esc(r.texto) + '</div>';
-  if (r.regalia) h += '<p class="nota">🎁 ' + esc(r.regalia.cliente || "El cliente") + ' llegó al sello ' + esc(r.regalia.sellos) + ' y le toca su ' + esc(r.regalia.extra) + ': al guardar se escoge el regalo.</p>';
+  if (r.regalia === true) h = '<p class="chip fuerte">🎁 Sorteo o regalo: no se cobra</p>' + h;
+  if (r.regalia && typeof r.regalia === "object") h += '<p class="nota">🎁 ' + esc(r.regalia.cliente || "El cliente") + ' llegó al sello ' + esc(r.regalia.sellos) + ' y le toca su ' + esc(r.regalia.extra) + ': al guardar se escoge el regalo.</p>';
   if (r.avisos && r.avisos.length) h += '<ul class="avisos">' + r.avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join("") + '</ul>';
   if (r.cliente_conocido && r.cliente_conocido.tarjeta && r.cliente_conocido.tarjeta.premios_pendientes && r.cliente_conocido.tarjeta.premios_pendientes.length)
     h += '<p class="nota">🎁 Premios pendientes del cliente: ' + esc(r.cliente_conocido.tarjeta.premios_pendientes.join(", ")) + '</p>';
-  h += '<div class="total-venta">Total a cobrar: <b>' + L(r.total) + '</b></div>';
+  h += r.regalia === true ? '<div class="total-venta">No se cobra' + (r.envio ? ' (envío: <b>' + L(r.envio) + '</b>)' : '') + '</div>' : '<div class="total-venta">Total a cobrar: <b>' + L(r.total) + '</b></div>';
   h += '<div class="botones-fila"><button class="btn" type="button" data-venta="guardar">💾 Guardar la venta</button></div>';
   return h;
 }
@@ -1233,6 +1287,8 @@ function vistaElegir() {
       (venta.tienda && libros ? '<label class="check ancho"><input type="checkbox" id="venTraslado"' + (venta.traslado ? ' checked' : '') + '> Traer libros de otras ubicaciones (traslado)</label>' : '') + '</div>' +
       (venta.tienda ? '<p class="nota">Venta a nombre de ' + esc(venta.tienda) + ': precio de lista, sin descuentos ni caja, pagada y entregada; cuenta para su comisión y rebaja su inventario.</p>' : '');
   }
+  if (o && o.permite_regalia && !venta.tienda) h += '<label class="check ancho" style="margin-top:8px"><input type="checkbox" id="venSorteo"' + (venta.sorteo ? ' checked' : '') + '> 🎁 Es un sorteo o regalo: no se cobra ni suma sello</label>' +
+    (venta.sorteo ? '<p class="nota">Todo queda en L. 0, sin sello ni premios, y el bot no pregunta descuento, precio ni pago.</p>' : '');
   if (venta.datos.cliente || venta.datos.celular) h += '<p class="chip fuerte">Cliente: ' + esc(venta.datos.cliente || "") + (venta.datos.celular ? " · " + esc(venta.datos.celular) : "") + ' <button type="button" class="enlace" data-venta="sin-cliente">quitar</button></p>';
   if (libros) {
     h += '<h3>Libros</h3>';
@@ -1503,7 +1559,7 @@ var TITULOS_OPER = {
   reportes: ["Reportes", "Los números de ventas y los mismos reportes que manda el bot."],
   cotizar: ["Cotizar un Envío", "Cuánto cobra cada empresa de Boxful. No crea guía."],
   cotizacion: ["Cotizar Libros", "El precio de libros del proveedor de México o de Amazon, con el cambio del día. Al registrarla, se le respeta el precio al cliente y sale el PDF para mandarle."],
-  inventario: ["Inventario", "Los títulos con 0 o 1 ejemplares, lo agotado, lo que acaba de entrar y el catálogo en PDF."],
+  inventario: ["Inventario", "Los títulos con 0 o 1 ejemplares, lo agotado, lo que acaba de entrar, los insumos por comprar y el catálogo en PDF."],
   reabasto: ["Reabastecer Tiendas", "La lista de libros para cada tienda física: armarla, apartarla y marcar lo que ya se envió. También qué pedirle al proveedor y las citas a ciegas. Nada se mueve en el inventario hasta tocar «Ya se envió»."],
   redes: ["Redes", "El turno de redes, tu enlace del catálogo y las lecturas que salen en «Quiénes somos»."],
   regalias: ["Regalías Pendientes", "Clientes que llegaron a un sello con regalo físico y todavía no se les escogió."],
@@ -2120,7 +2176,7 @@ function estadoD2(clave, ruta, cuerpo) {
   if (e.error && !e.falta) return '<div class="error-bot">' + esc(e.error) + ' <button type="button" class="enlace" data-d2-recargar="' + clave + '">Reintentar</button></div>';
   return '';
 }
-var RUTAS_D2 = { reab: "inventario/reabastecimiento", agot: "inventario/agotados", turno: "redes/turno", enlace: "catalogo/mi-enlace", lecturas: "catalogo/lecturas", regalias: "regalias/lista", params: "parametros/lista" };
+var RUTAS_D2 = { ins: "inventario/insumos", reab: "inventario/reabastecimiento", agot: "inventario/agotados", turno: "redes/turno", enlace: "catalogo/mi-enlace", lecturas: "catalogo/lecturas", regalias: "regalias/lista", params: "parametros/lista" };
 function escribirBot(ruta, cuerpo) { var c = JSON.parse(JSON.stringify(cuerpo)); c.idem = nuevoIdem(); return bot(ruta, c); }
 function enlaceArchivo(a, texto, principal) {
   if (!a || !a.url) return '';
@@ -2234,15 +2290,98 @@ function buscarCq(texto) {
     function (err) { cq.buscando = false; cq.errorBusq = err.message; pintarVender(); });
 }
 document.addEventListener("click", function (e) {
+  var bi = e.target.closest("[data-ins-mas],[data-ins-menos],[data-ins-listo],[data-ins-unoauno]");
+  if (bi && venta.pregunta) {
+    var sel = venta.selInsumos || (venta.selInsumos = {});
+    if (bi.dataset.insMas) sel[bi.dataset.insMas] = (sel[bi.dataset.insMas] || 0) + 1;
+    else if (bi.dataset.insMenos) sel[bi.dataset.insMenos] = Math.max(0, (sel[bi.dataset.insMenos] || 0) - 1);
+    else if (bi.dataset.insUnoauno) venta.unoPorUno = true;
+    else { listoInsumos(); return; }
+    pintarVender(); return;
+  }
   var b = e.target.closest("[data-cq-pend],[data-cq-pend-limpiar],[data-ir-modulo]"); if (!b) return;
   if (b.dataset.irModulo) { irModulo(b.dataset.irModulo); return; }
   if (b.dataset.cqPendLimpiar) { cq.pendientes = []; pintarVender(); return; }
   var tx = cq.pendientes[+b.dataset.cqPend]; cq.pendientes.splice(+b.dataset.cqPend, 1); cq.modo = "proveedor"; buscarCq(tx);
 });
 
+// ----- 🛒 Insumos por comprar (motor-2g) -----
+var insu = { todos: false, buscar: "", editar: "", guardando: "", error: "", texto: "", abiertos: {} };
+function vistaInsumosBot() {
+  var h = estadoD2("ins", RUTAS_D2.ins), r = (d2.ins || {}).r;
+  if (!r) return h;
+  var lista = insu.todos ? r.todos : r.por_comprar, b = insu.buscar.toLowerCase();
+  if (insu.todos && b) lista = lista.filter(function (x) { return (x.nombre + " " + x.codigo + " " + (x.proveedor || "")).toLowerCase().indexOf(b) !== -1; });
+  h += '<p class="intro" style="margin-top:0">Los insumos agotados o por acabarse' + (r.compra ? '. Le toca comprar a <b>' + esc(r.compra) + '</b>' : '') + '. El mínimo automático es lo mayor entre el ' + esc(r.porcentaje != null ? r.porcentaje : "—") + ' % de la compra más grande y lo que se usa en un mes, sin pasar de la mitad de la compra; cada insumo puede tener el suyo.</p>' +
+    '<div class="cat-tipo"><button type="button" data-insu-ver="0" aria-pressed="' + !insu.todos + '">Por comprar (' + r.por_comprar.length + ')</button><button type="button" data-insu-ver="1" aria-pressed="' + insu.todos + '">Todos (' + r.todos.length + ')</button></div>' +
+    '<div class="herramientas">' + (insu.todos ? '<input type="search" id="buscaInsu" placeholder="Buscar insumo, código o proveedor" aria-label="Buscar insumo" value="' + esc(insu.buscar) + '" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--linea);border-radius:9px">' : '') +
+    '<button class="btn claro chico" type="button" data-d2-recargar="ins">Volver a leer</button></div>';
+  if (insu.texto) h += '<p class="nota">' + esc(insu.texto) + '</p>';
+  if (!lista.length) return h + '<div class="vacio">' + (insu.todos ? 'Nada con esa búsqueda.' : 'No hace falta comprar nada por ahora.') + '</div>';
+  if (!insu.todos && r.grupos && r.grupos.length) {
+    // «Por comprar» sin listados largos: los dos totales y los grupos cerrados; cada uno se abre al tocarlo.
+    var porCod = {}; r.por_comprar.forEach(function (x) { porCod[x.codigo] = x; });
+    var agot = r.por_comprar.filter(function (x) { return x.nivel === "agotado"; }).length;
+    h += '<div class="cifras">' + cifraRb(agot, "Agotados") + cifraRb(r.por_comprar.length - agot, "Por acabarse") + '</div>';
+    return h + '<div class="grupos-ins">' + r.grupos.map(function (g) {
+      var abierto = !!insu.abiertos[g.clave], cuenta = [g.agotados ? g.agotados + ' agotado' + (g.agotados === 1 ? '' : 's') : '', g.bajos ? g.bajos + ' por acabarse' : ''].filter(Boolean).join(' · ');
+      return '<div class="grupo-ins' + (abierto ? ' abierto' : '') + '"><button type="button" class="cab-grupo" data-insu-grupo="' + esc(g.clave) + '" aria-expanded="' + abierto + '"><span><b>' + esc(g.nombre) + '</b><small>' + cuenta + '</small></span><span class="num">' + g.codigos.length + ' <span aria-hidden="true">' + (abierto ? '▴' : '▾') + '</span></span></button>' +
+        (abierto ? '<div class="filas">' + g.codigos.map(function (c) { return porCod[c] ? filaInsumo(porCod[c]) : ''; }).join("") + '</div>' : '') + '</div>';
+    }).join("") + '</div>';
+  }
+  return h + '<div class="filas">' + lista.map(filaInsumo).join("") + '</div>';
+}
+function filaInsumo(x) {
+  return (function (x) {
+    var nivel = x.nivel === "agotado" ? '<span class="chip alerta">Agotado</span> ' : x.nivel === "bajo" ? '<span class="chip alerta">Por acabarse</span> ' : '';
+    var minimo = x.minimo_propio && !x.minimo ? 'no se repone' : 'mínimo ' + esc(x.minimo) + (x.minimo_propio ? ' (puesto a mano)' : ' (automático)');
+    var h2 = '<div class="clienta"><div class="quien"><b>' + esc(x.nombre) + '</b><span>' + esc(x.codigo) + '</span></div>' +
+      '<div class="dato">' + nivel + 'Quedan <b class="num">' + esc(x.quedan) + '</b>' + (x.unidad ? ' ' + esc(x.unidad) : '') + (x.por_rebajar ? ' (' + esc(x.por_rebajar) + ' por rebajar)' : '') + ' · ' + minimo +
+      '<br><small>Se usan unos ' + esc(x.uso_mes || 0) + ' al mes' + (x.se_vende ? ' · se vende' : '') + (x.proveedor ? ' · proveedor: ' + esc(x.proveedor) : '') + (x.ultima_compra ? ' · última compra ' + esc(x.ultima_compra) : '') + (typeof x.costo === "number" && x.costo ? ' · costo ' + L(x.costo) : '') + '</small></div>';
+    if (insu.editar === x.codigo) {
+      h2 += '<div class="botones"><form class="herramientas" data-insu-form="' + esc(x.codigo) + '" style="margin:0"><label class="cuenta" for="minIns">Avisar cuando queden</label><input id="minIns" name="m" type="number" min="0" max="9999" inputmode="numeric" value="' + esc(x.minimo_propio ? x.minimo : "") + '" placeholder="' + esc(x.minimo) + '" style="width:90px;padding:8px;border:1px solid var(--linea);border-radius:9px">' +
+        '<button class="btn chico" type="submit"' + (insu.guardando ? ' disabled' : '') + '>Guardar</button><button class="btn claro chico" type="button" data-insu-min="auto">Automático</button><button class="btn claro chico" type="button" data-insu-min="0">No se repone</button><button class="enlace" type="button" data-insu-editar="">Cancelar</button></form>' +
+        (insu.error ? '<div class="error-bot">' + esc(insu.error) + '</div>' : '') + (insu.guardando ? '<div class="cargando chico">Guardando…</div>' : '') + '</div>';
+    } else h2 += '<div class="botones"><button class="btn claro chico" type="button" data-insu-editar="' + esc(x.codigo) + '">Cambiar el mínimo</button></div>';
+    return h2 + '</div>';
+  })(x);
+}
+function guardarMinimoInsumo(codigo, minimo) {
+  insu.guardando = codigo; insu.error = ""; pintarVender();
+  escribirBot("inventario/insumos/minimo", { codigo: codigo, minimo: minimo }).then(function (r) {
+    insu.guardando = "";
+    if (r.ok) {
+      insu.editar = ""; insu.texto = r.texto || "";
+      var rr = (d2.ins || {}).r;
+      if (rr && r.insumo) [rr.todos, rr.por_comprar].forEach(function (l) { l.forEach(function (x, i) { if (x.codigo === r.insumo.codigo) l[i] = r.insumo; }); });
+    } else insu.error = r.mensaje || r.error;
+    pintarVender();
+  }, function (e) { insu.guardando = ""; insu.error = e.message; pintarVender(); });
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-insu-ver],[data-insu-editar],[data-insu-min],[data-insu-grupo]"); if (!b) return;
+  if (b.dataset.insuGrupo !== undefined) { insu.abiertos[b.dataset.insuGrupo] = !insu.abiertos[b.dataset.insuGrupo]; }
+  else if (b.dataset.insuVer !== undefined) { insu.todos = b.dataset.insuVer === "1"; insu.editar = ""; insu.texto = ""; }
+  else if (b.dataset.insuEditar !== undefined) { insu.editar = b.dataset.insuEditar; insu.error = ""; insu.texto = ""; }
+  else { guardarMinimoInsumo(insu.editar, b.dataset.insuMin); return; }
+  pintarVender();
+});
+document.addEventListener("submit", function (e) {
+  var f = e.target.closest("[data-insu-form]"); if (!f) return; e.preventDefault();
+  var v = f.elements.m.value.trim();
+  if (!/^\d+$/.test(v)) { insu.error = "Escribí un número entero (0 = no se repone) o tocá «Automático»."; pintarVender(); return; }
+  guardarMinimoInsumo(f.dataset.insuForm, +v);
+});
+document.addEventListener("input", function (e) {
+  if (e.target.id !== "buscaInsu") return;
+  insu.buscar = e.target.value; var pos = e.target.selectionStart; pintarVender();
+  var el = document.getElementById("buscaInsu"); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) {} }
+});
+
 // ----- 📦 Inventario -----
 function vistaInventarioBot() {
-  var s = vender.subInv || "reab", h = subnavD2([["reab", "Con 0 o 1"], ["agot", "Agotados y nuevos"], ["pdf", "Catálogo PDF"]], s, "data-inv-sub");
+  var s = vender.subInv || "reab", h = subnavD2([["reab", "Con 0 o 1"], ["agot", "Agotados y nuevos"], ["ins", "Insumos por comprar"], ["pdf", "Catálogo PDF"]], s, "data-inv-sub");
+  if (s === "ins") return h + vistaInsumosBot();
   if (s === "reab") h += '<p class="nota">Para armar el envío a una tienda física, andá a <button type="button" class="enlace" data-ir-modulo="reabasto">Reabastecer</button>.</p>';
   if (s === "pdf") {
     var e = d2.pdf || {};
@@ -2580,6 +2719,11 @@ document.addEventListener("change", function (e) {
   else if ((c = t.dataset.rbCquitar) !== undefined) { marcarRb(rb.cit, c, t.checked); }
   else if ((c = t.dataset.rbNoenv) !== undefined) { var i = rb.noEnv.indexOf(c); if (t.checked && i === -1) rb.noEnv.push(c); else if (!t.checked && i !== -1) rb.noEnv.splice(i, 1); pintarVender(); }
 });
+document.addEventListener("input", function (e) {
+  if (e.target.id !== "buscaInsumo") return;
+  venta.buscarInsumo = e.target.value; var pos = e.target.selectionStart; pintarVender();
+  var el = document.getElementById("buscaInsumo"); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) {} }
+});
 function marcarRb(k, codigo, si) { var i = k.quitar.indexOf(codigo); if (si && i === -1) k.quitar.push(codigo); else if (!si && i !== -1) k.quitar.splice(i, 1); k.sucio = true; pintarVender(); }
 document.addEventListener("submit", function (e) { if (e.target.id === "formPerfilRb") { e.preventDefault(); guardarPerfilRb(e.target); } });
 
@@ -2771,7 +2915,8 @@ document.addEventListener("change", function (e) {
   var t = e.target;
   if (t.id === "cqCliente") { cq.cliente = t.value.trim(); cqPreparar(); }
   else if (t.id === "invUbi") { vender.ubiReab = t.value; cargarD2("reab", RUTAS_D2.reab, t.value ? { ubicacion: t.value } : {}); }
-  else if (t.id === "venTienda") { venta.tienda = t.value; if (!t.value) venta.traslado = false; venta.idem = ""; guardarVenta(); pintarVender(); }
+  else if (t.id === "venTienda") { venta.tienda = t.value; if (!t.value) venta.traslado = false; else venta.sorteo = false; venta.idem = ""; guardarVenta(); pintarVender(); }
+  else if (t.id === "venSorteo") { venta.sorteo = t.checked; venta.idem = ""; guardarVenta(); pintarVender(); }
   else if (t.id === "venTraslado") { venta.traslado = t.checked; venta.idem = ""; guardarVenta(); }
 });
 
