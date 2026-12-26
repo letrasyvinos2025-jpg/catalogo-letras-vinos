@@ -303,6 +303,37 @@ details.tarjeta summary{cursor:pointer;list-style:none}
 .cab-grupo small{color:var(--suave);font-size:13px;margin-top:2px}
 .cab-grupo .num{color:var(--vino);font-weight:700;white-space:nowrap}
 .grupo-ins .filas{padding:0 10px 10px}
+.filtros.filtros-msj{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:none}
+.que-hacer select{padding:7px 10px;border:1px solid var(--borde-fuerte);border-radius:9px;background:var(--hoja)}
+.pasos-msj{list-style:none;counter-reset:p;display:flex;gap:16px;padding:0;margin:4px 0 14px;color:var(--suave);font-size:14px}
+.pasos-msj li{counter-increment:p;display:flex;align-items:center;gap:6px}
+.pasos-msj li::before{content:counter(p);width:22px;height:22px;border-radius:50%;border:1px solid var(--borde-fuerte);display:grid;place-items:center;font-size:12.5px;font-weight:700}
+.pasos-msj .aqui{color:var(--vino);font-weight:700}
+.pasos-msj .aqui::before{background:var(--vino);border-color:var(--vino);color:var(--crema-tinta)}
+.lista-msj,.de-msj{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.de-msj{margin-bottom:12px}
+.op-msj{position:relative;text-align:left;background:var(--hoja);border:1px solid var(--borde);border-radius:var(--radio-chico);padding:12px 14px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.op-msj b{color:var(--vino)}
+.op-msj small{color:var(--suave);font-size:13px;line-height:1.4}
+.op-msj[aria-pressed=true]{border-color:var(--vino);box-shadow:inset 0 0 0 1px var(--vino);background:#FBF3EC}
+.globo-msj{background:#E7F3DF;border-radius:4px 14px 14px 14px;padding:11px 14px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:560px;color:#1F2A1C}
+.caja-msj{width:100%;border:1px solid var(--borde-fuerte);border-radius:var(--radio-chico);padding:11px 13px;background:#fff;margin-top:6px;line-height:1.5;resize:vertical}
+.fichas-msj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.fichas-msj .chip{padding:7px 12px;font-size:13px;margin:0}
+#editorMsj .cat-check{white-space:normal;align-items:flex-start;margin-top:10px}
+#editorMsj .cat-check input{margin-top:4px;flex:none}
+.gente-msj{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.gente{display:flex;gap:10px;align-items:center;background:var(--hoja);border:1px solid var(--borde);border-radius:var(--radio-chico);padding:9px 12px;cursor:pointer}
+.gente input{width:20px;height:20px;accent-color:var(--borgona);flex:none}
+.gente span{display:flex;flex-direction:column;min-width:0}
+.gente small{color:var(--suave);font-size:13px}
+.tambien-msj{color:var(--borgona);font-weight:700}
+.avance-msj{height:6px;border-radius:6px;background:var(--borde);overflow:hidden}
+.avance-msj span{display:block;height:100%;background:var(--borgona)}
+.grande-msj{display:block;width:100%;text-align:center;padding:15px 16px;font-size:16.5px}
+.envio-msj{max-width:620px}
+.contesto-msj{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.contesto-msj small{display:block;color:var(--suave)}
 .clienta.tachada .quien b,.clienta.tachada .dato{opacity:.5;text-decoration:line-through}
 .enfoques-rb{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
 .enfoques-rb .cat-check,.tarjeta .cat-check{display:flex;gap:8px;align-items:center;margin:4px 0}
@@ -648,7 +679,10 @@ var SEG = {
 function conCortes(t) { return t.replace(/\{(\w+)\}/g, function (m, k) { return D.cortes[k] !== undefined ? D.cortes[k] : m; }); }
 function mensaje(seg, c) {
   var activa = typeof campanaActiva === "function" ? campanaActiva(seg) : null;
-  var plantilla = (activa && activa.msg) || leer("msg_" + seg, null) || SEG[seg].m;
+  var plantilla = (activa && activa.msg) || leer("msg_" + seg, null) || SEG[seg].m, datos = datosDe(seg, c);
+  return plantilla.replace(/\{(\w+)\}/g, function (m, k) { return datos[k] !== undefined ? datos[k] : m; });
+}
+function datosDe(seg, c) {
   var libro = "";
   if (c.sol.length) { var s = c.sol.filter(function (o) { return seg === "llego" ? o.ll : o.ab; })[0] || c.sol[0]; libro = s.t; }
   var datos = { nombre: primerNombre(c.n), premio: c.t.pen[0] || "", proximo: c.t.prox || "", sellos: c.t.s,
@@ -658,7 +692,7 @@ function mensaje(seg, c) {
   datos.evento = ev ? ev.t : "nuestro evento";
   datos.saldoEvento = ev && ev.sal > 0 ? L(ev.sal) : ev && ev.sinTotal ? "el saldo" : "";
   datos.libroCot = cot ? cot.n : ""; datos.venceCot = cot ? fecha(cot.v) : "";
-  return plantilla.replace(/\{(\w+)\}/g, function (m, k) { return datos[k] !== undefined ? datos[k] : m; });
+  return datos;
 }
 function numeroWa(c) { return c.length === 8 ? "504" + c : c.length >= 16 ? "504" + c.substring(0, 8) : c; }   // 10 a 15 dígitos: ya trae código de país
 function enlaceWa(c, texto) { return "https://wa.me/" + numeroWa(c.c) + (texto ? "?text=" + encodeURIComponent(texto) : ""); }
@@ -706,6 +740,11 @@ function aplicarParches(lista) {
     } else if (p.t === "x") {
       var cx = porCel[p.c];
       if (cx) { p.x.dc = cx.x ? cx.x.dc : null; cx.x = p.x; }
+    } else if (p.t === "reg") {
+      if (!D.registros) D.registros = {};
+      var idReg = p.r ? p.r.id : p.id;
+      D.registros[p.tabla] = (D.registros[p.tabla] || []).filter(function (x) { return x.id !== idReg; });
+      if (p.r) D.registros[p.tabla].push(p.r);
     } else if (p.t === "cerrar" && D.seguimiento) {
       D.seguimiento.pendientes = D.seguimiento.pendientes.filter(function (s) {
         if (s.id !== p.id) return true;
@@ -728,6 +767,7 @@ function recibir(r, parches) {
   if (!D.yo) D.yo = { n: "Laura Munguía", admin: true };
   D.clientas.forEach(function (c) { porCel[c.c] = c; });
   aplicarParches(parches);
+  retomarPendientesMsj();
   var g = new Date(D.generado);
   document.getElementById("actualizado").textContent = D.yo.n.split(" ")[0] + " · datos del " + fecha(D.hoy) + ", " +
     String(g.getHours()).padStart(2, "0") + ":" + String(g.getMinutes()).padStart(2, "0");
@@ -735,7 +775,7 @@ function recibir(r, parches) {
   pintar();
 }
 function salir(aviso) {
-  D = null;
+  D = null; mj = msjNuevo(); mjRed = { pedido: false, enlace: "" };
   document.getElementById("app").classList.add("oculto");
   document.getElementById("entrada").classList.remove("oculto");
   document.getElementById("avisoClave").textContent = aviso || "";
@@ -747,7 +787,7 @@ function pintar() {
   if (!document.querySelector("#carta .modulo")) { pintarCarta(); setTimeout(function () { marcarCarta(true); asomarCarta(); }, 0); }
   marcarCarta(false);
   var c = document.getElementById("contenido");
-  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo, vender: vistaVender, operacion: vistaOperacion })[estado.vista]();
+  c.innerHTML = ({ resumen: vistaResumen, segmentos: vistaSegmentos, clientas: vistaClientas, calidad: vistaCalidad, seguimiento: vistaSeguimiento, accesos: vistaAccesos, tiendas: vistaTiendas, estrategia: vistaEstrategia, hoy: vistaHoy, catalogo: vistaCatalogo, vender: vistaVender, operacion: vistaOperacion, mensajes: vistaMensajes })[estado.vista]();
   if (estado.vista === "vender" && (vender.sub === "libros" || vender.sub === "productos") && !vender.opciones && !DEMO) cargarOpciones();
   tarjetizar(c);
 }
@@ -936,7 +976,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-19";
+var VERSION_PANEL = "crm-22";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -2336,7 +2376,7 @@ function filaInsumo(x) {
     var nivel = x.nivel === "agotado" ? '<span class="chip alerta">Agotado</span> ' : x.nivel === "bajo" ? '<span class="chip alerta">Por acabarse</span> ' : '';
     var minimo = x.minimo_propio && !x.minimo ? 'no se repone' : 'mínimo ' + esc(x.minimo) + (x.minimo_propio ? ' (puesto a mano)' : ' (automático)');
     var h2 = '<div class="clienta"><div class="quien"><b>' + esc(x.nombre) + '</b><span>' + esc(x.codigo) + '</span></div>' +
-      '<div class="dato">' + nivel + 'Quedan <b class="num">' + esc(x.quedan) + '</b>' + (x.unidad ? ' ' + esc(x.unidad) : '') + (x.por_rebajar ? ' (' + esc(x.por_rebajar) + ' por rebajar)' : '') + ' · ' + minimo +
+      '<div class="dato">' + nivel + 'Quedan <b class="num">' + esc(x.quedan) + '</b>' + (x.en_libros ? ' libros por forrar' : x.unidad ? ' ' + esc(x.unidad) : '') + (x.por_rebajar ? ' (' + esc(x.por_rebajar) + ' por rebajar)' : '') + ' · ' + minimo +
       '<br><small>Se usan unos ' + esc(x.uso_mes || 0) + ' al mes' + (x.se_vende ? ' · se vende' : '') + (x.proveedor ? ' · proveedor: ' + esc(x.proveedor) : '') + (x.ultima_compra ? ' · última compra ' + esc(x.ultima_compra) : '') + (typeof x.costo === "number" && x.costo ? ' · costo ' + L(x.costo) : '') + '</small></div>';
     if (insu.editar === x.codigo) {
       h2 += '<div class="botones"><form class="herramientas" data-insu-form="' + esc(x.codigo) + '" style="margin:0"><label class="cuenta" for="minIns">Avisar cuando queden</label><input id="minIns" name="m" type="number" min="0" max="9999" inputmode="numeric" value="' + esc(x.minimo_propio ? x.minimo : "") + '" placeholder="' + esc(x.minimo) + '" style="width:90px;padding:8px;border:1px solid var(--linea);border-radius:9px">' +
@@ -3032,11 +3072,11 @@ document.addEventListener("change", function (e) {
 // Cada módulo apunta a una vista del panel (y, en las del bot, a su sección). En el celular la carta va
 // abajo y se desliza de lado; en la computadora es la columna de la izquierda. También se puede pasar al
 // módulo de al lado deslizando el contenido con el dedo.
-var ICONOS = {"reabasto": "<path d=\"M3 6.5h10.5V16H3zM13.5 9.5h4l3.5 3.6V16h-7.5\"/><circle cx=\"7\" cy=\"17.5\" r=\"1.7\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.7\"/>", "parametros": "<path d=\"M4 7h9.5M18 7h2M4 17h2.5M11 17h9\"/><circle cx=\"15.8\" cy=\"7\" r=\"2.2\"/><circle cx=\"8.8\" cy=\"17\" r=\"2.2\"/>", "redes": "<circle cx=\"6.5\" cy=\"12\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"6\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"18\" r=\"2.5\"/><path d=\"m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6\"/>", "inventario": "<path d=\"M3.5 20.5h17M5.5 20.5V6h3v14.5M8.5 20.5V4h3.5v16.5M13.2 20.3 15.6 5.7l3.3.6-2.4 14.5\"/>", "cotizacion": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5\"/>", "hoy": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6\"/>", "vender": "<path d=\"M5.5 8h13l-1.1 12.5h-10.8z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/>", "despachos": "<path d=\"M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z\"/><path d=\"M3.5 7.5 12 11.3l8.5-3.8M12 11.3v8.9\"/>", "catalogo": "<path d=\"M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z\"/><path d=\"M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6\"/>", "clientas": "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"/><path d=\"M3 19.5c.4-3.3 2.9-5.3 6-5.3s5.6 2 6 5.3\"/><path d=\"M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.9.7 3.1 2.4 3.4 4.9\"/>", "seguimiento": "<path d=\"M4 5h16v11H10l-4.5 3.5V16H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>", "solicitudes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4M9 12h7M9 16h4.5\"/>", "segmentos": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "compromisos": "<path d=\"M10 6.5h10M10 12h10M10 17.5h10\"/><path d=\"m4 6.5 1.3 1.3L7.7 5.4M4 12l1.3 1.3 2.4-2.4M4 17.5l1.3 1.3 2.4-2.4\"/>", "cuentas": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.2\"/><path d=\"M3 10h18\"/><circle cx=\"16.3\" cy=\"14.5\" r=\"1.2\"/>", "reportes": "<path d=\"M4.5 20V11M10 20V5M15.5 20v-7.5M21 20v-4M3 20h19\"/>", "tiendas": "<path d=\"M4.5 10.5V20h15v-9.5M3 10.5 5 4h14l2 6.5\"/><path d=\"M3 10.5c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4M9.5 20v-5h5v5\"/>", "resumen": "<path d=\"M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z\"/><path d=\"M14.5 3.8a8.5 8.5 0 0 1 5.7 5.7h-5.7z\"/>", "estrategia": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z\"/>", "calidad": "<path d=\"M12 3 19 6v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V6z\"/><path d=\"m9 12 2.1 2.1L15.2 10\"/>", "accesos": "<circle cx=\"8\" cy=\"15.5\" r=\"4\"/><path d=\"m10.9 12.6 8.6-8.6M16.7 6.8l2.6 2.6M14.4 9.1l1.9 1.9\"/>", "actualizar": "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.8 4v4h-4\"/>", "salir": "<path d=\"M14 4h5v16h-5\"/><path d=\"m10 8-4 4 4 4M6 12h10\"/>", "instalar": "<path d=\"M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 20.5h14\"/>"};
+var ICONOS = {"mensajes": "<path d=\"M20.5 4 3.5 11l6.3 2.6L20.5 4zM20.5 4l-4.6 15.5-6.1-5.9\"/><path d=\"M9.8 13.6V19l2.6-3.1\"/>", "reabasto": "<path d=\"M3 6.5h10.5V16H3zM13.5 9.5h4l3.5 3.6V16h-7.5\"/><circle cx=\"7\" cy=\"17.5\" r=\"1.7\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.7\"/>", "parametros": "<path d=\"M4 7h9.5M18 7h2M4 17h2.5M11 17h9\"/><circle cx=\"15.8\" cy=\"7\" r=\"2.2\"/><circle cx=\"8.8\" cy=\"17\" r=\"2.2\"/>", "redes": "<circle cx=\"6.5\" cy=\"12\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"6\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"18\" r=\"2.5\"/><path d=\"m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6\"/>", "inventario": "<path d=\"M3.5 20.5h17M5.5 20.5V6h3v14.5M8.5 20.5V4h3.5v16.5M13.2 20.3 15.6 5.7l3.3.6-2.4 14.5\"/>", "cotizacion": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5\"/>", "hoy": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6\"/>", "vender": "<path d=\"M5.5 8h13l-1.1 12.5h-10.8z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/>", "despachos": "<path d=\"M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z\"/><path d=\"M3.5 7.5 12 11.3l8.5-3.8M12 11.3v8.9\"/>", "catalogo": "<path d=\"M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z\"/><path d=\"M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6\"/>", "clientas": "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"/><path d=\"M3 19.5c.4-3.3 2.9-5.3 6-5.3s5.6 2 6 5.3\"/><path d=\"M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.9.7 3.1 2.4 3.4 4.9\"/>", "seguimiento": "<path d=\"M4 5h16v11H10l-4.5 3.5V16H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>", "solicitudes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4M9 12h7M9 16h4.5\"/>", "segmentos": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "compromisos": "<path d=\"M10 6.5h10M10 12h10M10 17.5h10\"/><path d=\"m4 6.5 1.3 1.3L7.7 5.4M4 12l1.3 1.3 2.4-2.4M4 17.5l1.3 1.3 2.4-2.4\"/>", "cuentas": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.2\"/><path d=\"M3 10h18\"/><circle cx=\"16.3\" cy=\"14.5\" r=\"1.2\"/>", "reportes": "<path d=\"M4.5 20V11M10 20V5M15.5 20v-7.5M21 20v-4M3 20h19\"/>", "tiendas": "<path d=\"M4.5 10.5V20h15v-9.5M3 10.5 5 4h14l2 6.5\"/><path d=\"M3 10.5c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4M9.5 20v-5h5v5\"/>", "resumen": "<path d=\"M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z\"/><path d=\"M14.5 3.8a8.5 8.5 0 0 1 5.7 5.7h-5.7z\"/>", "estrategia": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z\"/>", "calidad": "<path d=\"M12 3 19 6v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V6z\"/><path d=\"m9 12 2.1 2.1L15.2 10\"/>", "accesos": "<circle cx=\"8\" cy=\"15.5\" r=\"4\"/><path d=\"m10.9 12.6 8.6-8.6M16.7 6.8l2.6 2.6M14.4 9.1l1.9 1.9\"/>", "actualizar": "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.8 4v4h-4\"/>", "salir": "<path d=\"M14 4h5v16h-5\"/><path d=\"m10 8-4 4 4 4M6 12h10\"/>", "instalar": "<path d=\"M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 20.5h14\"/>"};
 function icono(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONOS[k] || "") + '</svg>'; }
 var MODULOS = [
   { g: "Del día", m: [["hoy", "Hoy", "hoy"], ["vender", "Vender", "vender"], ["despachos", "Despachos", "operacion", "despachos"], ["catalogo", "Catálogo", "catalogo"]] },
-  { g: "Clientes", m: [["clientas", "Clientes", "clientas"], ["seguimiento", "Seguimiento", "seguimiento"], ["solicitudes", "Solicitudes", "operacion", "solicitudes"], ["cotizacion", "Cotizar libros", "operacion", "cotizacion"], ["segmentos", "Grupos", "segmentos"]] },
+  { g: "Clientes", m: [["clientas", "Clientes", "clientas"], ["mensajes", "Mensajes", "mensajes"], ["seguimiento", "Seguimiento", "seguimiento"], ["solicitudes", "Solicitudes", "operacion", "solicitudes"], ["cotizacion", "Cotizar libros", "operacion", "cotizacion"], ["segmentos", "Grupos", "segmentos"]] },
   { g: "La casa", m: [["inventario", "Inventario", "operacion", "inventario"], ["reabasto", "Reabastecer", "operacion", "reabasto"], ["compromisos", "Compromisos", "operacion", "compromisos"], ["cuentas", "Cuentas", "operacion", "cuentas"], ["reportes", "Reportes", "operacion", "reportes"], ["redes", "Redes", "operacion", "redes"], ["tiendas", "Tiendas", "tiendas"]] },
   { g: "Análisis", m: [["resumen", "Resumen", "resumen"], ["estrategia", "Estrategia", "estrategia"], ["calidad", "Calidad de datos", "calidad"], ["parametros", "Parámetros", "operacion", "parametros"], ["accesos", "Accesos", "accesos"]] }
 ];
@@ -3197,7 +3237,7 @@ function filaClienta(c, seg) {
   var marca = seg ? ultimaCampana(c, seg) : null;
   var detalle = seg ? SEG[seg].d(c) : "Última compra <strong>" + (c.m.ult ? hace(c.m.dias) : "ninguna") + "</strong> · " + c.m.com + " compras · " + L(c.m.gas);
   var h = '<div class="clienta' + (marca ? " hecha" : "") + '"><div class="quien"><b>' + esc(c.n) + '</b><span class="num">' + cel(c.c) +
-    (c.m.ven ? " · atiende " + esc(c.m.ven.split(" ")[0]) : "") + '</span></div><div class="dato">' + detalle + '</div><div class="botones">';
+    esc(atiendeTxt(c)) + '</span></div><div class="dato">' + detalle + '</div><div class="botones">';
   if (seg && SEG[seg].m) {
     if (noQuiere(c) && SOLO_AVISO.indexOf(seg) === -1) h += '<span class="chip">No quiere mensajes</span>';
     else h += (marca ? '<span class="chip">' + esc(marca.so.split(" ")[0]) + ' le escribió el ' + fechaCorta(marca.f) + '</span>'
@@ -3225,6 +3265,7 @@ function vistaSegmentos() {
       '<button class="btn claro chico" type="button" id="restaurar">Volver al Mensaje Original</button></p></details>';
   }
   h += '<div class="herramientas"><span class="cuenta">' + lista.length + ' clientes' + (s.m ? ' · a ' + escritas + ' ya se les escribió' : '') + '</span>' +
+    (s.m && lista.length ? '<button class="btn chico" type="button" data-msj-preparar="' + (estado.seg === "cumple" ? "cumple" : "seg:" + estado.seg) + '">Escribirles a Todos</button>' : '') +
     '<button class="btn claro chico" type="button" id="copiar">Copiar Lista</button></div><div class="filas">';
   if (!lista.length) h += '<div class="vacio">Hoy no hay clientes en este grupo.</div>';
   lista.slice(0, estado.limite).forEach(function (c) { h += filaClienta(c, estado.seg); });
@@ -3237,7 +3278,7 @@ function opciones(valores, actual, todas) {
 }
 function vistaClientas() {
   var generos = {}, vendedoras = {};
-  D.clientas.forEach(function (c) { if (c.m.gen[0]) generos[c.m.gen[0][0]] = 1; if (c.m.ven) vendedoras[c.m.ven] = 1; });
+  D.clientas.forEach(function (c) { if (c.m.gen[0]) generos[c.m.gen[0][0]] = 1; if (c.m.ven) vendedoras[c.m.ven] = 1; duenasDe(c).forEach(function (n) { vendedoras[n] = 1; }); });
   var h = '<h2>Clientes</h2><p class="intro">Una ficha por celular. Buscá por nombre o número, o filtrá por grupo, género favorito y la socia que atiende.</p><div class="filtros">' +
     '<input type="search" id="buscar" placeholder="Buscar por nombre o celular" aria-label="Buscar" value="' + esc(estado.buscar) + '">' +
     '<select id="fSeg" aria-label="Grupo"><option value="">Todos los grupos</option>' + Object.keys(SEG).map(function (k) { return '<option value="' + k + '"' + (k === estado.fSeg ? " selected" : "") + '>' + SEG[k].t + '</option>'; }).join("") + '</select>' +
@@ -3253,7 +3294,7 @@ function resultadoClientas() {
   var lista = D.clientas.filter(function (c) {
     if (estado.fSeg && c.seg.indexOf(estado.fSeg) === -1) return false;
     if (estado.fGen && (!c.m.gen[0] || c.m.gen[0][0] !== estado.fGen)) return false;
-    if (estado.fVen && c.m.ven !== estado.fVen) return false;
+    if (estado.fVen && !enCartera(c, estado.fVen)) return false;
     if (!q) return true;
     return plano(c.n + " " + c.al.join(" ")).indexOf(q) !== -1 || (qd.length >= 3 && (c.c.indexOf(qd) !== -1 || (c.ot || []).some(function (o) { return o.indexOf(qd) !== -1; })));
   });
@@ -3329,7 +3370,7 @@ function abrirFicha(numero) {
   h += '<section><h3>Su Historia en Números</h3><div class="rejilla">' +
     par("Compras", c.m.com) + par("Libros", c.m.lib) + par("Valor Total", L(c.m.gas)) +
     par("Ticket Promedio", L(c.m.tic)) + par("Primera Compra", c.m.pri ? fecha(c.m.pri) : "—") + par("Última Compra", c.m.ult ? fecha(c.m.ult) : "—") +
-    par("Canal Preferido", c.m.can || "—") + par("Socia que Atiende", c.m.ven || "—") + par("Tienda Habitual", c.m.ubi || "—") + '</div>' +
+    par("Canal Preferido", c.m.can || "—") + (duenasDe(c).length > 1 ? par("Primera Venta", duenasDe(c)[0]) + par("Más Ventas", duenasDe(c)[1]) : par("Socia que Atiende", duenasDe(c)[0] || c.m.ven || "—")) + par("Tienda Habitual", c.m.ubi || "—") + '</div>' +
     (c.m.cob > 0 ? '<div class="premio">Por cobrar: <b>' + L(c.m.cob) + '</b></div>' : '') +
     '<p class="nota">El valor incluye libros, Experiencia Literaria y kits de eventos; no incluye envíos' + (c.m.env ? " (ha pagado " + L(c.m.env) + " en envíos)" : "") + ' ni lo marcado como Regalía o Perdida. ' + c.m.des + ' de sus líneas llevaron algún descuento.</p></section>';
 
@@ -3410,7 +3451,7 @@ document.getElementById("formClave").addEventListener("submit", function (e) {
 });
 mostrarInstalar();
 document.getElementById("btnActualizar").addEventListener("click", function () { entrar(true); });
-document.getElementById("btnSalir").addEventListener("click", function () { olvidar("clave"); clave = ""; salir(""); });
+document.getElementById("btnSalir").addEventListener("click", function () { olvidar("clave"); olvidar("msj_cola"); clave = ""; salir(""); });
 document.getElementById("velo").addEventListener("click", function (e) { if (e.target.id === "velo" || e.target.id === "cerrarFicha") cerrarFicha(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrarFicha(); });
 
@@ -3466,6 +3507,7 @@ function simular(accion, d) {   // vista previa: nada se guarda
   var hoy = D.hoy;
   if (accion === "crm_seguimiento") return { ok: true, s: { id: "demo" + Math.random(), f: hoy, h: "10:00", so: D.yo.n, tp: d.tipo || "Seguimiento", cn: d.canal || "", c: (d.celular || "").replace(/\D/g, ""), n: d.nombre || "", res: d.resultado || "", nota: d.nota || "", prox: d.proxima || "", fprox: d.fechaProxima ? d.fechaProxima.split("/").reverse().join("-") : "", gr: d.grupo || "", or: "Panel", ca: d.campana || "", ti: d.tienda || "" } };
   if (accion === "crm_clienta_guardar") return { ok: true, x: { cum: d.cumple || "", cor: d.correo || "", gen: d.genero || "", per: d.permiso || "", fper: d.permiso ? fecha(hoy) : "", nota: d.nota || "" } };
+  if (accion === "crm_registro_guardar" && !D.esquema[d.tabla]) return { ok: true, r: { id: d.id || "demo" + Math.round(Math.random() * 1e6), nom: d.campos.nom, txt: d.campos.txt } };
   if (accion === "crm_registro_guardar") { var reg = { id: d.id || "demo" + Math.round(Math.random() * 1e6) }; D.esquema[d.tabla].forEach(function (c) { var v = d.campos[c.k] || ""; reg[c.k] = c.t === "fecha" && v ? v.split("/").reverse().join("-") : c.t === "numero" && v !== "" ? Number(v) : c.t === "celular" ? v.replace(/\D/g, "") : v; }); return { ok: true, r: reg }; }
   if (accion === "crm_accesos") return { ok: true, archivo: "", accesos: [{ n: "Laura Munguía", admin: true, desde: "" }, { n: "Brenda Erazo", admin: false, desde: "16/11/2026" }] };
   if (accion === "crm_acceso_crear") return { ok: true, clave: "ClaveDeEjemplo2026xx", accesos: [{ n: "Laura Munguía", admin: true, desde: "" }, { n: d.nombre, admin: !!d.admin, desde: fecha(hoy) }] };
@@ -3646,6 +3688,583 @@ document.addEventListener("click", function (e) {
     if (navigator.clipboard) navigator.clipboard.writeText(t.dataset.copiar).then(function () { t.textContent = "Enlace Copiado"; }, function () {});
   } else if (t.id === "ocultarClave") { claveCreada = null; pintar(); }
 });
+
+// ====================== Mensajes (crm-20): escribirle a varios clientes por WhatsApp ======================
+// Tres pasos: qué mensaje, a quiénes y enviar. Cada mensaje se abre en WhatsApp ya escrito, con el nombre de la persona.
+// La cartera de cada socia: los clientes que ella fidelizó (la primera que le vendió) y los clientes a quienes más les ha vendido.
+// Si son dos socias distintas, el cliente sale en la cartera de las dos. Los de compras por volumen los atiende cualquiera.
+// Siempre saluda la socia que escribe («Soy Laura»), aunque el cliente haya llegado por las redes y esta semana las lleve otra:
+// así, en el WhatsApp corporativo, se ve de quién es la conversación. El canal solo decide desde qué WhatsApp sale.
+var SOCIAS_APP = ["Mariel Zelaya", "María Antonia Andino", "Brenda Erazo", "Laura Munguía"];
+var MSJ_DIAS_DESCANSO = 15, MSJ_TANDA = 30;
+var TIPOS_MSJ = [["conversar", "Conversar"], ["fecha", "Fechas Especiales"], ["promo", "Promociones"], ["grupo", "Según el Grupo"], ["propio", "Nuestros Mensajes"]];
+function segundoDomingoDeMayo(y) { var d = new Date(Date.UTC(y, 4, 1)); return y + "-05-" + ("0" + (1 + (7 - d.getUTCDay()) % 7 + 7)).slice(-2); }
+// v: versiones; f: qué decir si falta el dato que lleva (último libro o género); campos: lo que hay que llenar antes.
+var MSJ = [
+  { id: "ultima", tp: "conversar", t: "Preguntar por su Última Lectura", v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 Me acordé de vos: ¿qué tal te fue con «{ultimo}»? Contame si te atrapó o si se quedó a medias, que también se vale 😄",
+    "¡Hola, {nombre}! {quien} 📚 Tengo curiosidad: ¿qué te pareció «{ultimo}»? Me encanta saber qué piensa la gente que nos lee."],
+    f: "¡Hola, {nombre}! {quien} 📚 Tengo curiosidad: ¿qué estás leyendo en estos días?" },
+  { id: "recomienda", tp: "conversar", t: "Pedirle una Recomendación", v: [
+    "¡Hola, {nombre}! {quien} 📚 Hoy la recomendación te la pido yo: si tuvieras que recomendar un solo libro de todos los que has leído, ¿cuál sería?",
+    "¡Hola, {nombre}! {quien} 🍷📚 Una pregunta: ¿qué libro le darías a alguien que todavía no le agarra el gusto a leer?"] },
+  { id: "divertida", tp: "conversar", t: "Una Pregunta Divertida", v: [
+    "¡Hola, {nombre}! {quien} 📚 Pregunta seria: ¿sos de leer un libro a la vez o de tener tres empezados?",
+    "¡Hola, {nombre}! {quien} 📚 Necesito resolver una discusión: ¿leer antes de dormir o leer con el café de la mañana?",
+    "¡Hola, {nombre}! {quien} 📚 Decime la verdad: ¿usás separador o doblás la esquina de la página? Prometo no juzgar (mucho) 😅"] },
+  { id: "genero", tp: "conversar", t: "Hablar de lo que le Gusta Leer", v: [
+    "¡Hola, {nombre}! {quien} 📚 Vi unos libros de {genero} y me acordé de vos. ¿Seguís en esa onda o andás con ganas de algo distinto?",
+    "¡Hola, {nombre}! {quien} 🍷📚 Sé que te gusta {genero}. ¿Cuál es el mejor que has leído de ese tema?"],
+    f: "¡Hola, {nombre}! {quien} 📚 ¿Qué tipo de libros te están llamando la atención en estos días?" },
+  { id: "gracias", tp: "conversar", t: "Solo Dar las Gracias", v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 No te escribo para venderte nada 😊 Solo quería darte las gracias por leer con nosotras. Que una librería pequeña siga creciendo es por gente como vos.",
+    "¡Hola, {nombre}! {quien} 📚 Hoy me tocó agradecer y pensé en vos. Gracias por confiar en nosotras para tus lecturas."] },
+  { id: "finde", tp: "conversar", t: "Plan de Fin de Semana", v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 Si este fin de semana te toca descansar, ¿qué plan gana: un buen libro, una copa de vino o los dos?",
+    "¡Hola, {nombre}! {quien} 📚 ¿Hay lectura para este fin de semana o el plan es otro?"] },
+  { id: "saludo", tp: "conversar", t: "Hace Tiempo que No Hablamos", v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 Hace ratito que no sé de vos y quería saludarte. ¿Cómo va todo? ¿Has tenido tiempo de leer?",
+    "¡Hola, {nombre}! {quien} 📚 Pasaba a saludarte. ¿Cómo has estado? ¿Algún libro que te haya gustado últimamente?"] },
+
+  { id: "cumple", tp: "fecha", t: "Cumpleaños", grupo: "cumple", v: [
+    "¡Feliz cumpleaños, {nombre}! 🎂 {quien} 🍷📚 Te deseamos un año lleno de buenas historias. ¡Que la pasés muy bonito!",
+    "¡Feliz cumpleaños, {nombre}! 🎉 {quien} 📚 Que este nuevo capítulo sea de los que no se pueden soltar."] },
+  { id: "navidad", tp: "fecha", t: "Navidad", dia: function (y) { return y + "-12-25"; }, antes: 6, despues: 0, v: [
+    "¡Feliz Navidad, {nombre}! 🎄 {quien} 🍷📚 Que esta noche no falten la buena compañía ni las buenas historias. Un abrazo grande.",
+    "¡Hola, {nombre}! {quien} 🎄 Gracias por ser parte de nuestra historia este año. Te deseamos una Navidad tranquila y feliz."] },
+  { id: "anio", tp: "fecha", t: "Año Nuevo", dia: function (y) { return y + "-01-01"; }, antes: 7, despues: 8, v: [
+    "¡Feliz Año Nuevo, {nombre}! ✨ {quien} 🍷📚 Gracias por dejarnos ser parte de tus lecturas. Que el {anio} te traiga buenas historias, dentro y fuera de los libros.",
+    "¡Hola, {nombre}! {quien} 🥂 Quería desearte un feliz {anio} y hacerte una pregunta: ¿cuál fue tu mejor lectura del {anioPasado}?"] },
+  { id: "metas", tp: "fecha", t: "Metas de Lectura del Año", dia: function (y) { return y + "-01-12"; }, antes: 7, despues: 18, v: [
+    "¡Hola, {nombre}! {quien} 📚 ¿Te pusiste alguna meta de lectura para este {anio}? Si querés, te ayudo a armar una lista a tu gusto.",
+    "¡Hola, {nombre}! {quien} 📚 ¿Cuántos libros te gustaría leer este {anio}? Yo ya elegí mi número, contame el tuyo 😄"] },
+  { id: "amor", tp: "fecha", t: "Día del Amor y la Amistad", dia: function (y) { return y + "-02-14"; }, antes: 12, despues: 0, v: [
+    "¡Hola, {nombre}! {quien} ❤️📚 Ya casi es 14 de febrero. Si querés regalar un libro y no sabés cuál, contame cómo es la persona y lo buscamos juntos.",
+    "¡Feliz Día del Amor y la Amistad, {nombre}! ❤️ {quien} 📚 Gracias por el cariño de siempre."] },
+  { id: "padre", tp: "fecha", t: "Día del Padre", dia: function (y) { return y + "-03-19"; }, antes: 12, despues: 0, v: [
+    "¡Hola, {nombre}! {quien} 📚 El 19 de marzo es el Día del Padre. Si andás buscando un detalle, contame qué le gusta y te ayudo a escoger."] },
+  { id: "libro", tp: "fecha", t: "Día del Libro", dia: function (y) { return y + "-04-23"; }, antes: 5, despues: 1, v: [
+    "¡Feliz Día del Libro, {nombre}! 📚 {quien} 🍷 Para celebrarlo, una pregunta: ¿qué libro te cambió la forma de ver algo?",
+    "¡Feliz Día del Libro, {nombre}! 📚 {quien}. Gracias por hacer que las historias sigan pasando de mano en mano."] },
+  { id: "madre", tp: "fecha", t: "Día de la Madre", dia: segundoDomingoDeMayo, antes: 12, despues: 0, v: [
+    "¡Hola, {nombre}! {quien} 💐📚 Se acerca el Día de la Madre. Si querés regalar un libro, contame qué le gusta y te ayudo a escoger."] },
+  { id: "nino", tp: "fecha", t: "Día del Niño", dia: function (y) { return y + "-09-10"; }, antes: 10, despues: 0, v: [
+    "¡Hola, {nombre}! {quien} 🎈📚 El 10 de septiembre es el Día del Niño. ¿Hay alguien en casa que esté empezando a leer? Contame la edad y te sugiero algo."] },
+
+  { id: "promo", tp: "promo", t: "Promoción con Fecha", campos: [["promo", "¿Cuál es la promoción?", "20 % de descuento en novelas"], ["vence", "¿Hasta cuándo?", "31 de diciembre"]], v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 Te cuento rapidito: tenemos {promo}, hasta el {vence}. Si hay un libro que tenés en la mira, decime y te confirmo si lo tenemos.",
+    "¡Hola, {nombre}! {quien} 📚 Hasta el {vence} tenemos {promo}. Aquí podés ver lo que hay: {catalogo}"] },
+  { id: "primero", tp: "promo", t: "Avisarle Antes que a Nadie", nota: "Usalo solo si de verdad se lo están contando antes de publicarlo en redes.", campos: [["promo", "¿Cuál es la promoción?", "2 x 1 en citas a ciegas"], ["vence", "¿Hasta cuándo?", "31 de diciembre"]], v: [
+    "¡Hola, {nombre}! {quien} 🤫📚 Todavía no lo publicamos, pero quería contártelo primero: vamos a tener {promo}, hasta el {vence}. ¿Te aparto algo?"] },
+  { id: "novedades", tp: "promo", t: "Novedades de su Género", nota: "Revisá antes que sí haya novedades de esos géneros. Conviene escoger un solo género en el paso siguiente.", v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 Llegaron libros nuevos de {genero} y me acordé de vos. ¿Te mando fotos o preferís verlos aquí? {catalogo}"],
+    f: "¡Hola, {nombre}! {quien} 🍷📚 Llegaron libros nuevos. ¿Te mando fotos o preferís verlos aquí? {catalogo}" },
+  { id: "evento", tp: "promo", t: "Invitación a un Evento", campos: [["evento", "¿Cuál evento?", "Noche de vino y lectura"], ["cuando", "¿Qué día y dónde?", "sábado 16 de enero, a las 5:00 p.m., en Crafts"]], v: [
+    "¡Hola, {nombre}! {quien} 🍷📚 Estamos organizando «{evento}»: {cuando}. Me encantaría verte por ahí. ¿Te cuento los detalles?"] },
+  { id: "regalo", tp: "promo", t: "Ayuda para Regalar", v: [
+    "¡Hola, {nombre}! {quien} 🎁 Si tenés un regalo pendiente, armamos cajas con libro y vino: vos contás cómo es la persona y yo te propongo opciones. ¿Te enseño cómo quedan?"] }
+];
+var mj = msjNuevo();
+function msjNuevo() {
+  return { vista: "nuevo", paso: 1, tipo: "conversar", id: "", ver: 0, alternar: true, texto: null, editando: false, campos: {}, salida: null,
+    de: "", grupo: "", gen: "", dias: MSJ_DIAS_DESCANSO, buscar: "", quita: {}, limite: 40, aviso: "", error: "", nombrar: false, difusion: false, masivo: false, abierto: false, cartera: "", buscaCar: "" };
+}
+var mjRed = { pedido: false, enlace: "" };
+
+// ----- Datos -----
+function corto(n) { var p = String(n || "").trim().split(/\s+/); return plano(n).indexOf("maria antonia") === 0 ? p.slice(0, 2).join(" ") : p[0] || ""; }
+function sumarDias(iso, n) { var d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().substring(0, 10); }
+function diasEntre(a, b) { return Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5); }
+function diaLargo(iso) { return Number(iso.substring(8, 10)) + " de " + mesLargo(iso.substring(0, 7)).split(" ")[0].toLowerCase(); }
+function socia(n) { return SOCIAS_APP.filter(function (x) { return plano(x) === plano(n || ""); })[0] || ""; }
+function duenasDe(c) {   // [quien lo fidelizó, quien más le ha vendido], sin repetir; [] = sin socia
+  if (c._du) return c._du;
+  var v = [];
+  (c.l || []).forEach(function (x) { v.push([x.f, x.vd]); }); (c.i || []).forEach(function (x) { v.push([x.f, x.vd]); }); (c.ev || []).forEach(function (x) { v.push([x.fv, x.vd]); });
+  v = v.filter(function (x) { return x[0] && socia(x[1]); }).sort(function (a, b) { return a[0].localeCompare(b[0]); });
+  var mas = socia(c.m.ven) || (v.length ? socia(v[v.length - 1][1]) : ""), primera = v.length ? socia(v[0][1]) : mas;
+  c._du = [primera, mas].filter(function (x, i, l) { return x && l.indexOf(x) === i; });
+  return c._du;
+}
+function esVolumen(c) { return c.seg.indexOf("mayorista") !== -1; }
+function enCartera(c, n) { return duenasDe(c).indexOf(n) !== -1 || c.m.ven === n; }   // c.m.ven también puede ser una tienda
+function atiendeTxt(c) {   // «atiende Laura» o «atienden Brenda y Laura»
+  var d = duenasDe(c).map(corto); if (!d.length && c.m.ven) d = [c.m.ven.split(" ")[0]];
+  return d.length ? " · " + (d.length > 1 ? "atienden " : "atiende ") + d.join(" y ") : "";
+}
+function porRedes(c, s) {   // ¿la última vez que esa socia lo atendió fue por un canal corporativo? Evento, Personal y Catálogo Web no deciden
+  if (!s) return true;
+  var l = (c.l || []).map(function (x, i) { return [x.f || "", i, x]; }).filter(function (x) { return socia(x[2].vd) === s; }).sort(function (a, b) { return b[0].localeCompare(a[0]) || b[1] - a[1]; });
+  for (var i = 0; i < l.length; i++) {
+    var canal = plano(l[i][2].cn || "");
+    if (canal && canal !== "catalogo web" && canal !== "evento" && canal !== "personal") return /corporativo$/.test(canal);
+  }
+  return false;
+}
+function esDe(c, de) {
+  if (de === "vol") return esVolumen(c);
+  if (esVolumen(c)) return false;
+  var d = duenasDe(c), yo = socia(D.yo ? D.yo.n : "");
+  return de === "sin" ? !d.length : d.indexOf(yo) !== -1 && porRedes(c, yo) === (de === "lyv");
+}
+var MENORES = { de: 1, del: 1, la: 1, las: 1, el: 1, los: 1, y: 1, o: 1, a: 1, en: 1, con: 1, sin: 1, por: 1, para: 1, un: 1, una: 1, que: 1, se: 1, al: 1, the: 1, of: 1, and: 1 };
+function tituloLibro(t) {
+  return String(t || "").trim().toLowerCase().split(/\s+/).map(function (p, i) { return i && MENORES[p] ? p : p.replace(/^([¡¿"(«]*)(.)/, function (m, a, b) { return a + b.toUpperCase(); }); }).join(" ");
+}
+function ultimoLibro(c) {   // el último que compró; las citas a ciegas no se nombran para no arruinar la sorpresa
+  var l = (c.l || []).filter(function (x) { return x.t && !x.cc && plano(x.ec || "") !== "regalia"; }).sort(function (a, b) { return (b.f || "").localeCompare(a.f || ""); })[0];
+  return l ? tituloLibro(l.t) : "";
+}
+function msjPropios() { return registros("mensajes").concat(leer("msj_propios", [])); }
+function msjActual() {
+  if (mj.id.indexOf("seg:") === 0) {
+    var k = mj.id.substring(4); if (!SEG[k]) return null;
+    var act = campanaActiva(k), p = (act && act.msg) || leer("msg_" + k, null) || SEG[k].m;
+    // El mensaje del grupo dice «te escribimos»: aquí se dice quién escribe.
+    p = p.replace(/Te (escribimos|saludamos) de Letras & Vinos/, "{quien}");
+    if (p.indexOf("{quien}") === -1) p = p.replace(/^(¡[^!]*!)/, "$1 {quien}.");
+    return { id: mj.id, tp: "grupo", t: SEG[k].t, seg: k, v: [p] };
+  }
+  if (mj.id === "libre") return { id: "libre", tp: "propio", t: "Mensaje Propio", v: ["¡Hola, {nombre}! {quien} 🍷📚 "] };
+  if (mj.id.indexOf("pro:") === 0) { var r = msjPropios().filter(function (x) { return "pro:" + x.id === mj.id; })[0]; return r ? { id: mj.id, tp: "propio", t: r.nom, v: [r.txt.replace(/^'/, "")] } : null; }
+  return MSJ.filter(function (m) { return m.id === mj.id; })[0] || null;
+}
+function yoCorto() { return corto(D.yo ? D.yo.n : ""); }
+function porLyv(de) { return de !== "mio"; }   // sale del WhatsApp corporativo
+function datosMsj(c, seg) {
+  var g = c.x && c.x.gen ? c.x.gen : c.m.gen[0] ? c.m.gen[0][0] : "", y = Number(D.hoy.substring(0, 4)), d = datosDe(seg || "", c);
+  d.nombre = primerNombre(c.n); d.genero = g.toLowerCase(); d.ultimo = ultimoLibro(c);
+  d.quien = "Soy " + yoCorto() + ", de Letras & Vinos";
+  d.catalogo = mjRed.enlace || URL_CATALOGO;   // con su enlace, el pedido le llega a ella aunque sea la semana de otra
+  d.anio = String(Number(D.hoy.substring(5, 7)) >= 11 ? y + 1 : y); d.anioPasado = String(Number(d.anio) - 1);
+  Object.keys(mj.campos).forEach(function (k) { if (mj.campos[k]) d[k] = mj.campos[k]; });
+  return d;
+}
+function plantillaPara(m, c, pos) {
+  if (mj.texto !== null) return mj.texto;
+  var p = m.v[(mj.ver + (mj.alternar ? pos : 0)) % m.v.length];
+  if (m.f && ((p.indexOf("{ultimo}") !== -1 && !ultimoLibro(c)) || (p.indexOf("{genero}") !== -1 && !(c.x && c.x.gen) && !c.m.gen[0]))) p = m.f;
+  return p;
+}
+var LINEA_SALIDA = " Si preferís no recibir mensajes como este, decime y listo.";
+function conSalida(m) { return mj.salida === null ? m.tp === "promo" : mj.salida; }
+function textoMsj(m, c, pos) {
+  var d = datosMsj(c, m.seg), p = plantillaPara(m, c, pos || 0);
+  if (!d.ultimo) p = p.replace(/«\{ultimo\}»|\{ultimo\}/g, "tu última lectura");
+  if (!d.genero) d.genero = "tus géneros favoritos";
+  var t = p.replace(/\{(\w+)\}/g, function (x, k) { return d[k] !== undefined && d[k] !== "" ? d[k] : k === "nombre" ? "" : x; }).replace(/,? +!/g, "!").trim();
+  return t + (conSalida(m) && !(c.x && c.x.per === "Sí") ? LINEA_SALIDA : "");
+}
+function faltaCampo(m) { return (m.campos || []).filter(function (f) { return !(mj.campos[f[0]] || "").trim(); })[0] || null; }
+function proximaFecha(m) {   // {f, en, cerca}
+  if (!m.dia) return null;
+  var y = Number(D.hoy.substring(0, 4)), f = [y - 1, y, y + 1].map(m.dia).filter(function (x) { return sumarDias(x, m.despues) >= D.hoy; })[0];
+  return { f: f, en: diasEntre(D.hoy, f), cerca: sumarDias(f, -m.antes) <= D.hoy };
+}
+function cuandoEs(p) { return diaLargo(p.f) + (p.en > 1 ? " · en " + p.en + " días" : p.en === 1 ? " · mañana" : p.en === 0 ? " · es hoy" : p.en === -1 ? " · fue ayer" : " · hace " + -p.en + " días"); }
+
+// ----- A quiénes -----
+function publicoMsj() {
+  var m = msjActual(), corte = sumarDias(D.hoy, -mj.dias), seg = m && m.seg, grupo = seg || mj.grupo;
+  var r = { lista: [], no: 0, hace: 0, vol: 0 }, q = plano(mj.buscar.trim()), qd = q.replace(/\D/g, "");
+  D.clientas.forEach(function (c) {
+    if (c.seg.indexOf("interna") !== -1) return;
+    if (mj.de !== "vol" && esVolumen(c)) { if (enCartera(c, D.yo ? D.yo.n : "")) r.vol++; return; }
+    if (!esDe(c, mj.de)) return;
+    if (grupo && c.seg.indexOf(grupo) === -1) return;
+    if (mj.gen && !((c.x && c.x.gen === mj.gen) || (c.m.gen[0] && c.m.gen[0][0] === mj.gen))) return;
+    if (noQuiere(c) && !(seg && SOLO_AVISO.indexOf(seg) !== -1)) { r.no++; return; }
+    if (mj.dias && (c.sg || []).some(function (s) { return s.tp === "Campaña" && s.f > corte; })) { r.hace++; return; }
+    r.lista.push(c);
+  });
+  r.lista.sort(function (a, b) { return (b.m.ult || "").localeCompare(a.m.ult || ""); });
+  r.elegidos = r.lista.filter(function (c) { return !mj.quita[c.c]; });
+  r.visibles = q ? r.lista.filter(function (c) { return plano(c.n).indexOf(q) !== -1 || (qd.length >= 3 && c.c.indexOf(qd) !== -1); }) : r.lista;
+  return r;
+}
+function cuantosDe(de) { return D.clientas.filter(function (c) { return c.seg.indexOf("interna") === -1 && esDe(c, de); }).length; }
+function ejemploMsj() { var p = publicoMsj(); return p.elegidos[0] || p.lista[0] || D.clientas.filter(function (c) { return c.m.com; })[0] || D.clientas[0]; }
+
+function prepararMsj() {
+  if (!mj.de) mj.de = cuantosDe("mio") || !cuantosDe("lyv") ? "mio" : "lyv";
+  if (mjRed.pedido || DEMO) return; mjRed.pedido = true;
+  bot("catalogo/mi-enlace", {}).then(function (r) { if (r.ok && r.enlace) mjRed.enlace = r.enlace; }, function () {});
+}
+
+// ----- Pantallas -----
+function vistaMensajes() {
+  prepararMsj();
+  var enviando = mj.vista === "nuevo" && mj.paso === 3 && colaMsj();
+  if (enviando) return '<h2>«' + esc(enviando.nom) + '»</h2>' + avisoPendientesMsj() + (mj.aviso ? '<div class="que-hacer">' + esc(mj.aviso) + '</div>' : '') + ((mj.aviso = ""), pantallaEnvio(enviando));
+  var h = '<h2>Mensajes</h2><p class="intro">Escribirles a varios clientes por WhatsApp, cada mensaje con su nombre. Primero escogés el mensaje, después a quiénes, y la app te los va abriendo ya escritos.</p>';
+  var cola = colaMsj();
+  h += '<div class="subnav"><button type="button" data-msj-vista="nuevo" aria-pressed="' + (mj.vista === "nuevo") + '">Escribir</button><button type="button" data-msj-vista="resultados" aria-pressed="' + (mj.vista === "resultados") + '">Resultados</button><button type="button" data-msj-vista="carteras" aria-pressed="' + (mj.vista === "carteras") + '">Carteras</button></div>' + avisoPendientesMsj();
+  if (mj.aviso) { h += '<div class="que-hacer">' + esc(mj.aviso) + '</div>'; mj.aviso = ""; }
+  if (mj.vista === "resultados") return h + resultadosMsj();
+  if (mj.vista === "carteras") return h + vistaCarteras();
+  if (cola && cola.i < cola.items.length) {
+    h += '<div class="tarjeta" style="margin-bottom:14px;border-color:var(--oro)"><h3>Tenés un Envío a Medias</h3><p>«' + esc(cola.nom) + '»: vas por ' + (cola.i + 1) + ' de ' + cola.items.length + (cola.ini !== D.hoy ? ' (empezado el ' + fecha(cola.ini) + ')' : '') + '.</p><p class="botones-fila"><button class="btn" type="button" data-msj="seguir">Continuar</button><button class="btn claro" type="button" data-msj="descartar">Descartar lo que Falta</button></p></div>';
+  }
+  h += '<ol class="pasos-msj"><li' + (mj.paso === 1 ? ' class="aqui"' : '') + '>Qué mensaje</li><li' + (mj.paso === 2 ? ' class="aqui"' : '') + '>A quiénes</li><li>Enviar</li></ol>';
+  return h + (mj.paso === 2 && msjActual() ? pantallaPublico() : pantallaMensaje());
+}
+function pantallaMensaje() {
+  var elegido = msjActual();
+  if (elegido && elegido.tp === mj.tipo) return '<p class="nota"><button type="button" class="enlace" data-msj="lista">‹ Ver los otros mensajes</button></p>' + editorMsj(elegido);
+  var h = '<div class="subnav">' + TIPOS_MSJ.map(function (t) { return '<button type="button" data-msj-tipo="' + t[0] + '" aria-pressed="' + (mj.tipo === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div>', lista = [];
+  if (mj.tipo === "grupo") lista = Object.keys(SEG).filter(function (k) { return SEG[k].m && k !== "cumple" && D.segmentos[k]; }).map(function (k) { return { id: "seg:" + k, t: SEG[k].t, sub: D.segmentos[k] + (D.segmentos[k] === 1 ? " cliente" : " clientes") + " entre todas" }; });
+  else if (mj.tipo === "propio") lista = msjPropios().map(function (r) { return { id: "pro:" + r.id, t: r.nom, sub: r.txt.replace(/^'/, "").substring(0, 80) + (r.txt.length > 80 ? "…" : "") }; });
+  else lista = MSJ.filter(function (m) { return m.tp === mj.tipo; }).map(function (m) {
+    var p = proximaFecha(m); return { id: m.id, t: m.t, p: p, sub: m.id === "cumple" ? (D.segmentos.cumple || 0) + " esta semana" : p ? cuandoEs(p) : m.v[0].replace(/^¡[^!]*! \{quien\}[^\wÀ-ÿ¿¡]*/, "").replace(/\{(\w+)\}/g, "…").substring(0, 74).replace(/[\s.,]+$/, "") + "…" };
+  });
+  if (mj.tipo === "fecha") lista.sort(function (a, b) { return (a.p ? a.p.f : D.hoy).localeCompare(b.p ? b.p.f : D.hoy); });
+  if (mj.tipo === "conversar") h += '<p class="nota">Para mantener el contacto sin ofrecer nada. La venta llega sola cuando contestan.</p>';
+  if (mj.tipo === "grupo") h += '<p class="nota">El mensaje de cada grupo de clientes: premios, sellos por vencer, libros que llegaron, cobros. Salen solo los clientes de ese grupo.</p>';
+  if (mj.tipo === "propio") h += '<p class="nota">Los que escriben ustedes. Al guardarlos, los ven las cuatro socias.</p><p><button class="btn claro chico" type="button" data-msj-id="libre">Escribir Uno Nuevo</button></p>';
+  if (!lista.length && mj.tipo === "propio") h += '<div class="vacio">Todavía no hay mensajes guardados. Escribí uno nuevo, o cambiale el texto a cualquiera de los otros y guardalo aquí.</div>';
+  h += '<div class="lista-msj">' + lista.map(function (x) {
+    return '<button type="button" class="op-msj" data-msj-id="' + esc(x.id) + '" aria-pressed="' + (mj.id === x.id) + '"><b>' + esc(x.t) + '</b><small>' + esc(x.sub) + '</small>' + (x.p && x.p.cerca ? '<span class="chip fuerte">Ya casi</span>' : '') + '</button>';
+  }).join("") + '</div>';
+  return h;
+}
+function editorMsj(m) {
+  var c = ejemploMsj(), h = '<div class="tarjeta" id="editorMsj" style="margin-top:14px"><h3>' + esc(m.t) + '</h3>';
+  if (m.nota) h += '<div class="que-hacer">' + esc(m.nota) + '</div>';
+  if (m.campos) h += '<div class="form-guia">' + m.campos.map(function (f) { return '<label class="ancho">' + esc(f[1]) + '<input data-msj-campo="' + f[0] + '" maxlength="160" value="' + esc(mj.campos[f[0]] || "") + '" placeholder="Ej. ' + esc(f[2]) + '"></label>'; }).join("") + '</div>';
+  h += '<p class="nota" style="margin-bottom:6px">Así le llegaría a ' + esc(primerNombre(c.n)) + ':</p><div class="globo-msj" id="globoMsj">' + esc(textoMsj(m, c, 0)) + '</div>';
+  if (mj.editando || mj.id === "libre") {
+    h += '<label for="textoMsj" style="display:block;margin-top:12px;font-weight:700">Texto del mensaje</label><textarea id="textoMsj" class="caja-msj" maxlength="900" rows="6">' + esc(mj.texto !== null ? mj.texto : m.v[mj.ver % m.v.length]) + '</textarea>' +
+      '<p class="nota">Lo que va entre llaves cambia solo con cada cliente. Tocá para agregarlo donde está el cursor:</p><p class="fichas-msj">' + [["nombre", "Su nombre"], ["quien", "Quién saluda"], ["ultimo", "Su último libro"], ["genero", "Su género"], ["catalogo", "Enlace del catálogo"]].map(function (k) { return '<button type="button" class="chip" data-msj-ficha="{' + k[0] + '}">+ ' + k[1] + '</button>'; }).join("") + '</p>';
+    if (mj.nombrar) h += '<form class="responder" id="formMsjGuardar"><input name="n" maxlength="60" placeholder="Nombre para encontrarlo" aria-label="Nombre del mensaje" value="' + esc(mj.id.indexOf("pro:") === 0 ? m.t : "") + '" required><button class="btn chico" type="submit">Guardar</button></form>';
+    else h += '<p class="botones-fila"><button class="btn claro chico" type="button" data-msj="nombrar">Guardar en Nuestros Mensajes</button>' + (mj.id !== "libre" ? '<button class="btn claro chico" type="button" data-msj="original">Volver al Original</button>' : '') + '</p>';
+  } else {
+    h += '<p class="botones-fila" style="margin-top:12px">' + (m.v.length > 1 ? '<button class="btn claro chico" type="button" data-msj="otra">Ver Otra Versión (' + (mj.ver % m.v.length + 1) + ' de ' + m.v.length + ')</button>' : '') + '<button class="btn claro chico" type="button" data-msj="editar">Cambiar el Texto</button>' +
+      (mj.id.indexOf("pro:") === 0 ? '<button class="btn claro chico" type="button" data-msj="borrar">Borrar</button>' : '') + '</p>';
+    if (m.v.length > 1) h += '<label class="cat-check"><input type="checkbox" data-msj-check="alternar"' + (mj.alternar ? ' checked' : '') + '> Alternar las ' + m.v.length + ' versiones, para que no les llegue a todos lo mismo</label>';
+  }
+  h += '<label class="cat-check"><input type="checkbox" data-msj-check="salida"' + (conSalida(m) ? ' checked' : '') + '> Agregar al final: «' + LINEA_SALIDA.trim() + '»</label>';
+  if (mj.error) h += '<div class="error-bot" style="margin-top:12px">' + esc(mj.error) + '</div>';
+  return h + '<p style="margin-top:14px"><button class="btn" type="button" data-msj="publico">Escoger a Quiénes</button></p></div>';
+}
+function pantallaPublico() {
+  var m = msjActual(), p = publicoMsj(), generos = {}, sin = cuantosDe("sin"), vol = cuantosDe("vol");
+  D.clientas.forEach(function (c) { if (c.m.gen[0]) generos[c.m.gen[0][0]] = 1; });
+  var h = '<p class="nota"><button type="button" class="enlace" data-msj="volver">‹ Cambiar el mensaje</button> · «' + esc(m.t) + '»</p>' +
+    '<div class="de-msj">' + [["mio", "Mi Cartera, por Mi WhatsApp", "Los que atendés desde tu número"], ["lyv", "Mi Cartera, por el WhatsApp de L&V", "Los que atendés y te llegaron por las redes"]].concat(vol ? [["vol", "Por Volumen", "Cualquiera de las cuatro puede atenderlos"]] : []).concat(sin ? [["sin", "Sin Socia", "Sin compras todavía, o compraron en una tienda"]] : []).map(function (x) {
+      return '<button type="button" class="op-msj" data-msj-de="' + x[0] + '" aria-pressed="' + (mj.de === x[0]) + '"><b>' + esc(x[1]) + ' (' + cuantosDe(x[0]) + ')</b><small>' + esc(x[2]) + '</small></button>'; }).join("") + '</div>';
+  if (mj.de === "lyv") h += '<div class="que-hacer">Son tus clientes, aunque esta semana las redes las tenga otra. El mensaje dice <b>«Soy ' + esc(yoCorto()) + '»</b>: si contestan, quien esté en las redes ve que esa conversación es tuya. Abrilos en el teléfono o la computadora donde está el WhatsApp corporativo.</div>';
+  if (mj.de === "vol") h += '<div class="que-hacer">Han comprado con descuento por volumen y los puede atender cualquiera. Salen del WhatsApp de L&amp;V con tu nombre, y a las demás les dejan de aparecer mientras dure el descanso entre mensajes.</div>';
+  if (mj.de === "sin") h += '<div class="que-hacer">No son de la cartera de ninguna. Salen del WhatsApp de L&amp;V con tu nombre, y a las demás les dejan de aparecer mientras dure el descanso entre mensajes.</div>';
+  h += '<div class="filtros filtros-msj">' + (m.seg ? '' : '<select data-msj-sel="grupo" aria-label="Grupo"><option value="">Todos los grupos</option>' + Object.keys(SEG).filter(function (k) { return k !== "interna" && k !== "sindatos" && k !== "mayorista"; }).map(function (k) { return '<option value="' + k + '"' + (k === mj.grupo ? ' selected' : '') + '>' + SEG[k].t + '</option>'; }).join("") + '</select>') +
+    '<select data-msj-sel="gen" aria-label="Género favorito">' + opciones(Object.keys(generos).sort(), mj.gen, "Todos los géneros") + '</select>' +
+    '<select data-msj-sel="dias" aria-label="Descanso entre mensajes">' + [[15, "Sin mensajes en 15 días"], [30, "Sin mensajes en 30 días"], [7, "Sin mensajes en 7 días"], [0, "Aunque ya les escribimos"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === mj.dias ? ' selected' : '') + '>' + o[1] + '</option>'; }).join("") + '</select>' +
+    '<input type="search" id="buscaMsj" placeholder="Buscar en la lista" aria-label="Buscar en la lista" value="' + esc(mj.buscar) + '"></div>';
+  h += '<div class="herramientas"><span class="cuenta"><b>' + p.elegidos.length + '</b> de ' + p.lista.length + ' escogidos</span><button class="btn claro chico" type="button" data-msj="todos">Todos</button><button class="btn claro chico" type="button" data-msj="ninguno">Ninguno</button></div>';
+  var fuera = []; if (p.hace) fuera.push(p.hace + " que ya recibieron un mensaje en los últimos " + mj.dias + " días"); if (p.no) fuera.push(p.no + " que no quieren mensajes"); if (p.vol) fuera.push(p.vol + " que compran por volumen (tienen su propia lista)");
+  if (fuera.length) h += '<p class="nota">No salen: ' + fuera.join(", ") + '.</p>';
+  if (p.elegidos.length && p.visibles.length > 8) h += '<p style="margin:0 0 12px"><button class="btn" type="button" data-msj="empezar">Empezar a Enviar (' + p.elegidos.length + ')</button></p>';
+  if (!p.lista.length) h += '<div class="vacio">No hay clientes con estos filtros.</div>';
+  h += '<div class="gente-msj" id="genteMsj">' + filasPublico(p) + '</div>';
+  if (mj.error) h += '<div class="error-bot" style="margin-top:12px">' + esc(mj.error) + '</div>';
+  h += '<p style="margin-top:16px"><button class="btn" type="button" data-msj="empezar"' + (p.elegidos.length ? '' : ' disabled') + '>Empezar a Enviar (' + p.elegidos.length + ')</button></p>';
+  return h + bloqueDifusion(m, p);
+}
+function compartidoTxt(c) {   // si también está en la cartera de otra
+  var yo = socia(D.yo ? D.yo.n : ""), o = duenasDe(c).filter(function (n) { return n !== yo; });
+  return duenasDe(c).indexOf(yo) !== -1 && o.length ? ' · <b class="tambien-msj">también de ' + esc(corto(o[0])) + '</b>' : mj.de === "vol" && o.length ? ' · de ' + o.map(corto).map(esc).join(" y ") : '';
+}
+function filasPublico(p) {
+  return p.visibles.slice(0, mj.limite).map(function (c) {
+    return '<label class="gente"><input type="checkbox" data-msj-cel="' + c.c + '"' + (mj.quita[c.c] ? '' : ' checked') + '><span><b>' + esc(c.n) + '</b><small>' + (c.m.ult ? 'Compró ' + hace(c.m.dias) : 'Sin compras') + (c.m.gen[0] ? ' · ' + esc(c.m.gen[0][0]) : '') + compartidoTxt(c) + '</small></span></label>';
+  }).join("") + (p.visibles.length > mj.limite ? '<button class="btn claro mas" type="button" data-msj="mas">Ver Más (' + (p.visibles.length - mj.limite) + ')</button>' : '');
+}
+// Lista de difusión de WhatsApp: un solo envío para todos, sin nombre, y solo les llega a quienes tienen guardado el número.
+function textoDifusion(m) {
+  var p = mj.texto !== null ? mj.texto : m.v[mj.ver % m.v.length];
+  if (/\{(ultimo|genero)\}/.test(p) && m.f && mj.texto === null) p = m.f;
+  if (m.seg || /\{(ultimo|genero)\}/.test(p)) return "";
+  var falso = { n: "", c: "", m: { gen: [], cob: 0 }, t: { pen: [], s: 0 }, sol: [], ev: [], cot: [], l: [], seg: [], x: null };
+  return textoMsj({ v: [p], tp: m.tp }, falso, 0).replace(/, !/g, "!");
+}
+function bloqueDifusion(m, p) {
+  var t = textoDifusion(m), h = '<details class="mensaje tarjeta" style="margin-top:18px" id="difusionMsj"' + (mj.difusion ? ' open' : '') + '><summary>Mandarlo a Todos de una Sola Vez</summary>' +
+    '<p>Se hace con una <b>lista de difusión</b> de WhatsApp: un solo envío y a cada quien le llega como chat aparte. Tiene dos límites: el mensaje va sin nombre, y <b>solo les llega a quienes tienen guardado el número</b> desde el que escribís. Caben hasta 256 por lista.</p>';
+  if (!t) return h + '<div class="que-hacer">Este mensaje lleva datos de cada cliente (su libro, su género, su premio), así que no sirve para difusión. Escogé otro, por ejemplo uno de Fechas Especiales.</div></details>';
+  h += '<div class="globo-msj">' + esc(t) + '</div><ol class="lista-simple" style="margin-top:10px"><li>Guardá los contactos en el teléfono (una sola vez): <button type="button" class="enlace" data-msj="vcf">Descargar Contactos (' + p.elegidos.length + ')</button></li>' +
+    '<li>En WhatsApp: menú de los tres puntos → Nueva difusión, y escogelos. Quedan con «LyV» al final del nombre.</li><li>Pegá el mensaje: <button type="button" class="enlace" data-msj="copiar">Copiar el Mensaje</button></li>' +
+    '<li>Cuando lo mandés, anotalo para que nadie les vuelva a escribir: ' + (mj.masivo ? '<button type="button" class="btn chico" data-msj="masivo-si">Sí, ya lo mandé a ' + p.elegidos.length + '</button> <button type="button" class="enlace" data-msj="masivo-no">Todavía no</button>' : '<button type="button" class="enlace" data-msj="masivo">Ya lo Mandé</button>') + '</li></ol>';
+  return h + '</details>';
+}
+
+// ----- Enviar uno por uno -----
+function empezarEnvio() {
+  var m = msjActual(), p = publicoMsj();
+  mj.error = ""; if (!m || !p.elegidos.length) return;
+  guardar("msj_cola", { so: D.yo.n, nom: m.t, gr: m.seg ? m.seg : "msj:" + m.id.replace("pro:", ""), de: mj.de, ini: D.hoy, i: 0, ca: m.seg ? (campanaActiva(m.seg) || {}).id || "" : "",
+    items: p.elegidos.map(function (c, i) { return { c: c.c, n: c.n, t: textoMsj(m, c, i), e: "" }; }) });
+  mj.paso = 3; mj.abierto = false; pintar(); window.scrollTo(0, 0);
+}
+function enlaceItem(it, texto) { return "https://wa.me/" + numeroWa(it.c) + "?text=" + encodeURIComponent(texto === undefined ? it.t : texto); }
+function siguienteDe(cola) { for (var j = cola.i + 1; j < cola.items.length; j++) if (!cola.items[j].e) return j; return cola.items.length; }
+function pantallaEnvio(cola) {
+  var n = cola.items.length, ok = cola.items.filter(function (x) { return x.e === "ok"; }).length;
+  if (cola.i >= n) {
+    var no = cola.items.filter(function (x) { return x.e === "per"; }).length, sal = n - ok - no;
+    return '<div class="tarjeta listo"><h3>Listo, Terminaste</h3><p>«' + esc(cola.nom) + '»: <b>' + ok + '</b> enviado' + (ok === 1 ? '' : 's') + (sal ? ', ' + sal + ' sin enviar' : '') + (no ? ', ' + no + ' que ya no quiere' + (no === 1 ? '' : 'n') + ' mensajes' : '') + '.</p>' +
+      '<p class="nota">Cuando alguien conteste, marcalo en Resultados. Las compras de los siguientes 14 días se cuentan solas.</p><p class="botones-fila"><button class="btn" type="button" data-msj="terminar">Escribir Otro Mensaje</button><button class="btn claro" type="button" data-msj-vista="resultados">Ver Resultados</button></p></div>';
+  }
+  var it = cola.items[cola.i], c = porCel[it.c], sig = siguienteDe(cola), hay = sig < n;
+  var h = '<div class="tarjeta envio-msj"><div class="avance-msj"><span style="width:' + Math.round(cola.i / n * 100) + '%"></span></div>' +
+    '<p class="nota" style="margin:8px 0">' + (cola.i + 1) + ' de ' + n + ' · <b>' + (porLyv(cola.de) ? 'desde el WhatsApp de L&amp;V, como ' + esc(yoCorto()) : 'desde tu WhatsApp') + '</b></p>' +
+    '<h3>' + esc(it.n) + '</h3><p class="nota" style="margin:0 0 8px"><span class="num">' + cel(it.c) + '</span>' + (c && c.m.ult ? ' · compró ' + hace(c.m.dias) : '') + (c ? ' · <button type="button" class="enlace" data-ficha="' + c.c + '">ver ficha</button>' : '') + '</p>' +
+    '<textarea id="textoEnvio" class="caja-msj" rows="6" aria-label="Mensaje para ' + esc(it.n) + '">' + esc(it.t) + '</textarea>';
+  if (!mj.abierto) h += '<p><a class="btn grande-msj" id="abrirMsj" target="_blank" rel="noopener" data-msj-abrir="1" href="' + esc(enlaceItem(it)) + '">Abrir en WhatsApp</a></p>';
+  else h += '<p class="nota" style="margin-bottom:6px">¿Ya lo enviaste en WhatsApp?</p>' +
+    (hay ? '<p><a class="btn grande-msj" target="_blank" rel="noopener" data-msj-sigue="' + sig + '" href="' + esc(enlaceItem(cola.items[sig])) + '">✅ Enviado, Abrir el de ' + esc(primerNombre(cola.items[sig].n)) + '</a></p>' : '') +
+    '<p class="botones-fila"><button class="btn' + (hay ? ' claro chico' : ' grande-msj') + '" type="button" data-msj="enviado">✅ Enviado' + (hay ? ', Parar Aquí' : '') + '</button><button class="btn claro chico" type="button" data-msj="noenviado">No lo Envié</button></p>';
+  h += '<p class="botones-fila" style="margin-top:10px"><button class="btn claro chico" type="button" data-msj="saltar">Saltar</button><button class="btn claro chico" type="button" data-msj="noquiere">No Quiere Mensajes</button><button class="btn claro chico" type="button" data-msj="pausar">Dejarlo para Después</button></p></div>';
+  if (ok && ok % MSJ_TANDA === 0 && !mj.abierto) h = '<div class="que-hacer">Llevás ' + ok + ' seguidos. Conviene parar un rato y seguir más tarde: muchos mensajes parecidos en pocos minutos pueden hacer que WhatsApp limite el número. Lo que falta queda guardado aquí.</div>' + h;
+  return h + '<p class="nota">Podés cambiarle el texto a este cliente antes de abrirlo. Lo que marqués como enviado queda en su ficha y lo ven las demás.</p>';
+}
+function marcarItem(estadoItem, irA) {
+  var cola = colaMsj(); if (!cola || cola.i >= cola.items.length) return;
+  var it = cola.items[cola.i]; it.e = estadoItem;
+  if (estadoItem === "ok") anotarMsj(it, cola);
+  cola.i = irA === undefined ? siguienteDe(cola) : irA; guardar("msj_cola", cola);
+}
+function anotarMsj(it, cola) {
+  var id = ""; while (id.length < 10) id += Math.random().toString(36).substring(2); id = id.substring(0, 10);
+  var nota = "Mensaje «" + cola.nom + "» de " + yoCorto() + (porLyv(cola.de) ? " desde el WhatsApp de L&V" : " desde su WhatsApp") + (cola.dif ? " (difusión)" : "");
+  var pen = leer("msj_pendientes", []);
+  pen.push({ id: id, _so: D.yo.n, tipo: "Campaña", canal: "WhatsApp", celular: it.c, nombre: it.n, grupo: cola.gr, campana: cola.ca || "", nota: nota }); guardar("msj_pendientes", pen);
+  anotarLocal({ id: id, f: D.hoy, h: "", so: D.yo.n, tp: "Campaña", cn: "WhatsApp", c: it.c, n: it.n, res: "", nota: nota, prox: "", fprox: "", gr: cola.gr, or: "Panel", ca: cola.ca || "", ti: "" });
+  guardarPendientesMsj();
+}
+// Lo enviado se anota en el CRM de a uno. Si se corta el internet (o el teléfono duerme la app mientras WhatsApp está abierto), queda aquí y se reintenta.
+var mjGuardando = false, mjFallo = "";
+function colaMsj() { var q = leer("msj_cola", null); return q && D.yo && q.so === D.yo.n ? q : null; }
+function retomarPendientesMsj() {   // al cargar datos nuevos: lo que aún no llegó al CRM se sigue viendo como enviado
+  leer("msj_pendientes", []).forEach(function (p) {
+    var c = porCel[p.celular]; if (!c || p._so !== (D.yo || {}).n || (c.sg || []).some(function (s) { return s.id === p.id; })) return;
+    anotarLocal({ id: p.id, f: D.hoy, h: "", so: p._so, tp: p.tipo, cn: p.canal, c: p.celular, n: p.nombre, res: "", nota: p.nota, prox: "", fprox: "", gr: p.grupo, or: "Panel", ca: p.campana, ti: "" });
+  });
+  guardarPendientesMsj();
+}
+function guardarPendientesMsj() {
+  if (mjGuardando || !D || !D.yo || !clave && !DEMO) return;
+  var pen = leer("msj_pendientes", []).filter(function (x) { return x._so === D.yo.n; }); if (!pen.length) return;
+  mjGuardando = true; mjFallo = ""; var p = pen[0];
+  enviar("crm_seguimiento", p).then(function (r) {
+    mjGuardando = false;
+    guardar("msj_pendientes", leer("msj_pendientes", []).filter(function (x) { return x.id !== p.id; }));
+    if (r.s && r.s.id !== p.id && porCel[p.celular]) (porCel[p.celular].sg || []).forEach(function (s) { if (s.id === p.id) s.id = r.s.id; });   // Apps Script anterior: pone su propio id
+    quitarAvisoMsj(); guardarPendientesMsj();
+  }, function (e) { mjGuardando = false; mjFallo = e.message; quitarAvisoMsj(); });
+}
+function avisoPendientesMsj() { return '<div id="pendMsj">' + textoPendientesMsj() + '</div>'; }
+function textoPendientesMsj() {
+  var n = leer("msj_pendientes", []).length; if (!n || !mjFallo) return "";
+  return '<div class="error-bot" style="margin-bottom:12px">Falta anotar ' + n + ' envío' + (n === 1 ? '' : 's') + ' en el CRM: ' + esc(mjFallo) + ' <button type="button" class="enlace" data-msj="reintentar">Reintentar</button></div>';
+}
+function quitarAvisoMsj() { var e = document.getElementById("pendMsj"); if (e) e.innerHTML = textoPendientesMsj(); }
+document.addEventListener("visibilitychange", function () { if (!document.hidden && D) guardarPendientesMsj(); });
+window.addEventListener("online", function () { if (D) guardarPendientesMsj(); });
+
+// ----- Carteras: la de cada socia, solo para ver -----
+function deCartera(n) { return D.clientas.filter(function (c) { return c.seg.indexOf("interna") === -1 && (n === "_sin" ? !duenasDe(c).length : n === "_vol" ? esVolumen(c) : duenasDe(c).indexOf(n) !== -1); }); }
+function vistaCarteras() {
+  var yo = socia(D.yo ? D.yo.n : ""), n = mj.cartera || yo || SOCIAS_APP[0];
+  var ops = SOCIAS_APP.slice().sort(function (a, b) { return (b === yo) - (a === yo) || a.localeCompare(b, "es"); }).map(function (x) { return [x, x === yo ? "La Mía" : corto(x)]; }).concat([["_vol", "Por Volumen"], ["_sin", "Sin Socia"]]);
+  var lista = deCartera(n), act = lista.filter(function (c) { return c.seg.indexOf("activas") !== -1; }).length, corte = sumarDias(D.hoy, -MSJ_DIAS_DESCANSO);
+  var h = '<div class="subnav">' + ops.map(function (o) { return '<button type="button" data-msj-cartera="' + esc(o[0]) + '" aria-pressed="' + (o[0] === n) + '">' + esc(o[1]) + ' (' + deCartera(o[0]).length + ')</button>'; }).join("") + '</div>' +
+    '<p class="nota" style="margin:10px 0 14px">En cada cartera están los clientes que esa socia fidelizó (la primera que les vendió) y a quienes más les ha vendido. Si son dos socias, el cliente sale en las dos.' + (n !== yo && n.charAt(0) !== "_" ? ' Esta es solo para ver: los mensajes los manda ' + esc(corto(n)) + '.' : '') + '</p>' +
+    '<div class="cifras">' + cifraRb(lista.length, "Clientes") + cifraRb(act, "Compraron en los Últimos " + D.cortes.activa + " Días") + cifraRb(lista.filter(function (c) { return (c.sg || []).some(function (s) { return s.tp === "Campaña" && s.f > corte; }); }).length, "Con Mensaje en " + MSJ_DIAS_DESCANSO + " Días") + '</div>' +
+    '<div class="herramientas"><input type="search" id="buscaCartera" placeholder="Buscar por nombre o celular" aria-label="Buscar en la cartera" value="' + esc(mj.buscaCar) + '" style="flex:1;min-width:0;padding:9px 11px;border:1px solid var(--linea);border-radius:9px"></div>';
+  return h + '<div id="genteCartera">' + filasCartera(lista) + '</div>';
+}
+function filasCartera(lista) {
+  var q = plano(mj.buscaCar.trim()), qd = q.replace(/\D/g, "");
+  if (q) lista = lista.filter(function (c) { return plano(c.n).indexOf(q) !== -1 || (qd.length >= 3 && c.c.indexOf(qd) !== -1); });
+  lista = lista.slice().sort(function (a, b) { return (b.m.ult || "").localeCompare(a.m.ult || ""); });
+  if (!lista.length) return '<div class="vacio">' + (q ? 'Nada con esa búsqueda.' : 'No hay clientes en esta cartera.') + '</div>';
+  return '<div class="filas">' + lista.slice(0, estado.limite).map(function (c) {
+    var d = duenasDe(c), s = (c.sg || []).filter(function (x) { return x.tp === "Campaña"; }).sort(function (a, b) { return b.f.localeCompare(a.f); })[0];
+    return '<div class="clienta"><div class="quien"><b>' + esc(c.n) + '</b><span class="num">' + cel(c.c) + '</span></div><div class="dato">' +
+      (c.m.ult ? 'Última compra ' + hace(c.m.dias) + ' · ' + c.m.com + (c.m.com === 1 ? ' compra' : ' compras') : 'Sin compras todavía') + (esVolumen(c) ? ' · <span class="chip">Por volumen</span>' : '') +
+      (d.length > 1 ? '<br><small>Primera venta: ' + esc(corto(d[0])) + ' · más ventas: ' + esc(corto(d[1])) + '</small>' : '') +
+      (s ? '<br><small>Último mensaje: ' + esc(corto(s.so)) + ', el ' + fechaCorta(s.f) + '</small>' : '') + '</div>' +
+      '<div class="botones"><button class="btn claro chico" type="button" data-ficha="' + c.c + '">Ver Ficha</button></div></div>'; }).join("") + '</div>' +
+    (lista.length > estado.limite ? '<button class="btn claro mas" type="button" id="verMas">Ver Más (' + (lista.length - estado.limite) + ')</button>' : '');
+}
+
+// ----- Resultados -----
+function nombreEnvio(s) {
+  var id = String(s.gr || ""), m = String(s.nota || "").match(/^Mensaje «(.+?)»/);
+  return m ? m[1] : SEG[id] ? SEG[id].t : "Otros mensajes";
+}
+function resultadosMsj() {
+  var desde = sumarDias(D.hoy, -90), por = {}, mios = [], atr = (D.negocio && D.negocio.atribucion) || 14, yo = D.yo ? D.yo.n : "";
+  D.clientas.forEach(function (c) {
+    (c.sg || []).forEach(function (s) {
+      if (s.tp !== "Campaña" || s.f < desde) return;
+      var k = nombreEnvio(s), r = por[k] || (por[k] = { n: 0, res: 0, com: 0, v: 0, ult: "" }), hasta = sumarDias(s.f, atr);
+      r.n++; if (s.f > r.ult) r.ult = s.f; if (s.res === "Respondió" || s.res === "Compró") r.res++;
+      var compras = (c.l || []).filter(function (x) { return x.f >= s.f && x.f <= hasta && x.p > 0; });
+      if (compras.length) { r.com++; r.v += compras.reduce(function (t, x) { return t + x.p; }, 0); }
+      if (s.so === yo) mios.push({ c: c, s: s });
+    });
+  });
+  var claves = Object.keys(por).sort(function (a, b) { return por[b].ult.localeCompare(por[a].ult); });
+  if (!claves.length) return '<div class="vacio">Todavía no hay mensajes enviados en los últimos 90 días. Cuando enviés el primero, aquí se ve cuántos contestaron y cuántos compraron.</div>';
+  var h = '<div class="tarjeta"><h3>Cómo les Fue</h3><p class="nota" style="margin:0 0 8px">Mensajes de las cuatro en los últimos 90 días. Compraron = compras de esa persona en los ' + atr + ' días siguientes, hayan sido o no por el mensaje.</p><table class="simple"><tr><th>Mensaje</th><th class="num">Enviados</th><th class="num">Contestaron</th><th class="num">Compraron</th><th class="num">Ventas</th></tr>' +
+    claves.map(function (k) { var r = por[k]; return '<tr><td>' + esc(k) + '</td><td class="num">' + r.n + '</td><td class="num">' + r.res + '</td><td class="num">' + r.com + '</td><td class="num">' + L(r.v) + '</td></tr>'; }).join("") + '</table></div>';
+  mios = mios.filter(function (x) { return !x.s.res && x.s.f >= sumarDias(D.hoy, -21); }).sort(function (a, b) { return b.s.f.localeCompare(a.s.f); });
+  if (mios.length) h += '<div class="tarjeta" style="margin-top:14px"><h3>¿Quién Contestó?</h3><p class="nota" style="margin:0 0 8px">Tus mensajes de las últimas tres semanas. Marcá solo a quienes contestaron.</p>' + mios.slice(0, estado.limite).map(function (x) {
+    return '<div class="seg-linea contesto-msj"><div><button class="enlace" type="button" data-ficha="' + x.c.c + '">' + esc(x.c.n) + '</button><small>' + esc(nombreEnvio(x.s)) + ' · ' + fechaCorta(x.s.f) + '</small></div><button class="btn claro chico" type="button" data-msj-contesto="' + esc(x.s.id) + '" data-cel="' + x.c.c + '">Contestó</button></div>'; }).join("") +
+    (mios.length > estado.limite ? '<button class="btn claro mas" type="button" id="verMas">Ver Más (' + (mios.length - estado.limite) + ')</button>' : '') + '</div>';
+  return h;
+}
+
+// ----- Fechas que vienen, en Hoy -----
+function bloqueFechasHoy() {
+  var yo = D.yo ? D.yo.n : "", corte = sumarDias(D.hoy, -20);
+  var m = MSJ.filter(function (x) { var p = proximaFecha(x); return p && p.cerca && !D.clientas.some(function (c) { return (c.sg || []).some(function (s) { return s.gr === "msj:" + x.id && s.so === yo && s.f >= corte; }); }); })
+    .sort(function (a, b) { return proximaFecha(a).f.localeCompare(proximaFecha(b).f); })[0];
+  if (!m) return "";
+  return '<div class="tarjeta" style="border-color:var(--oro)"><h3>' + esc(m.t) + '</h3><p class="nota" style="margin:0 0 8px">' + cuandoEs(proximaFecha(m)) + '. Es buen momento para saludar a tus clientes.</p><p style="margin:0"><button class="btn chico" type="button" data-msj-preparar="' + m.id + '">Preparar el Saludo</button></p></div>';
+}
+function abrirMensaje(id) {
+  var m = MSJ.filter(function (x) { return x.id === id; })[0]; mj = msjNuevo(); mj.id = id;
+  if (id.indexOf("seg:") === 0) { mj.tipo = "grupo"; mj.paso = 2; if (id === "seg:mayorista") mj.de = "vol"; } else { mj.tipo = m.tp; if (m.grupo) mj.grupo = m.grupo; }
+  irModulo("mensajes");
+}
+
+// ----- Guardar, contactos y clics -----
+function guardarMsjPropio(nombre) {
+  var m = msjActual(), id = mj.id.indexOf("pro:") === 0 ? mj.id.substring(4) : "", texto = (mj.texto !== null ? mj.texto : m.v[mj.ver % m.v.length]).trim();
+  var local = leer("msj_propios", []), esLocal = local.some(function (x) { return x.id === id; });
+  if (texto.replace(/\{\w+\}/g, "").trim().length < 15) { mj.error = "Escribí el mensaje antes de guardarlo."; pintar(); return; }
+  var listo = function (r, nota) { mj.id = "pro:" + r.id; mj.tipo = "propio"; mj.texto = null; mj.ver = 0; mj.editando = false; mj.nombrar = false; mj.error = ""; mj.aviso = nota; pintar(); };
+  mj.aviso = "Guardando…"; pintar();
+  enviar("crm_registro_guardar", { tabla: "mensajes", id: esLocal ? "" : id, campos: { nom: nombre, txt: texto } }).then(function (r) {
+    if (!D.registros) D.registros = {};
+    D.registros.mensajes = registros("mensajes").filter(function (x) { return x.id !== r.r.id; }).concat([r.r]);
+    if (esLocal) guardar("msj_propios", local.filter(function (x) { return x.id !== id; }));
+    listo(r.r, "Guardado en Nuestros Mensajes: ya lo ven las cuatro.");
+  }, function (e) {
+    if (!/tabla_desconocida/.test(e.message)) { mj.aviso = ""; mj.error = e.message; pintar(); return; }
+    var x = { id: esLocal ? id : "loc" + Date.now().toString(36), nom: nombre, txt: texto };   // Apps Script anterior a tarjeta-38
+    guardar("msj_propios", local.filter(function (y) { return y.id !== x.id; }).concat([x]));
+    listo(x, "Guardado solo en este dispositivo. Para que lo vean las cuatro falta publicar el Apps Script nuevo.");
+  });
+}
+function descargarContactos(lista) {
+  var limpio = function (t) { return String(t).replace(/[\r\n]+/g, " ").replace(/([,;\\])/g, "\\$1"); };
+  var v = lista.map(function (c) { return "BEGIN:VCARD\r\nVERSION:3.0\r\nN:;" + limpio(c.n) + " LyV;;;\r\nFN:" + limpio(c.n) + " LyV\r\nTEL;TYPE=CELL:+" + numeroWa(c.c) + "\r\nEND:VCARD"; }).join("\r\n");
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([v], { type: "text/vcard;charset=utf-8" })); a.download = "Contactos_LyV.vcf"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+}
+document.addEventListener("click", function (e) {
+  var t = e.target, b;
+  if ((b = t.closest("[data-msj-preparar]"))) { abrirMensaje(b.dataset.msjPreparar); return; }
+  if (!D || estado.vista !== "mensajes") return;
+  if ((b = t.closest("[data-msj-vista]"))) { mj.vista = b.dataset.msjVista; estado.limite = 60; pintar(); return; }
+  if ((b = t.closest("[data-msj-cartera]"))) { mj.cartera = b.dataset.msjCartera; mj.buscaCar = ""; estado.limite = 60; pintar(); return; }
+  if ((b = t.closest("[data-msj-tipo]"))) { mj.tipo = b.dataset.msjTipo; mj.id = ""; mj.texto = null; mj.editando = false; mj.nombrar = false; mj.error = ""; pintar(); return; }
+  if ((b = t.closest("[data-msj-id]"))) {
+    var cambia = b.dataset.msjId !== mj.id; mj.id = b.dataset.msjId;
+    if (cambia) { mj.texto = null; mj.ver = 0; mj.alternar = true; mj.editando = false; mj.nombrar = false; mj.error = ""; mj.salida = null; mj.quita = {}; var mm = msjActual(); mj.grupo = mm && mm.grupo || ""; if (mm && mm.seg === "mayorista") mj.de = "vol"; else if (mj.de === "vol") mj.de = ""; }
+    pintar(); window.scrollTo(0, 0);
+    return;
+  }
+  if ((b = t.closest("[data-msj-de]"))) { mj.de = b.dataset.msjDe; mj.quita = {}; mj.limite = 40; mj.error = ""; pintar(); return; }
+  if ((b = t.closest("[data-msj-ficha]"))) {
+    var ta = document.getElementById("textoMsj"), a = ta.selectionStart, z = ta.selectionEnd, f = b.dataset.msjFicha;
+    ta.value = ta.value.substring(0, a) + f + ta.value.substring(z); ta.focus(); ta.setSelectionRange(a + f.length, a + f.length); mj.texto = ta.value; refrescarGlobo(); return;
+  }
+  if ((b = t.closest("[data-msj-contesto]"))) {
+    b.disabled = true; b.textContent = "Guardando…"; var idc = b.dataset.msjContesto, celc = b.dataset.cel;
+    enviar("crm_seguimiento_cerrar", { id: idc, resultado: "Respondió" }).then(function () { (porCel[celc].sg || []).forEach(function (s) { if (s.id === idc) s.res = "Respondió"; }); pintar(); }, function (err) { b.disabled = false; b.textContent = "Contestó"; mj.aviso = err.message; pintar(); });
+    return;
+  }
+  if ((b = t.closest("[data-msj-abrir]"))) { setTimeout(function () { mj.abierto = true; pintar(); }, 60); return; }          // el enlace sigue su camino a WhatsApp
+  if ((b = t.closest("[data-msj-sigue]"))) { var j = +b.dataset.msjSigue; setTimeout(function () { marcarItem("ok", j); mj.abierto = true; pintar(); }, 60); return; }
+  if (!(b = t.closest("[data-msj]"))) return;
+  var q = b.dataset.msj, m = msjActual(), cola = colaMsj();
+  if (q === "lista") { mj.id = ""; mj.texto = null; mj.editando = false; mj.nombrar = false; mj.error = ""; }
+  else if (q === "otra") { mj.ver++; }
+  else if (q === "editar") { mj.editando = true; mj.texto = m.v[mj.ver % m.v.length]; }
+  else if (q === "original") { mj.texto = null; mj.editando = false; mj.nombrar = false; mj.error = ""; }
+  else if (q === "nombrar") { mj.nombrar = true; }
+  else if (q === "borrar") {
+    if (b.dataset.seguro !== "1") { b.dataset.seguro = "1"; b.textContent = "¿Borrar? Tocá de Nuevo"; return; }
+    var idb = mj.id.substring(4), loc = leer("msj_propios", []);
+    var fuera = function () { D.registros.mensajes = registros("mensajes").filter(function (x) { return x.id !== idb; }); mj.id = ""; mj.aviso = "Mensaje borrado."; pintar(); };
+    if (loc.some(function (x) { return x.id === idb; })) { guardar("msj_propios", loc.filter(function (x) { return x.id !== idb; })); if (!D.registros) D.registros = {}; fuera(); }
+    else { b.disabled = true; enviar("crm_registro_borrar", { tabla: "mensajes", id: idb }).then(fuera, function (err) { mj.error = err.message; pintar(); }); }
+    return;
+  }
+  else if (q === "publico") {
+    var fc = faltaCampo(m), tx = mj.texto !== null ? mj.texto : m.v[0];
+    if (fc) { mj.error = "Falta llenar: " + fc[1]; pintar(); return; }
+    if (tx.replace(/\{\w+\}/g, "").replace(/[^\wÀ-ÿ]/g, "").length < 12) { mj.error = "Escribí el mensaje primero."; pintar(); return; }
+    if (tx.indexOf("{quien}") === -1 && plano(tx).indexOf(plano(yoCorto())) === -1) { mj.error = "El mensaje no dice tu nombre. Agregalo con el botón «+ Quién saluda» para que se distinga de los de las otras."; pintar(); return; }
+    mj.error = ""; mj.paso = 2; pintar(); window.scrollTo(0, 0); return;
+  }
+  else if (q === "volver") { mj.paso = 1; mj.error = ""; }
+  else if (q === "todos") { if (mj.buscar) publicoMsj().visibles.forEach(function (c) { delete mj.quita[c.c]; }); else mj.quita = {}; }
+  else if (q === "ninguno") { var pn = publicoMsj(); (mj.buscar ? pn.visibles : pn.lista).forEach(function (c) { mj.quita[c.c] = 1; }); }
+  else if (q === "mas") { mj.limite += 60; }
+  else if (q === "empezar") {
+    if (cola && cola.i < cola.items.length && b.dataset.seguro !== "1") { b.dataset.seguro = "1"; b.textContent = "Hay otro envío a medias. ¿Reemplazarlo?"; return; }
+    empezarEnvio(); return;
+  }
+  else if (q === "seguir") { mj.paso = 3; mj.abierto = false; }
+  else if (q === "descartar") { if (b.dataset.seguro !== "1") { b.dataset.seguro = "1"; b.textContent = "¿Descartar? Tocá de Nuevo"; return; } olvidar("msj_cola"); }
+  else if (q === "enviado") { marcarItem("ok"); mj.abierto = false; }
+  else if (q === "noenviado") { mj.abierto = false; }
+  else if (q === "saltar") { marcarItem("no"); mj.abierto = false; }
+  else if (q === "pausar") { mj.paso = 1; mj.abierto = false; }
+  else if (q === "terminar") { olvidar("msj_cola"); var de = mj.de; mj = msjNuevo(); mj.de = de; }
+  else if (q === "noquiere") {
+    var it = cola.items[cola.i], cl = porCel[it.c]; b.disabled = true; b.textContent = "Guardando…";
+    enviar("crm_clienta_guardar", { celular: it.c, nombre: it.n, permiso: "No" }).then(function (r) { if (cl) { r.x.dc = cl.x ? cl.x.dc : null; cl.x = r.x; } marcarItem("per"); mj.abierto = false; mj.aviso = primerNombre(it.n) + " ya no va a salir en los mensajes."; pintar(); },
+      function (err) { mj.aviso = err.message; pintar(); });
+    return;
+  }
+  else if (q === "vcf") { mj.difusion = true; descargarContactos(publicoMsj().elegidos); return; }
+  else if (q === "copiar") { if (navigator.clipboard) navigator.clipboard.writeText(textoDifusion(m)).then(function () { b.textContent = "Mensaje Copiado"; }, function () {}); return; }
+  else if (q === "masivo") { mj.difusion = true; mj.masivo = true; }
+  else if (q === "masivo-no") { mj.masivo = false; }
+  else if (q === "masivo-si") {
+    var el = publicoMsj().elegidos, cd = { nom: m.t, gr: "msj:" + m.id.replace("pro:", ""), de: mj.de, dif: true };
+    el.forEach(function (c) { anotarMsj({ c: c.c, n: c.n }, cd); });
+    var dd = mj.de; mj = msjNuevo(); mj.de = dd; mj.vista = "resultados"; mj.aviso = "Anotado para " + el.length + " clientes.";
+  }
+  else if (q === "reintentar") { mjFallo = ""; guardarPendientesMsj(); }
+  pintar();
+  if (/^(enviado|saltar|seguir|terminar|volver|pausar)$/.test(q)) window.scrollTo(0, 0);
+});
+function refrescarGlobo() { var g = document.getElementById("globoMsj"), m = msjActual(); if (g && m) g.textContent = textoMsj(m, ejemploMsj(), 0); }
+document.addEventListener("input", function (e) {
+  var t = e.target;
+  if (t.id === "textoMsj") { mj.texto = t.value; refrescarGlobo(); }
+  else if (t.dataset && t.dataset.msjCampo) { mj.campos[t.dataset.msjCampo] = t.value; refrescarGlobo(); }
+  else if (t.id === "textoEnvio") {
+    var cola = colaMsj(); if (!cola) return; cola.items[cola.i].t = t.value; guardar("msj_cola", cola);
+    var a = document.getElementById("abrirMsj"); if (a) a.href = enlaceItem(cola.items[cola.i]);
+  }
+  else if (t.id === "buscaCartera") { mj.buscaCar = t.value; estado.limite = 60; document.getElementById("genteCartera").innerHTML = filasCartera(deCartera(mj.cartera || socia(D.yo ? D.yo.n : "") || SOCIAS_APP[0])); }
+  else if (t.id === "buscaMsj") { mj.buscar = t.value; mj.limite = 40; document.getElementById("genteMsj").innerHTML = filasPublico(publicoMsj()); }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target; if (!t.dataset) return;
+  if (t.dataset.msjCheck) { mj[t.dataset.msjCheck] = t.checked; refrescarGlobo(); }
+  else if (t.dataset.msjSel) { var k = t.dataset.msjSel; mj[k] = k === "dias" ? +t.value : t.value; mj.quita = {}; mj.limite = 40; pintar(); }
+  else if (t.dataset.msjCel) { if (t.checked) delete mj.quita[t.dataset.msjCel]; else mj.quita[t.dataset.msjCel] = 1; var y = window.scrollY; pintar(); window.scrollTo(0, y); }
+});
+document.addEventListener("submit", function (e) { if (e.target.id === "formMsjGuardar") { e.preventDefault(); guardarMsjPropio(e.target.elements.n.value.trim()); } });
+document.addEventListener("toggle", function (e) { if (e.target.id === "difusionMsj") mj.difusion = e.target.open; }, true);
 
 // ====================== Tercera parte: tiendas y estrategia ======================
 var NOMBRE_TABLA = { tiendas: "Tienda", campanas: "Campaña", metas: "Meta", calendario: "Fecha" };
@@ -4038,7 +4657,7 @@ function detalleEventos(c) {
 // ---------- Pestaña Hoy ----------
 function vistaHoy() {
   var yo = D.yo ? D.yo.n : "", socias = {};
-  D.clientas.forEach(function (c) { if (c.m.ven) socias[c.m.ven] = 1; });
+  D.clientas.forEach(function (c) { if (c.m.ven) socias[c.m.ven] = 1; duenasDe(c).forEach(function (n) { socias[n] = 1; }); });
   if (estado.socHoy === null) estado.socHoy = socias[yo] ? yo : "";
   var lista = [], cuenta = {};
   D.clientas.forEach(function (c) {
@@ -4046,7 +4665,7 @@ function vistaHoy() {
     if ((c.sg || []).some(function (x) { return x.f === D.hoy && x.tp === "Campaña"; })) return;
     var k = proximaAccion(c, false);
     if (!k) return;
-    if (estado.socHoy && c.m.ven !== estado.socHoy && !(estado.socHoy === "_sin" && !c.m.ven)) return;
+    if (estado.socHoy && !enCartera(c, estado.socHoy) && !(estado.socHoy === "_sin" && !c.m.ven && !duenasDe(c).length)) return;
     cuenta[k] = (cuenta[k] || 0) + 1;
     if (!estado.accHoy || estado.accHoy === k) lista.push({ c: c, k: k });
   });
@@ -4058,11 +4677,11 @@ function vistaHoy() {
     '<option value="_sin"' + (estado.socHoy === "_sin" ? " selected" : "") + '>Sin socia asignada</option></select></div>' +
     '<div class="subnav"><button type="button" data-acchoy="" aria-pressed="' + !estado.accHoy + '">Todo (' + total + ')</button>' +
     PRIORIDAD_HOY.filter(function (k) { return cuenta[k]; }).map(function (k) { return '<button type="button" data-acchoy="' + k + '" aria-pressed="' + (estado.accHoy === k) + '">' + ACCION_HOY[k] + ' (' + cuenta[k] + ')</button>'; }).join("") + '</div><div class="filas">';
-  h += bloquePedidosWeb();
+  h += bloquePedidosWeb() + bloqueFechasHoy();
   if (!lista.length) h += '<div class="vacio">No hay pendientes para hoy con este filtro.</div>';
   lista.slice(0, estado.limite).forEach(function (x) {
     var c = x.c, k = x.k;
-    h += '<div class="clienta"><div class="quien"><b>' + esc(c.n) + '</b><span class="num">' + cel(c.c) + (c.m.ven ? " · atiende " + esc(c.m.ven.split(" ")[0]) : "") + '</span></div>' +
+    h += '<div class="clienta"><div class="quien"><b>' + esc(c.n) + '</b><span class="num">' + cel(c.c) + esc(atiendeTxt(c)) + '</span></div>' +
       '<div class="dato"><span class="chip fuerte">' + ACCION_HOY[k] + '</span><br>' + SEG[k].d(c) + '</div><div class="botones">' +
       '<button class="btn claro chico" type="button" data-escrita="' + k + "|" + c.c + '">Ya le Escribí</button>' +
       '<a class="btn chico" target="_blank" rel="noopener" href="' + esc(enlaceWa(c, mensaje(k, c))) + '">WhatsApp</a>' +
