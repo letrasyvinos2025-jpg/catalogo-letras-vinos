@@ -679,8 +679,26 @@ var SEG = {
 function conCortes(t) { return t.replace(/\{(\w+)\}/g, function (m, k) { return D.cortes[k] !== undefined ? D.cortes[k] : m; }); }
 function mensaje(seg, c) {
   var activa = typeof campanaActiva === "function" ? campanaActiva(seg) : null;
-  var plantilla = (activa && activa.msg) || leer("msg_" + seg, null) || SEG[seg].m, datos = datosDe(seg, c);
+  var plantilla = conQuien((activa && activa.msg) || leer("msg_" + seg, null) || SEG[seg].m), datos = datosDe(seg, c);
   return plantilla.replace(/\{(\w+)\}/g, function (m, k) { return datos[k] !== undefined ? datos[k] : m; });
+}
+// Todo mensaje de WhatsApp dice quién escribe («Soy Laura, de Letras & Vinos») y lleva el enlace del catálogo de esa socia,
+// salga de donde salga (Hoy, Grupos, la ficha, recomendaciones, pedidos o Mensajes).
+function quienTxt() { var y = yoCorto(); return y ? "Soy " + y + ", de Letras & Vinos" : "Te escribimos de Letras & Vinos"; }
+function conQuien(p) {
+  p = String(p).replace(/Te (escribimos|saludamos) de Letras & Vinos/, "{quien}");
+  if (p.indexOf("{quien}") === -1 && p && plano(p).indexOf("soy " + plano(yoCorto())) === -1) p = /^¡[^!]*!/.test(p) ? p.replace(/^(¡[^!]*!)/, "$1 {quien}.") : "{quien}. " + p;
+  return p.split(URL_CATALOGO).map(function (x, i) { return i ? (x.charAt(0) === "?" ? URL_CATALOGO : "{catalogo}") + x : x; }).join("");
+}
+function enlaceMio() { return mjRed.enlace || (D && D.yo ? leer("enlace_" + D.yo.n, "") : "") || URL_CATALOGO; }
+function pedirEnlaceMio() {   // el bot da el enlace de cada socia; se guarda en el teléfono para tenerlo desde que se abre la app
+  if (mjRed.pedido || DEMO || !D || !D.yo) return; mjRed.pedido = true; var yo = D.yo.n;
+  bot("catalogo/mi-enlace", {}).then(function (r) {
+    if (!r.ok || !r.enlace || !D || !D.yo || D.yo.n !== yo) return;
+    var viejo = encodeURIComponent(enlaceMio()); mjRed.enlace = r.enlace; guardar("enlace_" + yo, r.enlace);
+    var nuevo = encodeURIComponent(r.enlace); if (nuevo === viejo) return;
+    [].forEach.call(document.querySelectorAll('a[href*="wa.me/"]'), function (a) { a.href = a.href.split(viejo).join(nuevo); });   // los botones que ya estaban en pantalla
+  }, function () { mjRed.pedido = false; });
 }
 function datosDe(seg, c) {
   var libro = "";
@@ -692,6 +710,7 @@ function datosDe(seg, c) {
   datos.evento = ev ? ev.t : "nuestro evento";
   datos.saldoEvento = ev && ev.sal > 0 ? L(ev.sal) : ev && ev.sinTotal ? "el saldo" : "";
   datos.libroCot = cot ? cot.n : ""; datos.venceCot = cot ? fecha(cot.v) : "";
+  datos.quien = quienTxt(); datos.catalogo = enlaceMio();
   return datos;
 }
 function numeroWa(c) { return c.length === 8 ? "504" + c : c.length >= 16 ? "504" + c.substring(0, 8) : c; }   // 10 a 15 dígitos: ya trae código de país
@@ -768,6 +787,7 @@ function recibir(r, parches) {
   D.clientas.forEach(function (c) { porCel[c.c] = c; });
   aplicarParches(parches);
   retomarPendientesMsj();
+  if (!leer("enlace_" + (D.yo || {}).n, "")) pedirEnlaceMio();
   var g = new Date(D.generado);
   document.getElementById("actualizado").textContent = D.yo.n.split(" ")[0] + " · datos del " + fecha(D.hoy) + ", " +
     String(g.getHours()).padStart(2, "0") + ":" + String(g.getMinutes()).padStart(2, "0");
@@ -976,7 +996,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-22";
+var VERSION_PANEL = "crm-23";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -3260,8 +3280,8 @@ function vistaSegmentos() {
   var enCurso = campanaActiva(estado.seg);
   h += '</div><div><h3 style="font-size:21px">' + s.t + '</h3><div class="que-hacer">' + esc(conCortes(s.q)) + (enCurso ? '<br><b>Campaña activa: ' + esc(enCurso.nom) + '</b> (hasta el ' + fecha(enCurso.fin) + '). Lo que marqués aquí cuenta para ella.' : '') + '</div>';
   if (s.m) {
-    h += '<details class="mensaje"><summary>Ver o Cambiar el Mensaje de Este Grupo</summary><textarea id="plantilla" aria-label="Mensaje del grupo">' + esc(leer("msg_" + estado.seg, null) || s.m) +
-      '</textarea><p>Lo que va entre llaves se reemplaza solo: {nombre}, {premio}, {proximo}, {sellos}, {genero}, {libro}, {monto}. El cambio se guarda en este dispositivo. ' +
+    h += '<details class="mensaje"><summary>Ver o Cambiar el Mensaje de Este Grupo</summary><textarea id="plantilla" aria-label="Mensaje del grupo">' + esc(conQuien(leer("msg_" + estado.seg, null) || s.m)) +
+      '</textarea><p>Lo que va entre llaves se reemplaza solo: {nombre}, {quien} (tu nombre), {catalogo} (tu enlace), {premio}, {proximo}, {sellos}, {genero}, {libro}, {monto}. El cambio se guarda en este dispositivo. ' +
       '<button class="btn claro chico" type="button" id="restaurar">Volver al Mensaje Original</button></p></details>';
   }
   h += '<div class="herramientas"><span class="cuenta">' + lista.length + ' clientes' + (s.m ? ' · a ' + escritas + ' ya se les escribió' : '') + '</span>' +
@@ -3819,10 +3839,7 @@ function msjPropios() { return registros("mensajes").concat(leer("msj_propios", 
 function msjActual() {
   if (mj.id.indexOf("seg:") === 0) {
     var k = mj.id.substring(4); if (!SEG[k]) return null;
-    var act = campanaActiva(k), p = (act && act.msg) || leer("msg_" + k, null) || SEG[k].m;
-    // El mensaje del grupo dice «te escribimos»: aquí se dice quién escribe.
-    p = p.replace(/Te (escribimos|saludamos) de Letras & Vinos/, "{quien}");
-    if (p.indexOf("{quien}") === -1) p = p.replace(/^(¡[^!]*!)/, "$1 {quien}.");
+    var act = campanaActiva(k), p = conQuien((act && act.msg) || leer("msg_" + k, null) || SEG[k].m);
     return { id: mj.id, tp: "grupo", t: SEG[k].t, seg: k, v: [p] };
   }
   if (mj.id === "libre") return { id: "libre", tp: "propio", t: "Mensaje Propio", v: ["¡Hola, {nombre}! {quien} 🍷📚 "] };
@@ -3834,8 +3851,6 @@ function porLyv(de) { return de !== "mio"; }   // sale del WhatsApp corporativo
 function datosMsj(c, seg) {
   var g = c.x && c.x.gen ? c.x.gen : c.m.gen[0] ? c.m.gen[0][0] : "", y = Number(D.hoy.substring(0, 4)), d = datosDe(seg || "", c);
   d.nombre = primerNombre(c.n); d.genero = g.toLowerCase(); d.ultimo = ultimoLibro(c);
-  d.quien = "Soy " + yoCorto() + ", de Letras & Vinos";
-  d.catalogo = mjRed.enlace || URL_CATALOGO;   // con su enlace, el pedido le llega a ella aunque sea la semana de otra
   d.anio = String(Number(D.hoy.substring(5, 7)) >= 11 ? y + 1 : y); d.anioPasado = String(Number(d.anio) - 1);
   Object.keys(mj.campos).forEach(function (k) { if (mj.campos[k]) d[k] = mj.campos[k]; });
   return d;
@@ -3887,8 +3902,7 @@ function ejemploMsj() { var p = publicoMsj(); return p.elegidos[0] || p.lista[0]
 
 function prepararMsj() {
   if (!mj.de) mj.de = cuantosDe("mio") || !cuantosDe("lyv") ? "mio" : "lyv";
-  if (mjRed.pedido || DEMO) return; mjRed.pedido = true;
-  bot("catalogo/mi-enlace", {}).then(function (r) { if (r.ok && r.enlace) mjRed.enlace = r.enlace; }, function () {});
+  pedirEnlaceMio();
 }
 
 // ----- Pantallas -----
@@ -4548,7 +4562,7 @@ function seccionRecomendaciones(c) {
   if (!c.l.length) return "";
   var lista = recomendacionesPara(c, 4);
   if (!lista.length) return "";
-  var texto = "¡Hola " + primerNombre(c.n) + "! Te escribimos de Letras & Vinos 🍷📚 Por lo que has leído con nosotros, creemos que te pueden gustar: " + lista.slice(0, 3).map(function (l) { return "«" + l.t + "»"; }).join(", ") + ". ¿Te contamos más de alguno?";
+  var texto = "¡Hola " + primerNombre(c.n) + "! " + quienTxt() + " 🍷📚 Por lo que has leído con nosotros, creemos que te pueden gustar: " + lista.slice(0, 3).map(function (l) { return "«" + l.t + "»"; }).join(", ") + ". ¿Te contamos más de alguno?";
   return '<section><h3>Para Recomendarle</h3><p class="nota" style="margin-top:0">Libros con existencias, de sus autores y géneros, que todavía no ha comprado.</p>' + lista.map(function (l) { return '<div class="seg-linea"><b>' + esc(l.t) + '</b><div class="nota" style="margin:0">' + esc([l.a, l.g, L(l.p), l.ub.join(", ")].filter(Boolean).join(" · ")) + '</div></div>'; }).join("") +
     (noQuiere(c) ? '<p class="nota">No quiere recibir mensajes.</p>' : '<p style="margin:10px 0 0"><a class="btn chico" target="_blank" rel="noopener" href="' + esc(enlaceWa(c, texto)) + '">Recomendar por WhatsApp</a></p>') + '</section>';
 }
@@ -4567,7 +4581,7 @@ function resultadoLibro() {
   var h = '<div class="que-hacer"><b>' + esc(l.t) + '</b> · ' + esc([l.a, l.g, L(l.p)].filter(Boolean).join(" · ")) + ' · ' + l.d + ' en existencia (' + esc(l.ub.join(", ")) + ') · ' + l.v + ' vendidos</div><div class="herramientas"><span class="cuenta">' + lista.length + ' clientes afines</span></div><div class="filas">';
   if (!lista.length) h += '<div class="vacio">Ningún cliente ha comprado ese autor o ese género todavía.</div>';
   lista.forEach(function (x) {
-    var c = x.c, texto = "¡Hola " + primerNombre(c.n) + "! Te escribimos de Letras & Vinos 🍷📚 Tenemos «" + l.t + "»" + (l.a ? " de " + l.a.split("/")[0].trim() : "") + " y pensamos en vos. ¿Te contamos más?";
+    var c = x.c, texto = "¡Hola " + primerNombre(c.n) + "! " + quienTxt() + " 🍷📚 Tenemos «" + l.t + "»" + (l.a ? " de " + l.a.split("/")[0].trim() : "") + " y pensamos en vos. ¿Te contamos más?";
     h += '<div class="clienta"><div class="quien"><b>' + esc(c.n) + '</b><span class="num">' + cel(c.c) + '</span></div><div class="dato">' + esc(c.m.gen.map(function (g) { return g[0]; }).join(", ")) + ' · última compra <strong>' + hace(c.m.dias) + '</strong></div><div class="botones">' +
       (noQuiere(c) ? '<span class="chip">No quiere mensajes</span>' : '<a class="btn chico" target="_blank" rel="noopener" href="' + esc(enlaceWa(c, texto)) + '">WhatsApp</a>') + '<button class="btn claro chico" type="button" data-ficha="' + c.c + '">Ver Ficha</button></div></div>';
   });
@@ -4694,7 +4708,7 @@ function vistaHoy() {
 var ESTADO_PEDIDO = { abierto: "Sin pagar", pagado: "Pagó: falta registrar la venta", revisar: "Registrar a mano en el bot",
   registrado: "Venta registrada", cancelado: "Cancelado" };
 function mensajePedido(p) {
-  return "¡Hola " + primerNombre(p.n) + "! Te escribimos de Letras & Vinos 🍷📚 Recibimos tu pedido " + p.id + " del catálogo por " + L(p.tot) +
+  return "¡Hola " + primerNombre(p.n) + "! " + quienTxt() + " 🍷📚 Recibimos tu pedido " + p.id + " del catálogo por " + L(p.tot) +
     ". ¿Te ayudamos a completarlo? Con gusto te enviamos el enlace de pago o coordinamos la entrega.";
 }
 // Cómo pidió el cliente que se le entregue y cómo va a pagar (lo que escogió en el catálogo).
