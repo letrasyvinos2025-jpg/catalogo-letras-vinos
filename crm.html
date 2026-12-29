@@ -150,6 +150,9 @@ details.mensaje p{font-size:12.5px;color:var(--suave);margin:6px 0 0}
 .nota{font-size:12.5px;color:var(--suave);margin:8px 0 0}
 table.simple{width:100%;border-collapse:collapse;font-size:14px}
 table.simple td,table.simple th{padding:7px 6px;border-top:1px solid var(--linea);text-align:left;vertical-align:top}
+.grupo-cobros{margin-top:16px}.grupo-cobros h3{margin:0 0 2px}.grupo-cobros>.nota{margin:0 0 8px}
+table.simple.desglose{max-width:420px;margin-bottom:8px}table.simple.desglose tr:first-child td{border-top:0}
+.nota.repetido{color:var(--vino);font-weight:700}
 table.simple th{border-top:0;font-size:12px;color:var(--suave);font-weight:700}
 .cargando{text-align:center;padding:70px 10px;color:var(--suave)}
 .formulario{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
@@ -996,7 +999,7 @@ document.addEventListener("change", function (e) {
 // las mismas funciones de Telegram (precios, descuentos, sellos, inventario y avisos). Si al bot le
 // falta un dato, responde «falta_dato» con la pregunta, en el mismo orden que Telegram, y la app la
 // muestra. Telegram sigue funcionando igual. Contrato: CONTEXTO, sección 4 (motor-2a).
-var VERSION_PANEL = "crm-23";
+var VERSION_PANEL = "crm-24";
 var URL_BOT = "https://letras-vinos-bot.onrender.com";
 var llaveBot = null;
 var vender = { sub: "libros", opciones: null, cargandoOpc: false, errorOpc: "", pedidos: null, cobros: null, cargando: "", errorLista: "", buscarCobro: "", ultimo: null };
@@ -1132,7 +1135,7 @@ function tarjetaPregunta(q, donde, error, titulo) {
       return h + '<label class="subir"><input type="file" accept="image/*,application/pdf" data-archivo="' + donde + '"><span class="btn">📷 Tomar la foto o escoger el archivo</span></label><p class="nota subiendo">Foto (JPG o PNG) o PDF de hasta 8 MB.</p>' +
         (rapidas.length ? '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(r === "" ? (q.campo === "comprobante" ? "Sin comprobante" : "No tengo, seguir sin archivo") : r) + '</button>'; }).join("") + '</div>' : '') + '</div>';
     }
-    if (rapidas.length) h += '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(r === "" ? "Sin enlace (seguir)" : ETIQUETA_RAPIDA[r] || r) + '</button>'; }).join("") + '</div>';
+    if (rapidas.length) h += '<div class="opciones-bot">' + rapidas.map(function (r) { return '<button type="button" class="opcion" data-q="' + donde + '" data-texto="' + esc(r) + '">' + esc(r === "" ? q.etiquetaVacio || "Sin enlace (seguir)" : ETIQUETA_RAPIDA[r] || r) + '</button>'; }).join("") + '</div>';
     if (esFecha(q)) {
       h += '<form class="responder" data-q="' + donde + '"><input type="date" name="v" aria-label="Fecha"><button class="btn" type="submit">' + (rapidas.length ? "Usar esta fecha" : "Siguiente") + '</button></form>';
     } else {
@@ -1240,7 +1243,8 @@ function pasoAnterior() {
 // ----- Pantalla Vender -----
 var SUB_VENDER = [["libros", "Libros"], ["productos", "Productos literarios"], ["entradas", "Entradas de eventos"], ["pedidos", "Pedidos web"], ["cobros", "Cobros"]];
 function vistaVender() {
-  var h = '<h2>Vender</h2><p class="intro">Lo que registrés aquí lo guarda el bot con las mismas reglas de Telegram: precios, descuentos, sellos, inventario y avisos.</p>' +
+  var h = (vender.sub === "cobros" ? '<h2>Cobros</h2><p class="intro">Lo que falta cobrar y los envíos que falta pagar. Es lo mismo de 💰 Actualizar pagos del bot.</p>' :
+    '<h2>Vender</h2><p class="intro">Lo que registrés aquí lo guarda el bot con las mismas reglas de Telegram: precios, descuentos, sellos, inventario y avisos.</p>') +
     '<div class="subnav">' + SUB_VENDER.map(function (s) { return '<button type="button" data-vender-sub="' + s[0] + '" aria-pressed="' + (vender.sub === s[0]) + '">' + s[1] + '</button>'; }).join("") + '</div>' +
     '<div class="aviso-bot oculto"></div>';
   if (DEMO) h += '<div class="que-hacer">Esta es la vista previa: podés ver las pantallas, pero no se conecta con el bot ni registra nada.</div>';
@@ -1461,15 +1465,39 @@ function vistaCobrosBot() {
     '<button class="btn claro chico" type="submit">Buscar</button></form>' + cabeceraLista("cobros");
   if (!r) return h;
   if (!r.compras.length) return h + '<div class="vacio">No hay compras con el pago pendiente' + (vender.buscarCobro ? ' con esa búsqueda' : '') + '.</div>';
-  h += '<p class="nota" style="margin-bottom:8px">Primero las tuyas. Son las mismas de 💰 Actualizar pagos del bot.</p><div class="filas">';
+  var grupos = { cobrar: [], envio: [], pagadas: [] }, suma = 0, mias = 0, nMias = 0;
   r.compras.forEach(function (c, i) {
-    h += '<div class="clienta"><div class="quien"><b>' + esc(c.cliente) + '</b><span class="num">' + esc(c.celular || "") + ' · ' + esc(c.fecha) + '</span></div>' +
-      '<div class="dato"><strong>' + L(c.total + (c.envio || 0)) + '</strong>' + (c.envio ? ' (envío ' + L(c.envio) + ')' : '') + ' · ' + esc(c.estado_cliente || "") + (c.metodo ? ' · ' + esc(c.metodo) : '') +
-      '<br><small>' + esc((c.productos || []).join(", ")) + '</small><br><small>' + (c.mia ? '<b>Tuya</b>' : 'De ' + esc((c.vendedor || "").split(" ")[0])) + (c.paga_al_recibir ? ' · ⏳ Paga al recibir' : '') + (c.domicilio_pendiente ? ' · 🚚 Domicilio sin pagar al proveedor' : '') + '</small></div>' +
-      '<div class="botones">' + (c.pago_pendiente ? '<button class="btn chico" type="button" data-cobro="' + i + '" data-accion="pagado">💰 Ya pagó</button><button class="btn claro chico" type="button" data-cobro="' + i + '" data-accion="metodo">💳 Método</button>' : '') +
-      (c.domicilio_pendiente ? '<button class="btn claro chico" type="button" data-cobro="' + i + '" data-accion="domicilio">🚚 Domicilio pagado</button>' : '') + '</div></div>';
+    grupos[c.pago_pendiente ? "cobrar" : c.domicilio_pendiente ? "envio" : "pagadas"].push(filaCobro(c, i));
+    if (c.pago_pendiente) { suma += totalCobro(c); if (c.mia) { mias += totalCobro(c); nMias++; } }
   });
-  return h + '</div>';
+  if (!vender.buscarCobro) h += '<div class="cifras">' + cifra(L(suma), "Por Cobrar", grupos.cobrar.length + " compra(s) de todas") + cifra(L(mias), "Lo Tuyo por Cobrar", nMias + " compra(s)") + cifra(grupos.envio.length, "Envíos por Pagar", "el cliente ya pagó") + '</div>';
+  var bloque = function (titulo, nota, filas) { return filas.length ? '<section class="grupo-cobros"><h3>' + titulo + ' (' + filas.length + ')</h3><p class="nota">' + nota + '</p><div class="filas">' + filas.join("") + '</div></section>' : ''; };
+  h += bloque("Por Cobrar", "El cliente todavía no paga. Primero las tuyas.", grupos.cobrar);
+  if (!grupos.cobrar.length && !vender.buscarCobro) h += '<div class="vacio">Ningún cliente debe nada.</div>';
+  h += bloque("Envíos por Pagar", "El cliente ya pagó. Falta pagarle a quien llevó el pedido, o a Mariel si ella lo puso.", grupos.envio);
+  h += bloque("Ya Pagadas", "Salen porque las buscaste, por si hay que corregir el método o el envío.", grupos.pagadas);
+  if (!vender.buscarCobro) h += '<p class="nota" style="margin-top:12px">¿Hay que corregir una que ya está pagada? Buscala arriba por nombre o celular.</p>';
+  return h;
+}
+function totalCobro(c) { return c.total_cliente !== undefined ? c.total_cliente : c.total + (c.envio || 0); }
+function desgloseCobro(c) { return c.envio ? 'compra ' + L(totalCobro(c) - c.envio) + ' + envío ' + L(c.envio) : ''; }
+var PAGA_CLIENTE_ENVIO = "Lo paga el cliente a la empresa";
+function textoEnvio(c) {
+  if (!c.con_envio) return c.domicilio_pendiente ? '🚚 Envío sin pagar' : '';
+  var debe = c.envio_se_debe_a === "Mariel" ? "se le debe a Mariel" : c.envio_se_debe_a ? "falta pagarle a quien lo llevó" : c.estado_domicilio === "Pagado" ? "ya se pagó" : c.estado_domicilio === PAGA_CLIENTE_ENVIO ? "lo paga el cliente a la empresa" : "";
+  return '🚚 Envío: ' + (c.costo_envio ? 'costó ' + L(c.costo_envio) : 'costo sin anotar') + (debe ? ' · ' + debe : '');
+}
+function filaCobro(c, i) {
+  var b = function (accion, texto, claro) { return '<button class="btn ' + (claro ? 'claro ' : '') + 'chico" type="button" data-cobro="' + i + '" data-accion="' + accion + '">' + texto + '</button>'; };
+  var envio = textoEnvio(c), des = desgloseCobro(c), soloEnvio = c.domicilio_pendiente && !c.pago_pendiente;
+  return '<div class="clienta"><div class="quien"><b>' + esc(c.cliente) + '</b><span class="num">' + esc(c.celular || "") + ' · ' + esc(c.fecha) + '</span></div>' +
+    '<div class="dato">' + (soloEnvio ? '<strong>' + (c.costo_envio ? 'Envío ' + L(c.costo_envio) : 'Envío sin monto anotado') + '</strong> · ' + (c.envio_se_debe_a === "Mariel" ? 'se le debe a Mariel' : 'falta pagarle a quien lo llevó') + '<br><small>El cliente ya pagó ' + L(totalCobro(c)) + (des ? ' (' + des + ')' : '') + (c.metodo ? ' · ' + esc(c.metodo) : '') + '</small>' :
+      '<strong>' + L(totalCobro(c)) + '</strong>' + (des ? ' (' + des + ')' : '') + ' · ' + (c.pago_pendiente ? esc(c.estado_cliente || "Pendiente de Pago") : 'pagada') + (c.metodo && !c.paga_al_recibir ? ' · ' + esc(c.metodo) : '')) +
+    '<br><small>' + esc((c.productos || []).join(", ")) + '</small>' + (envio && !soloEnvio ? '<br><small>' + envio + '</small>' : '') +
+    '<br><small>' + (c.mia ? '<b>Tuya</b>' : 'De ' + esc((c.vendedor || "").split(" ")[0])) + (c.paga_al_recibir ? ' · ⏳ Paga al recibir' : '') + '</small></div>' +
+    '<div class="botones">' + (c.pago_pendiente ? b("pagado", "💰 Ya pagó") : '') +
+    (c.domicilio_pendiente ? b("domicilio", "✅ Envío pagado", c.pago_pendiente) : '') +
+    b("metodo", "💳 Método", true) + (c.con_envio ? b("envio", "🚚 Envío: monto y pago", true) : '') + '</div></div>';
 }
 function abrirOp(o) {
   op = o; op.idem = nuevoIdem(); op.historial = []; op.confirmado = false; op.error = ""; op.resultado = null; op.resumen = null; op.lleno = null;
@@ -1561,19 +1589,57 @@ function opPedido(p) {
         (c.entrega && c.entrega.ciudad ? '<p>Envío a: ' + esc(c.entrega.ciudad) + '</p>' : '') + (c.envio !== undefined ? '<p>Envío cobrado: ' + L(c.envio) + '</p>' : '') + '</section>';
     } });
 }
-function opCobro(c, accion) {
+function cabezaCobro(c) { return '<div class="sub">' + esc(c.cliente) + ' · compra del ' + esc(c.fecha) + '</div>'; }
+function cobroListo() { vender.cuentas = null; vender.cuentasTodas = null; vender.selLiq = null; }   // el dinero anotado cambia en Cuentas
+function opCobro(c, accion, i) {
+  if (accion === "envio") { opEnvioCobro(c); return; }
   var r = vender.cobros, tercero = function (x) { return r.metodos_con_cuenta.indexOf(x.metodo) !== -1; };
+  var soloMetodo = accion === "metodo" && c.pago_pendiente;     // todavía no paga: no hay dinero que anotar (motor-2i)
   var pre = [];
-  if (accion !== "domicilio") pre.push({ campo: "metodo", pregunta: accion === "pagado" ? "¿Con qué método pagó?" : "¿Cuál es el método correcto?", tipo: "botones", opciones: r.metodos_pago });
+  if (accion !== "domicilio") pre.push({ campo: "metodo", pregunta: accion === "pagado" ? "¿Con qué método pagó?" : soloMetodo ? "¿Con qué método va a pagar?" : "¿Cuál es el método correcto?", tipo: "botones", opciones: r.metodos_pago });
   if (accion === "pagado") pre.push({ campo: "fecha_pago", pregunta: "¿Cuándo pagó?", tipo: "texto" });
-  if (accion !== "domicilio") pre.push({ campo: "cuenta", pregunta: "¿En qué cuenta cayó el dinero?", tipo: "botones", opciones: r.cuentas, si: tercero });
-  abrirOp({ titulo: accion === "pagado" ? "Marcar Pagado" : accion === "metodo" ? "Cambiar el Método de Pago" : "Domicilio Pagado al Proveedor",
-    ruta: "cobros/marcar", lista: "cobros", boton: accion === "pagado" ? "Marcar pagado" : accion === "metodo" ? "Cambiar el método" : "Marcar el domicilio pagado",
-    cuerpo: { id: c.id, accion: accion }, pre: pre,
+  if (accion === "metodo" && !soloMetodo) pre.push({ campo: "fecha_pago", pregunta: "¿Cuándo pagó?", tipo: "texto", si: tercero });
+  if (accion !== "domicilio" && !soloMetodo) pre.push({ campo: "cuenta", pregunta: "¿En qué cuenta cayó el dinero?", tipo: "botones", opciones: r.cuentas, si: tercero });
+  abrirOp({ titulo: accion === "pagado" ? "Marcar Pagado" : accion === "metodo" ? "Cambiar el Método de Pago" : "Envío Pagado",
+    ruta: "cobros/marcar", lista: "cobros", boton: accion === "pagado" ? "Marcar pagado: " + L(totalCobro(c)) : accion === "metodo" ? "Cambiar el método" : "Marcar el envío pagado",
+    cuerpo: { id: c.id, accion: accion }, pre: pre, alTerminar: cobroListo,
     describir: function (x) {
-      return '<div class="sub">' + esc(c.cliente) + ' · compra del ' + esc(c.fecha) + '</div><section><p><b>' + L(c.total + (c.envio || 0)) + '</b> · ' + esc((c.productos || []).join(", ")) + '</p>' +
+      var h = cabezaCobro(c) + '<section>';
+      if (accion === "domicilio") {
+        var costo = x.costo_envio || c.costo_envio;
+        return h + '<p>' + (c.envio_se_debe_a === "Mariel" ? 'Se le paga a <b>Mariel</b>, que lo puso' : 'Se le paga a quien llevó el pedido') + '</p><p>Costó: <b>' + (costo ? L(costo) : 'sin anotar') + '</b>' + (c.envio ? ' · se le cobró al cliente ' + L(c.envio) : '') + '</p></section>';
+      }
+      h += '<table class="simple desglose">' + (c.envio ? '<tr><td>Compra</td><td class="num">' + L(totalCobro(c) - c.envio) + '</td></tr><tr><td>Envío</td><td class="num">' + L(c.envio) + '</td></tr>' : '') +
+        '<tr><td><b>' + (c.pago_pendiente ? 'El cliente paga' : 'El cliente pagó') + '</b></td><td class="num"><b>' + L(totalCobro(c)) + '</b></td></tr></table><p class="nota">' + esc((c.productos || []).join(", ")) + '</p>' +
         (x.metodo ? '<p>Método: <b>' + esc(x.metodo) + '</b></p>' : '') + (x.fecha_pago ? '<p>Pagó: <b>' + esc(x.fecha_pago) + '</b></p>' : '') +
-        (x.cuenta ? '<p>Cuenta: <b>' + esc(x.cuenta === "lyv" ? "Letras & Vinos" : x.cuenta) + '</b></p>' : '') + '</section>';
+        (x.cuenta ? '<p>Cuenta: <b>' + esc(x.cuenta === "lyv" ? "Letras & Vinos" : x.cuenta) + '</b></p>' : '');
+      if (soloMetodo) h += '<p class="nota">Sigue pendiente de pago. Cuando pague, tocá «💰 Ya pagó».</p>';
+      if (accion === "pagado" && c.con_envio && !op.resultado && !op.ocupado) h += '<p><button class="btn claro chico" type="button" data-cobro="' + i + '" data-accion="envio">✏️ El monto del envío no es ese</button></p>';
+      return h + '</section>';
+    } });
+}
+// 🚚 Envío de una compra: lo mismo que la pantalla del bot (costo real, lo cobrado y a quién se le debe)
+function opEnvioCobro(c) {
+  var est = c.estado_domicilio || "", COSTO = "✏️ Corregir lo que costó", COBRADO = "✏️ Corregir lo que se le cobró al cliente", PAGADO = "✅ Ya se pagó",
+      MARIEL = "🙋 Lo puso Mariel: se le debe", PROV = "🏍️ Se le debe a quien lo llevó", ops = [];
+  if (est !== "Pagado" && est !== PAGA_CLIENTE_ENVIO) ops.push(PAGADO);
+  ops.push(COSTO, COBRADO);
+  if (est !== PAGA_CLIENTE_ENVIO) { if (est !== "Pendiente Mariel") ops.push(MARIEL); if (est !== "Pendiente de Pago") ops.push(PROV); }
+  var es = function (a) { return function (x) { return x._que === a; }; }, debe = function (x) { return (x._que === MARIEL || x._que === PROV) && !c.costo_envio; };
+  abrirOp({ titulo: "Envío: Monto y Pago", ruta: "cobros/marcar", lista: "cobros", boton: "Guardar", cuerpo: { id: c.id, accion: "envio" }, alTerminar: cobroListo,
+    pre: [{ campo: "_que", pregunta: "¿Qué querés anotar?", tipo: "botones", opciones: ops },
+          { campo: "costo_envio", pregunta: "🚛 ¿Cuánto costó de verdad el envío?", tipo: "numero_decimal", si: function (x) { return x._que === COSTO || (x._que === PAGADO && !c.costo_envio); } },
+          { campo: "costo_envio", pregunta: "🚛 ¿Cuánto costó el envío?", tipo: "numero_decimal", rapidas: [""], etiquetaVacio: "Todavía no sé", si: debe },
+          { campo: "envio_cobrado", pregunta: "💰 ¿Cuánto se le cobró al cliente por el envío?", tipo: "numero_decimal", rapidas: ["0"], si: es(COBRADO) }],
+    antesDeEnviar: function (x) { var e = { }; e[PAGADO] = "pagado"; e[MARIEL] = "mariel"; e[PROV] = "proveedor"; if (e[x._que]) x.estado_envio = e[x._que]; delete x._que; if (x.costo_envio === "") delete x.costo_envio; },
+    describir: function (x) {
+      var costo = x.costo_envio !== undefined && x.costo_envio !== "" ? Number(x.costo_envio) : c.costo_envio, cobrado = x.envio_cobrado !== undefined ? Number(x.envio_cobrado) : c.envio || 0;
+      var debe = x._que === PAGADO ? "Ya se pagó" : x._que === MARIEL ? "Se le debe a Mariel" : x._que === PROV ? "Se le debe a quien lo llevó" :
+        est === "Pendiente Mariel" ? "Se le debe a Mariel" : est === "Pendiente de Pago" ? "Se le debe a quien lo llevó" : est === "Pagado" ? "Ya se pagó" : est || "Sin estado";
+      var dif = costo && est !== PAGA_CLIENTE_ENVIO ? Math.round((costo - cobrado) * 100) / 100 : 0;
+      return cabezaCobro(c) + '<section><table class="simple desglose"><tr><td>Se le cobró al cliente</td><td class="num"><b>' + L(cobrado) + '</b></td></tr><tr><td>Costó de verdad</td><td class="num"><b>' + (costo ? L(costo) : 'sin anotar') + '</b></td></tr>' +
+        (Math.abs(dif) >= 1 ? '<tr><td>' + (dif > 0 ? 'Lo puso L&amp;V' : 'Quedó a favor') + '</td><td class="num">' + L(Math.abs(dif)) + '</td></tr>' : '') +
+        '<tr><td>Pago del envío</td><td class="num"><b>' + esc(debe) + '</b></td></tr></table></section>';
     } });
 }
 
@@ -2065,32 +2131,39 @@ function vistaCuentasBot() {
   if (!r) return h;
   var monto = function (x) { return [x.L ? L(x.L) : "", x.USD ? "$ " + Number(x.USD).toFixed(2) : ""].filter(Boolean).join(" + ") || "—"; };
   h += '<div class="cifras">' + cifra(monto(r.le_debe_lyv), "L&V Te Debe", r.le_debe_lyv.n + " gasto(s) por reembolsar") + cifra(monto(r.tiene_de_lyv), "Tenés de L&V", r.tiene_de_lyv.n + " cobro(s) por transferir") + '</div>';
-  h += '<div class="tarjeta"><h3>Pendientes</h3>' + (r.pendientes.length ? tablaMovs(r.pendientes, false) : '<p class="nota">No tenés movimientos pendientes.</p>') + '</div>';
+  h += '<div class="tarjeta"><h3>Pendientes</h3>' + avisoRepetidos(r.pendientes) + (r.pendientes.length ? tablaMovs(r.pendientes, false, "", true) : '<p class="nota">No tenés movimientos pendientes.</p>') + '</div>';
   if (r.liquidados.length) h += '<details class="tarjeta" style="margin-top:12px"><summary>Últimos liquidados</summary>' + tablaMovs(r.liquidados, false) + '</details>';
   if (r.financiera) h += vistaCuentasTodas();
   return h;
 }
-function tablaMovs(lista, conCasilla, socia) {
+// Lo mismo que avisa el bot: dos movimientos iguales suelen ser uno repetido
+function avisoRepetidos(lista) {
+  var n = {}, clave = function (m) { return [m.tipo, plano(m.proveedor || ""), plano(m.concepto || ""), m.monto, m.moneda].join("|"); };
+  lista.forEach(function (m) { var k = clave(m); (n[k] = n[k] || { m: m, n: 0 }).n++; });
+  return Object.keys(n).filter(function (k) { return n[k].n > 1; }).map(function (k) { return '<p class="nota repetido">⚠️ Hay ' + n[k].n + ' iguales de ' + esc(n[k].m.proveedor || n[k].m.concepto) + ' (' + montoMov(n[k].m) + '). ¿Uno está repetido?</p>'; }).join("");
+}
+function montoMov(m) { return m.moneda === "USD" ? "$ " + Number(m.monto).toFixed(2) : L(m.monto); }
+function tablaMovs(lista, conCasilla, socia, conError) {
   return '<table class="simple"><tr>' + (conCasilla ? '<th></th>' : '') + '<th>Concepto</th><th>Fecha</th><th>Tipo</th><th class="num">Monto</th><th>Estado</th></tr>' + lista.map(function (m) {
     var marcada = conCasilla && vender.selLiq && vender.selLiq.socia === socia && vender.selLiq.ids[m.id];
     return '<tr>' + (conCasilla ? '<td>' + (m.id ? '<input type="checkbox" data-liq="' + esc(m.id) + '" data-socia="' + esc(socia) + '" data-tipo="' + m.tipo + '"' + (marcada ? ' checked' : '') + ' aria-label="Marcar">' : '<small>sin ID</small>') + '</td>' : '') +
       '<td>' + esc(m.concepto) + (m.proveedor ? '<br><small>' + esc(m.proveedor) + '</small>' : '') + (m.comprobante ? '<br><a href="' + esc(m.comprobante) + '" target="_blank" rel="noopener">comprobante</a>' : '') + '</td>' +
-      '<td>' + esc(m.fecha) + '</td><td>' + (m.tipo === "gasto" ? "Gasto que pagó la socia" : "Dinero de L&V") + '</td><td class="num">' + (m.moneda === "USD" ? "$ " + Number(m.monto).toFixed(2) : L(m.monto)) + '</td><td>' + esc(m.estado) + (m.fecha_pago ? ' ' + esc(m.fecha_pago) : '') + '</td></tr>';
+      '<td>' + esc(m.fecha) + '</td><td>' + (m.tipo === "gasto" ? "Gasto que pagó la socia" : "Dinero de L&V") + '</td><td class="num">' + (m.moneda === "USD" ? "$ " + Number(m.monto).toFixed(2) : L(m.monto)) + '</td><td>' + esc(m.estado) + (m.fecha_pago ? ' ' + esc(m.fecha_pago) : '') + (conError && m.id ? '<br><button class="btn claro chico" type="button" data-mov-error="' + esc(m.id) + '">🗑️ Fue un error</button>' : '') + '</td></tr>';
   }).join("") + '</table>';
 }
 function vistaCuentasTodas() {
   var r = vender.cuentasTodas;
   if (!r && vender.cargando !== "cuentasTodas" && !vender.errorLista && !DEMO) setTimeout(function () { cargarLista("cuentasTodas"); }, 0);
-  var h = '<div class="tarjeta" style="margin-top:16px"><h3>Pendientes de Todas (Financiera)</h3><p class="nota">Marcá lo que vas a liquidar de una socia y tocá el botón. A ella le llega el aviso por Telegram.</p>' + cabeceraLista("cuentasTodas");
+  var h = '<div class="tarjeta" style="margin-top:16px"><h3>Pendientes de Todas (Financiera)</h3><p class="nota">Marcá los movimientos de una socia y escogé: liquidarlos o quitar lo que se anotó por error. A ella le llega el aviso por Telegram.</p>' + cabeceraLista("cuentasTodas");
   if (!r) return h + '</div>';
   if (!r.socias.length) return h + '<p class="nota">No hay pendientes.</p></div>';
   var sel = vender.selLiq, n = sel ? Object.keys(sel.ids).length : 0;
   r.socias.forEach(function (s) {
     var gastos = s.pendientes.filter(function (m) { return m.tipo === "gasto"; }), dinero = s.pendientes.filter(function (m) { return m.tipo === "dinero"; });
-    h += '<section class="socia-cuentas"><h3>' + esc(s.socia) + '</h3>' + (s.sin_id ? '<p class="nota">' + s.sin_id + ' movimiento(s) sin ID: se liquidan en Telegram.</p>' : '');
+    h += '<section class="socia-cuentas"><h3>' + esc(s.socia) + '</h3>' + avisoRepetidos(s.pendientes) + (s.sin_id ? '<p class="nota">' + s.sin_id + ' movimiento(s) sin ID: se liquidan en Telegram.</p>' : '');
     if (gastos.length) h += '<h4>Gastos por reembolsar</h4>' + tablaMovs(gastos, true, s.socia);
     if (dinero.length) h += '<h4>Dinero por transferir a L&amp;V</h4>' + tablaMovs(dinero, true, s.socia);
-    if (sel && sel.socia === s.socia && n) h += '<p class="botones-fila" style="margin-top:8px"><button class="btn" type="button" data-liquidar="1">' + (sel.tipo === "gasto" ? "💸 Reembolsar " : "🏦 Marcar transferido ") + n + ' movimiento(s)</button></p>';
+    if (sel && sel.socia === s.socia && n) h += '<p class="botones-fila" style="margin-top:8px"><button class="btn" type="button" data-liquidar="1">' + (sel.tipo === "gasto" ? "💸 Reembolsar " : "🏦 Marcar transferido ") + n + ' movimiento(s)</button><button class="btn claro" type="button" data-mov-error="">🗑️ Fue un error</button></p>';
     h += '</section>';
   });
   return h + '</div>';
@@ -2107,6 +2180,18 @@ function opCuenta(tipo) {
       var filas = [["Concepto", c.concepto], ["Proveedor", c.proveedor], ["Monto", c.monto !== undefined ? (c.moneda === "USD" ? "$ " : "L. ") + Number(c.monto).toFixed(2) : ""], ["Fecha", c.fecha], ["Comprobante", esArchivo(c.comprobante) ? "📎 " + (c.comprobante.nombre || "adjunto") : c.comprobante === "" ? "Sin comprobante" : ""]].filter(function (x) { return x[1]; });
       return filas.length ? '<section><table class="simple">' + filas.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + esc(x[1]) + '</td></tr>'; }).join("") + '</table></section>' : '';
     } });
+}
+function opEliminarMovs(id) {   // id = uno mío; vacío = lo marcado en Pendientes de Todas
+  var movs, sel = vender.selLiq;
+  if (id) movs = (vender.cuentas.pendientes || []).filter(function (m) { return String(m.id) === id; });
+  else movs = ((vender.cuentasTodas.socias || []).filter(function (x) { return x.socia === sel.socia; })[0] || { pendientes: [] }).pendientes.filter(function (m) { return sel.ids[m.id]; });
+  if (!movs.length) return;
+  abrirOp({ titulo: "Fue un Error", ruta: "cuentas/eliminar", lista: id ? "cuentas" : "cuentasTodas", boton: "🗑️ Sí, eliminar" + (movs.length > 1 ? " los " + movs.length : ""), cuerpo: { ids: movs.map(function (m) { return String(m.id); }) }, pre: [],
+    describir: function () {
+      return '<section><p>' + (op.resultado ? 'Se quitó' : 'Se va a borrar') + ' de Pagos Pendientes' + (id ? '' : ' de <b>' + esc(sel.socia) + '</b>') + ':</p><ul class="lista-simple">' + movs.map(function (m) { return '<li>' + esc(m.concepto) + (m.proveedor ? ' · ' + esc(m.proveedor) : '') + ' · ' + esc(m.fecha) + ' — <b>' + montoMov(m) + '</b></li>'; }).join("") + '</ul>' +
+        (op.resultado ? '' : '<p class="nota">Solo si se anotó por error o está repetido. No se puede deshacer, y a las involucradas les llega el aviso. Si ya se pagó o se transfirió, no lo borrés: hay que liquidarlo.</p>') + '</section>';
+    },
+    alTerminar: function () { vender.selLiq = null; if (id) vender.cuentasTodas = null; else vender.cuentas = null; } });
 }
 function opLiquidar() {
   var sel = vender.selLiq, s = (vender.cuentasTodas.socias || []).filter(function (x) { return x.socia === sel.socia; })[0];
@@ -2199,6 +2284,7 @@ document.addEventListener("click", function (e) {
   var t = e.target, b;
   if ((b = t.closest("[data-cuenta-nueva]"))) { guia = null; opCuenta(b.dataset.cuentaNueva); return; }
   if ((b = t.closest("[data-liquidar]"))) { guia = null; opLiquidar(); return; }
+  if ((b = t.closest("[data-mov-error]"))) { guia = null; opEliminarMovs(b.dataset.movError); return; }
   if ((b = t.closest("[data-rep]"))) { verReporte(b.dataset.rep); return; }
   if ((b = t.closest("[data-rep-num]"))) { cargarNumeros(); pintarVender(); return; }
   if ((b = t.closest("[data-rep-copiar]"))) { try { navigator.clipboard.writeText(vender.rep.texto); b.textContent = "Copiado ✓"; } catch (err) {} return; }
@@ -3006,7 +3092,7 @@ function agregarProductoAVenta(codigo) {
 // ----- Eventos -----
 document.addEventListener("click", function (e) {
   var t = e.target, b;
-  if ((b = t.closest("[data-vender-sub]"))) { vender.sub = b.dataset.venderSub; vender.errorLista = ""; if (vender.ultimo && vender.ultimo.tipo !== vender.sub) vender.ultimo = null; pintarVender(); if ((vender.sub === "libros" || vender.sub === "productos") && !vender.opciones) cargarOpciones(); return; }
+  if ((b = t.closest("[data-vender-sub]"))) { vender.sub = b.dataset.venderSub; vender.errorLista = ""; if (vender.ultimo && vender.ultimo.tipo !== vender.sub) vender.ultimo = null; pintarVender(); marcarCarta(); if ((vender.sub === "libros" || vender.sub === "productos") && !vender.opciones) cargarOpciones(); return; }
   if ((b = t.closest("[data-q]")) && b.tagName !== "FORM") {
     var donde = b.dataset.q, q = donde === "venta" ? venta.pregunta : op && op.pregunta; if (!q) return;
     var v = leerRespuesta(e, q); if (v === undefined) return;
@@ -3038,7 +3124,7 @@ document.addEventListener("click", function (e) {
   }
   if ((b = t.closest("[data-recargar]"))) { cargarLista(b.dataset.recargar); return; }
   if ((b = t.closest("[data-pedido]"))) { opPedido(vender.pedidos.pedidos[+b.dataset.pedido]); return; }
-  if ((b = t.closest("[data-cobro]"))) { opCobro(vender.cobros.compras[+b.dataset.cobro], b.dataset.accion); return; }
+  if ((b = t.closest("[data-cobro]"))) { opCobro(vender.cobros.compras[+b.dataset.cobro], b.dataset.accion, +b.dataset.cobro); return; }
   if ((b = t.closest("[data-op]"))) {
     if (b.dataset.op === "confirmar") enviarOp();
     else if (b.dataset.op === "preparar") prepararOp();
@@ -3092,10 +3178,10 @@ document.addEventListener("change", function (e) {
 // Cada módulo apunta a una vista del panel (y, en las del bot, a su sección). En el celular la carta va
 // abajo y se desliza de lado; en la computadora es la columna de la izquierda. También se puede pasar al
 // módulo de al lado deslizando el contenido con el dedo.
-var ICONOS = {"mensajes": "<path d=\"M20.5 4 3.5 11l6.3 2.6L20.5 4zM20.5 4l-4.6 15.5-6.1-5.9\"/><path d=\"M9.8 13.6V19l2.6-3.1\"/>", "reabasto": "<path d=\"M3 6.5h10.5V16H3zM13.5 9.5h4l3.5 3.6V16h-7.5\"/><circle cx=\"7\" cy=\"17.5\" r=\"1.7\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.7\"/>", "parametros": "<path d=\"M4 7h9.5M18 7h2M4 17h2.5M11 17h9\"/><circle cx=\"15.8\" cy=\"7\" r=\"2.2\"/><circle cx=\"8.8\" cy=\"17\" r=\"2.2\"/>", "redes": "<circle cx=\"6.5\" cy=\"12\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"6\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"18\" r=\"2.5\"/><path d=\"m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6\"/>", "inventario": "<path d=\"M3.5 20.5h17M5.5 20.5V6h3v14.5M8.5 20.5V4h3.5v16.5M13.2 20.3 15.6 5.7l3.3.6-2.4 14.5\"/>", "cotizacion": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5\"/>", "hoy": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6\"/>", "vender": "<path d=\"M5.5 8h13l-1.1 12.5h-10.8z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/>", "despachos": "<path d=\"M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z\"/><path d=\"M3.5 7.5 12 11.3l8.5-3.8M12 11.3v8.9\"/>", "catalogo": "<path d=\"M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z\"/><path d=\"M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6\"/>", "clientas": "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"/><path d=\"M3 19.5c.4-3.3 2.9-5.3 6-5.3s5.6 2 6 5.3\"/><path d=\"M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.9.7 3.1 2.4 3.4 4.9\"/>", "seguimiento": "<path d=\"M4 5h16v11H10l-4.5 3.5V16H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>", "solicitudes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4M9 12h7M9 16h4.5\"/>", "segmentos": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "compromisos": "<path d=\"M10 6.5h10M10 12h10M10 17.5h10\"/><path d=\"m4 6.5 1.3 1.3L7.7 5.4M4 12l1.3 1.3 2.4-2.4M4 17.5l1.3 1.3 2.4-2.4\"/>", "cuentas": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.2\"/><path d=\"M3 10h18\"/><circle cx=\"16.3\" cy=\"14.5\" r=\"1.2\"/>", "reportes": "<path d=\"M4.5 20V11M10 20V5M15.5 20v-7.5M21 20v-4M3 20h19\"/>", "tiendas": "<path d=\"M4.5 10.5V20h15v-9.5M3 10.5 5 4h14l2 6.5\"/><path d=\"M3 10.5c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4M9.5 20v-5h5v5\"/>", "resumen": "<path d=\"M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z\"/><path d=\"M14.5 3.8a8.5 8.5 0 0 1 5.7 5.7h-5.7z\"/>", "estrategia": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z\"/>", "calidad": "<path d=\"M12 3 19 6v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V6z\"/><path d=\"m9 12 2.1 2.1L15.2 10\"/>", "accesos": "<circle cx=\"8\" cy=\"15.5\" r=\"4\"/><path d=\"m10.9 12.6 8.6-8.6M16.7 6.8l2.6 2.6M14.4 9.1l1.9 1.9\"/>", "actualizar": "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.8 4v4h-4\"/>", "salir": "<path d=\"M14 4h5v16h-5\"/><path d=\"m10 8-4 4 4 4M6 12h10\"/>", "instalar": "<path d=\"M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 20.5h14\"/>"};
+var ICONOS = {"mensajes": "<path d=\"M20.5 4 3.5 11l6.3 2.6L20.5 4zM20.5 4l-4.6 15.5-6.1-5.9\"/><path d=\"M9.8 13.6V19l2.6-3.1\"/>", "reabasto": "<path d=\"M3 6.5h10.5V16H3zM13.5 9.5h4l3.5 3.6V16h-7.5\"/><circle cx=\"7\" cy=\"17.5\" r=\"1.7\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.7\"/>", "parametros": "<path d=\"M4 7h9.5M18 7h2M4 17h2.5M11 17h9\"/><circle cx=\"15.8\" cy=\"7\" r=\"2.2\"/><circle cx=\"8.8\" cy=\"17\" r=\"2.2\"/>", "redes": "<circle cx=\"6.5\" cy=\"12\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"6\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"18\" r=\"2.5\"/><path d=\"m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6\"/>", "inventario": "<path d=\"M3.5 20.5h17M5.5 20.5V6h3v14.5M8.5 20.5V4h3.5v16.5M13.2 20.3 15.6 5.7l3.3.6-2.4 14.5\"/>", "cotizacion": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5\"/>", "hoy": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6\"/>", "vender": "<path d=\"M5.5 8h13l-1.1 12.5h-10.8z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/>", "despachos": "<path d=\"M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z\"/><path d=\"M3.5 7.5 12 11.3l8.5-3.8M12 11.3v8.9\"/>", "catalogo": "<path d=\"M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z\"/><path d=\"M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6\"/>", "clientas": "<circle cx=\"9\" cy=\"8.5\" r=\"3.2\"/><path d=\"M3 19.5c.4-3.3 2.9-5.3 6-5.3s5.6 2 6 5.3\"/><path d=\"M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.9.7 3.1 2.4 3.4 4.9\"/>", "seguimiento": "<path d=\"M4 5h16v11H10l-4.5 3.5V16H4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>", "solicitudes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4M9 12h7M9 16h4.5\"/>", "segmentos": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.8\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/>", "compromisos": "<path d=\"M10 6.5h10M10 12h10M10 17.5h10\"/><path d=\"m4 6.5 1.3 1.3L7.7 5.4M4 12l1.3 1.3 2.4-2.4M4 17.5l1.3 1.3 2.4-2.4\"/>", "cobros": "<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"M10 7.7v8.3h4.7\"/>", "cuentas": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.2\"/><path d=\"M3 10h18\"/><circle cx=\"16.3\" cy=\"14.5\" r=\"1.2\"/>", "reportes": "<path d=\"M4.5 20V11M10 20V5M15.5 20v-7.5M21 20v-4M3 20h19\"/>", "tiendas": "<path d=\"M4.5 10.5V20h15v-9.5M3 10.5 5 4h14l2 6.5\"/><path d=\"M3 10.5c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4c0 1.4 1.2 2.4 3 2.4s3-1 3-2.4M9.5 20v-5h5v5\"/>", "resumen": "<path d=\"M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z\"/><path d=\"M14.5 3.8a8.5 8.5 0 0 1 5.7 5.7h-5.7z\"/>", "estrategia": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z\"/>", "calidad": "<path d=\"M12 3 19 6v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V6z\"/><path d=\"m9 12 2.1 2.1L15.2 10\"/>", "accesos": "<circle cx=\"8\" cy=\"15.5\" r=\"4\"/><path d=\"m10.9 12.6 8.6-8.6M16.7 6.8l2.6 2.6M14.4 9.1l1.9 1.9\"/>", "actualizar": "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.8 4v4h-4\"/>", "salir": "<path d=\"M14 4h5v16h-5\"/><path d=\"m10 8-4 4 4 4M6 12h10\"/>", "instalar": "<path d=\"M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M5 20.5h14\"/>"};
 function icono(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONOS[k] || "") + '</svg>'; }
 var MODULOS = [
-  { g: "Del día", m: [["hoy", "Hoy", "hoy"], ["vender", "Vender", "vender"], ["despachos", "Despachos", "operacion", "despachos"], ["catalogo", "Catálogo", "catalogo"]] },
+  { g: "Del día", m: [["hoy", "Hoy", "hoy"], ["vender", "Vender", "vender"], ["cobros", "Cobros", "vender", "cobros"], ["despachos", "Despachos", "operacion", "despachos"], ["catalogo", "Catálogo", "catalogo"]] },
   { g: "Clientes", m: [["clientas", "Clientes", "clientas"], ["mensajes", "Mensajes", "mensajes"], ["seguimiento", "Seguimiento", "seguimiento"], ["solicitudes", "Solicitudes", "operacion", "solicitudes"], ["cotizacion", "Cotizar libros", "operacion", "cotizacion"], ["segmentos", "Grupos", "segmentos"]] },
   { g: "La casa", m: [["inventario", "Inventario", "operacion", "inventario"], ["reabasto", "Reabastecer", "operacion", "reabasto"], ["compromisos", "Compromisos", "operacion", "compromisos"], ["cuentas", "Cuentas", "operacion", "cuentas"], ["reportes", "Reportes", "operacion", "reportes"], ["redes", "Redes", "operacion", "redes"], ["tiendas", "Tiendas", "tiendas"]] },
   { g: "Análisis", m: [["resumen", "Resumen", "resumen"], ["estrategia", "Estrategia", "estrategia"], ["calidad", "Calidad de datos", "calidad"], ["parametros", "Parámetros", "operacion", "parametros"], ["accesos", "Accesos", "accesos"]] }
@@ -3104,6 +3190,7 @@ var ORDEN_MODULOS = [];
 MODULOS.forEach(function (g) { g.m.forEach(function (m) { ORDEN_MODULOS.push(m); }); });
 function moduloActual() {
   if (estado.vista === "operacion") { var s = vender.subOp || "despachos"; return s === "cotizar" || s === "regalias" ? "despachos" : s; }
+  if (estado.vista === "vender" && vender.sub === "cobros") return "cobros";
   return estado.vista;
 }
 function pintarCarta() {
@@ -3132,7 +3219,9 @@ function marcarCarta(centrar) {
 }
 function irModulo(id, direccion) {
   var m = ORDEN_MODULOS.filter(function (x) { return x[0] === id; })[0]; if (!m || !D) return;
-  if (m[3]) { vender.subOp = m[3]; vender.errorLista = ""; }
+  if (id === "cobros") { vender.sub = "cobros"; vender.cobros = null; vender.buscarCobro = ""; vender.errorLista = ""; }   // siempre al día
+  else if (id === "vender") { if (vender.sub === "cobros") { vender.sub = "libros"; vender.errorLista = ""; } }
+  else if (m[3]) { vender.subOp = m[3]; vender.errorLista = ""; }
   var c = document.getElementById("contenido");
   c.classList.remove("entra-der", "entra-izq");
   estado.vista = m[2]; estado.limite = 60; cerrarFicha(); pintar(); window.scrollTo(0, 0);
